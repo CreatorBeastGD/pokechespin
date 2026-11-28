@@ -913,6 +913,17 @@ export default function PlayerPage() {
                         {gameStatus.enemyCurrentMessage.message}
                       </p>
                     )}
+                    {showEnemyAnimationProgress && gameStatus.enemyActiveMove && !gameStatus.enemyPrepPhase && (
+                      <Progress 
+                        className="transition-none absolute right-[8%] top-[10%] z-10 h-2 w-36 rounded-full bg-white-300"
+                        value={(((gameStatus.enemyMoveHitAtRealTime - enemyTimer)) / (gameStatus.enemyActiveMove.move.durationMs/1000))*100}
+                        color={"type-" + getMoveType(gameStatus.enemyActiveMove.move)}
+                        hasTransition={false}
+                        style={{ transition: "none" ,
+                            color: getMoveTypeClass(gameStatus.enemyActiveMove.move)
+                        }}
+                      ></Progress>
+                    )}
                     {showDodgeButton && (
                       <Button
                         className="absolute right-4 top-1/2 z-10 h-16 w-16 -translate-y-1/2 rounded-lg border border-amber-800 bg-amber-700 p-1 text-xs text-white hover:bg-amber-800"
@@ -947,17 +958,7 @@ export default function PlayerPage() {
                       </p>
                     )}
                     
-                    {showEnemyAnimationProgress && gameStatus.enemyActiveMove && !gameStatus.enemyPrepPhase && (
-                      <Progress 
-                        className="transition-none absolute right-[8%] top-[30%] z-10 h-2 w-36 rounded-full bg-white-300"
-                        value={(((gameStatus.enemyMoveHitAtRealTime - enemyTimer)) / (gameStatus.enemyActiveMove.move.durationMs/1000))*100}
-                        color={"type-" + getMoveType(gameStatus.enemyActiveMove.move)}
-                        hasTransition={false}
-                        style={{ transition: "none" ,
-                            color: getMoveTypeClass(gameStatus.enemyActiveMove.move)
-                        }}
-                      ></Progress>
-                    )}
+                    
                     <img
                       src={"https://static.pokebattler.com/assets/pokemon/128/" + allySprite}
                       alt={PoGoAPI.getPokemonNamePB(config.attackers[activeIndex].pokemonId, config.allEnglishText)}
