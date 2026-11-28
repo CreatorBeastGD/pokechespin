@@ -9,6 +9,14 @@ import Image from "next/image";
 
 const novedades = [
     {
+        title: "v1.48.1",
+        desc: "+ 2 new options have been added to the new theme of the Realtime Raid Player!\n"+
+            ">>>>>> + You can now see how much damage each move is doing, both from your Pokémon and the Raid Boss.\n"+
+            ">>>>>> + You can now see the remaining duration of the Raid Boss' current move.\n"+
+            " This 2 options are toggleable at the same section of the Realtime Raid Player.",
+        date: "2026-11-28",
+    },
+    {
         title: "v1.48 (Real-Time Raid Player Improvements!)",
         desc: "+ A new theme has been added to the Realtime Raid Player, giving more information about the Raid and being as close as possible to the in-game raid interface!\n",
         date: "2026-11-27",

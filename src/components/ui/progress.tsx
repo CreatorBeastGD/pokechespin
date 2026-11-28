@@ -6,12 +6,13 @@ import { cn } from "@/lib/utils"
 interface ProgressProps extends React.ComponentPropsWithoutRef<typeof ProgressPrimitive.Root> {
   separators?: number
   color?: string
+  hasTransition?: boolean
 }
 
 const Progress = React.forwardRef<
   React.ElementRef<typeof ProgressPrimitive.Root>,
   ProgressProps
->(({ className, value, separators = 0, color, ...props }, ref) => (
+>(({ className, value, separators = 0, color, hasTransition = true, ...props }, ref) => (
   <ProgressPrimitive.Root
     ref={ref}
     className={cn(
@@ -21,7 +22,7 @@ const Progress = React.forwardRef<
     {...props}
   >
     <ProgressPrimitive.Indicator
-      className={"h-full w-full flex-1 " + (color ? color : "bg-primary") + " transition-all"}
+      className={"h-full w-full flex-1 " + (color ? color : "bg-primary") + (hasTransition ? " transition-all" : "")}
       style={{ transform: `translateX(-${100 - (value || 0)}%)` }}
     />
     {separators > 0 && (

@@ -12,6 +12,7 @@ export class RaidStatus {
     enemyMoveHitIn: number | null = null;
     enemyMoveHasHit: boolean = false;
     enemyMoveHitAt: number | null = null;
+    enemyMoveHitAtRealTime: number = 0;
     enemyMovePendingHit: boolean = false;
     
     allyEnergy: number[] = [];
@@ -68,6 +69,8 @@ export class RaidStatus {
 
     chargedMoveEnd: boolean = true;
     enemyAttackWasDodged: boolean = false;
+    lastEnemyDamageReceived: number = 0;
+    lastAllyDamageDone: number = 0;
 
     chargedMoveChance = 0.3;
 
@@ -84,6 +87,8 @@ export class RaidStatus {
         landedMove: "f" | "c" | "d" | "fr" | "cr" | "dr" | "c2" | "c2r" | null;
         landedMoveIndex: number | null;
         receivedDodgedDamage: boolean;
+        lastDamageReceivedFromEnemy: number;
+        lastDamageDoneToEnemy: number;
     }[] = [];
 
     rngSeed: number = 0;

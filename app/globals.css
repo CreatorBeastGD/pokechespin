@@ -203,6 +203,37 @@ body {
   }
 }
 
+@keyframes randomMoveX {
+  0% {
+    @apply translate-x-0 translate-y-0
+  }
+  100% {
+    @apply translate-y-[10px]
+  }
+}
+
+.randomMoveX {
+  animation: randomMoveX 0.5s forwards;
+}
+
+@keyframes damagePanel {
+  0% {
+    @apply bg-red-500 text-white
+  }
+  50% {
+    @apply bg-red-500 text-white translate-y-[-10px] scale-110
+  }
+  100% {
+    @apply bg-opacity-0 bg-black text-black text-opacity-0 scale-90
+  }
+}
+
+.damagePanel {
+  animation: damagePanel 0.5s forwards;
+}
+
+
+
 .glow {
   animation: glow 1.5s infinite;
 }

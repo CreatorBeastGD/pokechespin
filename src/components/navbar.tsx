@@ -95,6 +95,16 @@ const Navbar = () => {
             localStorage.setItem("raidGameStyle", "true");
         }
 
+        const raidAnimationDurationStorage = localStorage.getItem("raidGameEnemyAnimationDuration");
+        if (!raidAnimationDurationStorage) {
+            localStorage.setItem("raidGameEnemyAnimationDuration", "false");
+        }
+
+        const raidHPValuesStorage = localStorage.getItem("raidGameHPValues");
+        if (!raidHPValuesStorage) {
+            localStorage.setItem("raidGameHPValues", "true");
+        }
+
         const raidTopographyDisabledStorage = localStorage.getItem("raidGameTopographyDisabled");
         if (!raidTopographyDisabledStorage) {
             localStorage.setItem("raidGameTopographyDisabled", "false");

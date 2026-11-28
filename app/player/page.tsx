@@ -11,6 +11,7 @@ import { RaidStatus } from "@/components/RaidStatus";
 import Topography from "@/components/Topography";
 import { PoGoAPI } from "../../lib/PoGoAPI";
 import { ClickSparkWithProps } from "@/components/calculate-button-turn-based-click-spark";
+import { Slider } from "@/components/ui/slider";
 
 type PlayerConfig = {
   attackers: any[];
@@ -112,6 +113,13 @@ export default function PlayerPage() {
   const [showHPValues, setShowHPValues] = useState(true);
   const [showDPS, setShowDPS] = useState(true);
   const [showDodgeButton, setShowDodgeButton] = useState(true);
+  const [enemyTimer, setEnemyTimer] = useState(0);
+  const [showEnemyAnimationProgress, setShowEnemyAnimationProgress] = useState(false);
+  const [showHPPopups, setShowHPPopups] = useState(true);
+
+  const [pauseTime, setPauseTime] = useState(0);
+
+  const [showDamageCounterEnemy, setShowDamageCounterEnemy] = useState(true);
 
   const pointerStart = useRef<{ x: number; y: number; target: HTMLElement } | null>(null);
   const gameCardRef = useRef<HTMLDivElement>(null);
@@ -253,6 +261,7 @@ export default function PlayerPage() {
     };
   }, [searchParams]);
 
+  
   useEffect(() => {
     const updateDarkMode = () => {
       setDarkMode(document.documentElement.classList.contains("dark"));
@@ -316,9 +325,60 @@ export default function PlayerPage() {
   };
 
   useEffect(() => {
-    if (!running || !config || !gameStatus) return;
+    const updateTimerInterval = setInterval(() => {
+      if (!config || !gameStatus) return;
+      if (running) {
+        setEnemyTimer(PoGoAPI.getTimeSeconds());
+      }
+    }, 20);
 
+    return () => clearInterval(updateTimerInterval);
+  }, [running, config, gameStatus]);
+
+  useEffect(() => {
+    // Reloads the enemy' realtime hit ats
+    if (!config || !gameStatus) return;
+    if (!running) {
+      const stopTime = PoGoAPI.getTimeSeconds();
+
+      const isCastingMove = !gameStatus.enemyPrepPhase;
+      const durationLeft = isCastingMove ? (gameStatus.enemyCooldown == 0 ? gameStatus.enemyActiveMove?.move.durationMs / 1000 : gameStatus.enemyCooldown) : gameStatus.enemyCooldown;
+
+      setPauseTime(stopTime);
+      setGameStatus((current) => {
+          if (!current) return current;
+          const updatedStatus = cloneRaidStatus(current);
+          updatedStatus.enemyMoveHitAtRealTime = ((stopTime + durationLeft)*2)/2;
+          updatedStatus.simulationLog[updatedStatus.simulationLog.length - 1].lastDamageReceivedFromEnemy = 0;
+          updatedStatus.simulationLog[updatedStatus.simulationLog.length - 1].lastDamageDoneToEnemy = 0;
+          return updatedStatus;
+        });
+      return;
+    } else {
+      if (pauseTime > 0) {
+        let timeDiff = PoGoAPI.getTimeSeconds() - pauseTime;
+        
+        setGameStatus((current) => {
+          if (!current) return current;
+          const updatedStatus = cloneRaidStatus(current);
+          updatedStatus.enemyMoveHitAtRealTime += timeDiff;
+          if (updatedStatus.simulationLog.length > 0) {
+            updatedStatus.simulationLog[updatedStatus.simulationLog.length - 1].lastDamageReceivedFromEnemy = 0;
+            updatedStatus.simulationLog[updatedStatus.simulationLog.length - 1].lastDamageDoneToEnemy = 0;
+          }
+          return updatedStatus;
+        });
+        setPauseTime(0);
+      }
+    }
+
+  }, [running])
+
+  useEffect(() => {
+    if (!running || !config || !gameStatus) return;
     const interval = window.setInterval(() => {
+      
+      setShowDamageCounterEnemy(true);
       setGameStatus((current) => {
         if (!current || !config) return current;
         const tickResult = runPlayerSimulationAction(config, "tick", current);
@@ -334,12 +394,17 @@ export default function PlayerPage() {
         ) {
           setRunning(false);
         }
-
+        setTimeout(() => {
+          setShowDamageCounterEnemy(false);
+        }, 450);
+        
         return next;
       });
     }, 500);
 
-    return () => window.clearInterval(interval);
+    return () => {
+      window.clearInterval(interval);
+    };
   }, [running, config]);
 
   const sendAction = (action: string) => {
@@ -611,6 +676,22 @@ export default function PlayerPage() {
                 </Button>
               </div>
             )}
+            {gameStyle && (
+              <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <Button onClick={() => {
+                  setShowEnemyAnimationProgress(!showEnemyAnimationProgress)
+                  localStorage.setItem("raidGameEnemyAnimationDuration", (!showEnemyAnimationProgress).toString())
+                }}>
+                  {showEnemyAnimationProgress ? "Hide" : "Show"} Enemy Animation Progress
+                </Button>
+                <Button onClick={() => {
+                  setShowHPPopups(!showHPPopups)
+                  localStorage.setItem("raidGameHPValues", (!showHPPopups).toString())
+                }}>
+                  {showHPPopups ? "Hide" : "Show"} HP Popups
+                </Button>
+              </div>
+            )}
           </CardContent>
           
         </Card>
@@ -857,6 +938,26 @@ export default function PlayerPage() {
                       className={"pointer-events-none absolute right-[8%] top-[2%] h-36 w-36 select-none object-contain drop-shadow-lg sm:h-44 sm:w-44 " + enemySpriteMovement}
                       style={gameStatus.enemyActiveMove && !gameStatus.enemyPrepPhase ? { animationDuration: getMoveAnimationDuration(gameStatus.enemyActiveMove.move) } : undefined}
                     />
+                    {showHPPopups && showDamageCounterEnemy && gameStatus.simulationLog.length > 1 && gameStatus.simulationLog[gameStatus.simulationLog.length - 1]?.lastDamageDoneToEnemy > 0 && (
+                      <p
+                        className="absolute damagePanel right-[8%] top-[20%] z-10 rounded-lg bg-red-400/80 px-2 py-1 text-center text-base font-semibold leading-tight text-white shadow"
+                        role="status"
+                      >
+                        {gameStatus.simulationLog[gameStatus.simulationLog.length - 1]?.lastDamageDoneToEnemy} HP
+                      </p>
+                    )}
+                    
+                    {showEnemyAnimationProgress && gameStatus.enemyActiveMove && !gameStatus.enemyPrepPhase && (
+                      <Progress 
+                        className="transition-none absolute right-[8%] top-[30%] z-10 h-2 w-36 rounded-full bg-white-300"
+                        value={(((gameStatus.enemyMoveHitAtRealTime - enemyTimer)) / (gameStatus.enemyActiveMove.move.durationMs/1000))*100}
+                        color={"type-" + getMoveType(gameStatus.enemyActiveMove.move)}
+                        hasTransition={false}
+                        style={{ transition: "none" ,
+                            color: getMoveTypeClass(gameStatus.enemyActiveMove.move)
+                        }}
+                      ></Progress>
+                    )}
                     <img
                       src={"https://static.pokebattler.com/assets/pokemon/128/" + allySprite}
                       alt={PoGoAPI.getPokemonNamePB(config.attackers[activeIndex].pokemonId, config.allEnglishText)}
@@ -864,6 +965,14 @@ export default function PlayerPage() {
                       className={"pointer-events-none absolute bottom-[12%] left-[7%] h-40 w-40 select-none object-contain drop-shadow-xl sm:h-48 sm:w-48 " + allySpriteMovement}
                       style={gameStatus.allyActiveMove ? { animationDuration: getMoveAnimationDuration(gameStatus.allyActiveMove.move) } : undefined}
                     />
+                    {showHPPopups && gameStatus.simulationLog.length > 1 && gameStatus.simulationLog[gameStatus.simulationLog.length - 1]?.lastDamageReceivedFromEnemy != 0 && showDamageCounterEnemy && (
+                      <p
+                        className="absolute damagePanel  bottom-[38%] left-[45%] z-10 rounded-lg bg-red-400/80 px-2 py-1 text-center text-base font-semibold leading-tight text-white shadow"
+                        role="status"
+                      >
+                        {gameStatus.simulationLog[gameStatus.simulationLog.length - 1]?.lastDamageReceivedFromEnemy} HP
+                      </p>
+                    )}
                     {allyChargedMoveMessage && (
                       <p
                         className="absolute bottom-[6%] left-4 z-10 w-2/3 rounded-lg bg-black/80 px-2 py-1 text-left text-base font-semibold leading-tight text-white shadow"

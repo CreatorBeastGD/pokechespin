@@ -30,7 +30,7 @@ export class PoGoAPI {
     
     
     static getVersion() {
-        return "1.48";
+        return "1.48.1";
     }
 
     static async getAllPokemon() {
@@ -5489,7 +5489,8 @@ export class PoGoAPI {
 
         defenderBonuses[0] = attackersBonuses[0][0];
 
-
+        gamestatus.lastAllyDamageDone = 0;
+        
         if (order === "init") {
             gamestatus.allyPokemonMaxHealth = [];
             for (let i = 0 ; i < attackers.length ; i++) {
@@ -5955,6 +5956,8 @@ export class PoGoAPI {
                     gamestatus.allyTDO[gamestatus.activeAllyIndex] += projectedDamage;
                     gamestatus.chargedMoveEnd = gamestatus.allyActiveMove.isCharged ? true : false;
 
+                    gamestatus.lastAllyDamageDone = projectedDamage;
+
                     gamestatus.enemyPokemonDamage += (gamestatus.timer >= this.getRaidTime(raidMode) ? 0 : projectedDamage);
 
                     gamestatus.enemyEnergy += Math.ceil(projectedDamage / 2);
@@ -6077,7 +6080,9 @@ export class PoGoAPI {
             allyMessage: gamestatus.allyCurrentMessage?.message || null,
             landedMove: landedmove,
             landedMoveIndex,
-            receivedDodgedDamage: false
+            receivedDodgedDamage: false,
+            lastDamageReceivedFromEnemy: gamestatus.lastEnemyDamageReceived,
+            lastDamageDoneToEnemy: gamestatus.lastAllyDamageDone,
         });
 
 
@@ -6107,6 +6112,7 @@ export class PoGoAPI {
         let defenderStats = this.convertStats([40,15,15,15], raidMode, defender.pokemonId);
 
         gamestatus.enemyAttackWasDodged = false;
+        gamestatus.lastEnemyDamageReceived = 0;
 
         // enemy can cast a move
         if (gamestatus.enemyCooldown == 0) {
@@ -6154,6 +6160,7 @@ export class PoGoAPI {
                         gamestatus.enrage ? gamestatus.enemyDamageValuesEnragedReduced[gamestatus.activeAllyIndex][gamestatus.enemyActiveMove?.isCharged ? 1 : 0] : gamestatus.enemyDamageValuesReduced[gamestatus.activeAllyIndex][gamestatus.enemyActiveMove?.isCharged ? 1 : 0];
                     let proDamageReal = projectedDamage;
 
+                    gamestatus.lastEnemyDamageReceived = proDamageReal;
                     gamestatus.enemyAttackWasDodged = gamestatus.damageReduction < 1 ? true : false;
 
                     gamestatus.allyDodgeTurn = 0;
@@ -6510,6 +6517,7 @@ export class PoGoAPI {
         }
 
         gamestatus.chargedMoveEnd = false;
+        gamestatus.lastAllyDamageDone = 0;
 
         // ally can cast a move
         if (gamestatus.allyCooldown == 0 || order === "relobby") {
@@ -6819,6 +6827,8 @@ export class PoGoAPI {
                     gamestatus.allyTDO[gamestatus.activeAllyIndex] += projectedDamage;
                     gamestatus.chargedMoveEnd = gamestatus.allyActiveMove.isCharged ? true : false;
 
+                    gamestatus.lastAllyDamageDone = projectedDamage;
+
                     gamestatus.enemyPokemonDamage += (gamestatus.timer >= this.getRaidTime(raidMode) ? 0 : projectedDamage);
 
                     gamestatus.enemyEnergy += Math.ceil(projectedDamage / 2);
@@ -6943,6 +6953,8 @@ export class PoGoAPI {
             landedMove: landedmove,
             landedMoveIndex,
             receivedDodgedDamage: gamestatus.enemyAttackWasDodged,
+            lastDamageReceivedFromEnemy: gamestatus.lastEnemyDamageReceived,
+            lastDamageDoneToEnemy: gamestatus.lastAllyDamageDone,
         });
 
 
@@ -6973,6 +6985,7 @@ export class PoGoAPI {
         let defenderStats = this.convertStats([40,15,15,15], raidMode, defender.pokemonId);
 
         gamestatus.enemyAttackWasDodged = false;
+        gamestatus.lastEnemyDamageReceived = 0;
 
         // enemy can cast a move
         if (gamestatus.enemyCooldown == 0 && !gamestatus.enemyMovePendingHit) {
@@ -6983,13 +6996,16 @@ export class PoGoAPI {
                 gamestatus.enemyMoveHitIn = null;
                 gamestatus.enemyMoveHasHit = false;
                 gamestatus.enemyMoveHitAt = null;
+                gamestatus.enemyMoveHitAtRealTime = 0;
                 gamestatus.enemyMovePendingHit = false;
                 if (gamestatus.enemyEnergy >= -defenderCinematicAttack.energyDelta && this.nextRandom(gamestatus, 0) < gamestatus.chargedMoveChance) {
                     gamestatus.enemyActiveMove = {move: defenderCinematicAttack, isCharged: true};
                     gamestatus.enemyCooldown = gamestatus.prevWasCharged ? 0.5 : (Math.floor(this.nextRandom(gamestatus, 1)*3))*0.5+1.5;
+                    gamestatus.enemyMoveHitAtRealTime = PoGoAPI.getTimeSeconds() + gamestatus.enemyCooldown + Math.ceil((gamestatus.enemyActiveMove.move.durationMs) * 2 / 1000) / 2;
                 } else {
                     gamestatus.enemyActiveMove = {move: defenderQuickAttack, isCharged: false};
                     gamestatus.enemyCooldown = gamestatus.prevWasCharged ? 0.5 : (Math.floor(this.nextRandom(gamestatus, 1)*3))*0.5+1.5;
+                    gamestatus.enemyMoveHitAtRealTime = PoGoAPI.getTimeSeconds() + gamestatus.enemyCooldown + Math.ceil((gamestatus.enemyActiveMove.move.durationMs) * 2 / 1000) / 2;
                 }
 
                 gamestatus.targetDodgeWindow = true;
@@ -7007,6 +7023,7 @@ export class PoGoAPI {
                 gamestatus.enemyMoveHitIn = gamestatus.enemyCooldown;
                 gamestatus.enemyMoveHasHit = false;
                 gamestatus.enemyMoveHitAt = gamestatus.timer + Math.max(0, gamestatus.enemyCooldown - 0.5);
+                console.log("Enemy move will hit in " + gamestatus.enemyMoveHitIn + " seconds at " + gamestatus.enemyMoveHitAt + " (real time: " + gamestatus.enemyMoveHitAtRealTime + ")");
             }
         }
         if (gamestatus.enemyCooldown > 0) {
@@ -7015,6 +7032,7 @@ export class PoGoAPI {
                 gamestatus.enemyCooldown = 0;
                 if (gamestatus.enemyPrepPhase === true) {
                     gamestatus.enemyPrepPhase = false;
+                    gamestatus.enemyMoveHitAtRealTime = PoGoAPI.getTimeSeconds() + gamestatus.enemyCooldown + Math.ceil((gamestatus.enemyActiveMove?.move.durationMs) * 2 / 1000) / 2;
                     if (gamestatus.enemyActiveMove?.isCharged) {
                         gamestatus.enemyEnergy += defenderCinematicAttack.energyDelta;
                     }
@@ -7053,6 +7071,7 @@ export class PoGoAPI {
                         gamestatus.enrage ? gamestatus.enemyDamageValuesEnragedReduced[gamestatus.activeAllyIndex][gamestatus.enemyActiveMove?.isCharged ? 1 : 0] : gamestatus.enemyDamageValuesReduced[gamestatus.activeAllyIndex][gamestatus.enemyActiveMove?.isCharged ? 1 : 0];
                     let proDamageReal = projectedDamage;
 
+                    gamestatus.lastEnemyDamageReceived = projectedDamage;
                     gamestatus.enemyAttackWasDodged = gamestatus.damageReduction < 1;
 
                     gamestatus.allyDodgeTurn = 0;
@@ -8019,4 +8038,9 @@ export class PoGoAPI {
         }[])  {
             
         }
+    
+    static getTimeSeconds() {
+        const now = new Date();
+        return now.getTime() / 1000;
+    }
 }
