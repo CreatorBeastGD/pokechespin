@@ -247,6 +247,8 @@ export default function PlayerPage() {
         setGameStyle(localStorage.getItem("raidGameStyle") === "true");
         setTopographyDisabled(localStorage.getItem("raidGameTopographyDisabled") === "true");
         setShowDodgeButton(localStorage.getItem("raidGameShowDodgeButton") !== "false");
+        setShowEnemyAnimationProgress(localStorage.getItem("raidGameEnemyAnimationDuration") === "true");
+        setShowHPPopups(localStorage.getItem("raidGameHPValues") !== "false");
 
       } catch (loadError) {
         if (cancelled) return;
