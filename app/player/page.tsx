@@ -351,8 +351,10 @@ export default function PlayerPage() {
           if (!current) return current;
           const updatedStatus = cloneRaidStatus(current);
           updatedStatus.enemyMoveHitAtRealTime = ((stopTime + durationLeft)*2)/2;
-          updatedStatus.simulationLog[updatedStatus.simulationLog.length - 1].lastDamageReceivedFromEnemy = 0;
-          updatedStatus.simulationLog[updatedStatus.simulationLog.length - 1].lastDamageDoneToEnemy = 0;
+          if (updatedStatus.simulationLog.length > 0) {
+            updatedStatus.simulationLog[updatedStatus.simulationLog.length - 1].lastDamageReceivedFromEnemy = 0;
+            updatedStatus.simulationLog[updatedStatus.simulationLog.length - 1].lastDamageDoneToEnemy = 0;
+          }
           return updatedStatus;
         });
       return;
