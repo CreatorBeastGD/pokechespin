@@ -121,6 +121,11 @@ export default function PlayerPage() {
 
   const [showDamageCounterEnemy, setShowDamageCounterEnemy] = useState(true);
 
+  const [eventRef, setEventRef] = useState<string[]>(["","",""]);
+
+  const [limitedRaidCompletions, setLimitedRaidCompletions] = useState<any[]>([]);
+  const [englishText, setEnglishText] = useState<any>(null);
+
   const pointerStart = useRef<{ x: number; y: number; target: HTMLElement } | null>(null);
   const gameCardRef = useRef<HTMLDivElement>(null);
 
@@ -136,15 +141,39 @@ export default function PlayerPage() {
         const imageLinks = await PoGoAPI.getAllPokemonImagesPB();
 
         PoGoAPI.customMoveFixer(pokemonList, allMoves);
+        setEnglishText(allEnglishText);
 
         const numPokemon = Math.max(1, parseInt(searchParams.get("num_pokemon") ?? "1"));
         const raidMode = searchParams.get("raid_mode");
         const defenderId = searchParams.get("defender");
-        const defenderQuickMoveId = searchParams.get("defender_fast_attack");
-        const defenderChargedMoveId = searchParams.get("defender_cinematic_attack");
 
-        if (!raidMode || raidMode === "normal" || !defenderId || !defenderQuickMoveId || !defenderChargedMoveId) {
+        if (!raidMode || raidMode === "normal" || !defenderId) {
           throw new Error("Missing required raid configuration.");
+        }
+        
+        const defender = PoGoAPI.getPokemonPBByID(defenderId, pokemonList)[0];
+
+
+        let defenderQuickMoveId = searchParams.get("defender_fast_attack");
+        let defenderChargedMoveId = searchParams.get("defender_cinematic_attack");
+        
+        if (!defenderQuickMoveId) {
+          let fastMoves = [...defender.quickMoves];
+          fastMoves.filter((move: any) => defender.eliteQuickMove?.includes(move));
+          defenderQuickMoveId = fastMoves[Math.floor(Math.random() * fastMoves.length)];
+        }
+
+        if (!defenderChargedMoveId) {
+          let chargedMoves = [...defender.cinematicMoves];
+          chargedMoves.filter((move: any) => defender.eliteCinematicMove?.includes(move));
+          defenderChargedMoveId = chargedMoves[Math.floor(Math.random() * chargedMoves.length)];
+        }
+
+        const defenderQuickMove = PoGoAPI.getMovePBByID(defenderQuickMoveId!, allMoves);
+        const defenderChargedMove = PoGoAPI.getMovePBByID(defenderChargedMoveId!, allMoves);
+
+        if (!defender || !defenderQuickMove || !defenderChargedMove) {
+          throw new Error("Missing defender Pokémon or moves.");
         }
 
         const attackers: any[] = [];
@@ -196,13 +225,7 @@ export default function PlayerPage() {
           ]);
         }
 
-        const defender = PoGoAPI.getPokemonPBByID(defenderId, pokemonList)[0];
-        const defenderQuickMove = PoGoAPI.getMovePBByID(defenderQuickMoveId, allMoves);
-        const defenderChargedMove = PoGoAPI.getMovePBByID(defenderChargedMoveId, allMoves);
-
-        if (!defender || !defenderQuickMove || !defenderChargedMove) {
-          throw new Error("Missing defender Pokémon or moves.");
-        }
+        
 
         const defenderStatsParam = searchParams.get("defender_stats") ?? "50,15,15,15";
         const defenderStats = defenderStatsParam.split(",").map((value) => parseFloat(value));
@@ -249,6 +272,20 @@ export default function PlayerPage() {
         setShowDodgeButton(localStorage.getItem("raidGameShowDodgeButton") !== "false");
         setShowEnemyAnimationProgress(localStorage.getItem("raidGameEnemyAnimationDuration") === "true");
         setShowHPPopups(localStorage.getItem("raidGameHPValues") !== "false");
+
+        setLimitedRaidCompletions(JSON.parse(localStorage.getItem("limitedChallengeCompletions") || "[]"));
+
+        const reference = searchParams.get("ref");
+        if (reference) {
+          console.log(window.location.toString());
+          const conditionsCorrect = PoGoAPI.EventRefText(reference)[2] == window.location.toString() && PoGoAPI.EventRefDateLimit(reference) >= new Date();
+          if (conditionsCorrect) {
+            setEventRef(PoGoAPI.EventRefText(reference));
+            const urlSP = new URLSearchParams(window.location.search);
+            urlSP.delete("ref");
+            PoGoAPI.updateSearchParams(urlSP);
+          }
+        }
 
       } catch (loadError) {
         if (cancelled) return;
@@ -397,6 +434,40 @@ export default function PlayerPage() {
           next.enemyPokemonDamage >= next.enemyPokemonMaxHealth
         ) {
           setRunning(false);
+          if (next.enemyPokemonDamage >= next.enemyPokemonMaxHealth) {
+            // This is a win.
+            if (eventRef[0] !== "") {
+              const newCompletion = {
+                eventCode: eventRef[1],
+                dateRecorded: new Date().toISOString(),
+                raidPokemonId: config.defender.pokemonId,
+                raidWeather: config.weather,
+                raidAdventureEffect: config.advEffect,
+                raidFastMove: config.defenderQuickMove.moveId,
+                raidCinematicMove: config.defenderChargedMove.moveId,
+              }
+              let challengeCompletions = localStorage.getItem("limitedChallengeCompletions");
+              if (challengeCompletions) {
+                const parsedCompletions = JSON.parse(challengeCompletions);
+                if (parsedCompletions.some((completion: any) => completion.eventCode === newCompletion.eventCode)) {
+                  // Already completed this event, do not add again.
+                } else {
+                  parsedCompletions.push(newCompletion);
+                  localStorage.setItem("limitedChallengeCompletions", JSON.stringify(parsedCompletions));
+                }
+              } else {
+                localStorage.setItem("limitedChallengeCompletions", JSON.stringify([newCompletion]));
+              }
+              setLimitedRaidCompletions((current) => {
+                if (!current) return [newCompletion];
+                if (current.some((completion) => completion.eventCode === newCompletion.eventCode)) {
+                  return current;
+                } else {
+                  return [...current, newCompletion];
+                }
+              });
+            }
+          }
         }
         setTimeout(() => {
           setShowDamageCounterEnemy(false);
@@ -970,6 +1041,8 @@ export default function PlayerPage() {
                       className={"pointer-events-none absolute bottom-[12%] left-[7%] h-40 w-40 select-none object-contain drop-shadow-xl sm:h-48 sm:w-48 " + allySpriteMovement}
                       style={gameStatus.allyActiveMove ? { animationDuration: getMoveAnimationDuration(gameStatus.allyActiveMove.move) } : undefined}
                     />
+                    
+                    <p className="text-xxs text-slate-400 px-4">{eventRef[0]}</p>
                     {showHPPopups && gameStatus.simulationLog.length > 1 && gameStatus.simulationLog[gameStatus.simulationLog.length - 1]?.lastDamageReceivedFromEnemy != 0 && showDamageCounterEnemy && (
                       <p
                         className="absolute damagePanel  bottom-[38%] left-[45%] z-10 rounded-lg bg-red-400/80 px-2 py-1 text-center text-base font-semibold leading-tight text-white shadow"
@@ -1437,6 +1510,30 @@ export default function PlayerPage() {
               </p>
             </div>
           )}
+        </Card>
+      </div>
+      <div className="container mx-auto max-w-3xl px-4 pb-10 items-center justify-center">
+        <Card className="relative mt-4">
+          <CardHeader>
+            <CardTitle className="text-center text-sm font-semibold">Limited Challenge Completions</CardTitle>
+          </CardHeader>
+          <CardContent>
+            {limitedRaidCompletions.length === 0 ? (
+              <p className="text-center text-sm text-stone-400">No limited challenge completions recorded yet.</p>
+            ) : (
+              <div className="space-y-2">
+                {limitedRaidCompletions.map((completion, index) => (
+                  <div key={index} className={"rounded-lg border border-border " + PoGoAPI.EventRefBgColor(completion.eventCode)[0] + " p-2 text-sm flex flex-col gap-1 items-center"}>
+                      <p className={"font-semibold italic " + PoGoAPI.EventRefBgColor(completion.eventCode)[1]}>{PoGoAPI.EventRefText(completion.eventCode)[0]}</p>
+                      <p className={PoGoAPI.EventRefBgColor(completion.eventCode)[1]}>{PoGoAPI.getPokemonNamePB(completion.raidPokemonId, englishText)} ({PoGoAPI.formatWeatherName(completion.raidWeather)} / {completion.raidAdventureEffect == "none" ? "NAE" : completion.raidAdventureEffect}) - {PoGoAPI.formatMoveName(completion.raidFastMove)} / {PoGoAPI.formatMoveName(completion.raidCinematicMove)}</p>
+                      <p className={"text-xs "+ PoGoAPI.EventRefBgColor(completion.eventCode)[2]}>{new Date(completion.dateRecorded).toLocaleString()}</p>
+                      <p className={"text-xs "+ PoGoAPI.EventRefBgColor(completion.eventCode)[2]}>Original Team: {PoGoAPI.EventRefOriginalContent(completion.eventCode)[0]} - <a href={PoGoAPI.EventRefOriginalContent(completion.eventCode)[1]} target="_blank" rel="noopener noreferrer" className="text-blue-500 hover:underline">Watch Video</a></p>
+                      <p>Play <a href={PoGoAPI.EventRefText(completion.eventCode)[2]} className="text-blue-500 hover:underline">here</a>!</p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </CardContent>
         </Card>
       </div>
       </ClickSparkWithProps>

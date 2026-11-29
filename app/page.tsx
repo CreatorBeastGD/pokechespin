@@ -638,7 +638,7 @@ export default function Home() {
 
   const canOpenPlayerSimulation =
     raidMode !== "normal" &&
-    Boolean(raidMode && defendingPokemon && selectedQuickMoveDefender && selectedChargedMoveDefender) &&
+    Boolean(raidMode && defendingPokemon) &&
     attackingPokemon.every(Boolean) &&
     selectedQuickMoveAttacker.every(Boolean) &&
     selectedChargedMoveAttacker.every(Boolean);

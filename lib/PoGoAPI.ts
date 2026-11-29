@@ -10,6 +10,7 @@ const API = (nextConfig as any).API_URL;
 const API_PB = (nextConfig as any).API_PB_URL;
 
 export class PoGoAPI {
+    
 
     static updateSearchParams(
         update: ((params: URLSearchParams) => void) | URLSearchParams,
@@ -8043,4 +8044,42 @@ export class PoGoAPI {
         const now = new Date();
         return now.getTime() / 1000;
     }
+
+    static EventRefText(eventRef: string) {
+      switch (eventRef) {
+        case "darkrai-solo-raid":
+          return ["Darkrai Solo Raid Challenge!","darkrai-solo-raid", "https://pokechespin.net/player?attacker1=MEWTWO_MEGA_X&attacker_bonuses1=WINDY%2Cfalse%2Cfalse%2C0&attacker_stats1=52%2C12%2C14%2C13&defender=DARKRAI&defender_bonuses=EXTREME%2Cfalse%2Cfalse%2C0&raid_mode=raid-t5&can_dodge=false&pokemon_team_number=6&relobby_time=8&teams_number=1&party_power=false&energy_resolve_bug=false&num_pokemon=6&attacker_mega_level1=4&defender_stats=50%2C15%2C15%2C15&attacker_cinematic_attack1_2=ICE_BEAM&attacker_stats2=50%2C14%2C12%2C12&attacker_bonuses2=WINDY%2Cfalse%2Cfalse%2C0&attacker_mega_level2=3&attacker2=KYUREM_BLACK_FORM&attacker_stats3=44%2C15%2C15%2C15&attacker_bonuses3=WINDY%2Cfalse%2Cfalse%2C0&attacker_mega_level3=1&attacker3=KYUREM_BLACK_FORM&attacker_stats4=50%2C15%2C15%2C15&attacker_bonuses4=WINDY%2Cfalse%2Cfalse%2C0&attacker_mega_level4=1&attacker4=KYUREM_BLACK_FORM&attacker_stats5=40%2C15%2C15%2C15&attacker_bonuses5=WINDY%2Cfalse%2Cfalse%2C0&attacker_mega_level5=1&attacker5=KELDEO_RESOLUTE_FORM&attacker_mega_level6=1&adv_effect=none&weather=CLOUDY&attacker_fast_attack1=COUNTER_FAST&attacker_cinematic_attack1=DYNAMIC_PUNCH_PLUS_4&attacker_fast_attack2=DRAGON_TAIL_FAST&attacker_cinematic_attack2=FREEZE_SHOCK&attacker_fast_attack3=DRAGON_TAIL_FAST&attacker_cinematic_attack3=FREEZE_SHOCK&attacker_fast_attack4=DRAGON_TAIL_FAST&attacker_cinematic_attack4=FREEZE_SHOCK&attacker_fast_attack5=LOW_KICK_FAST&attacker_cinematic_attack5=SECRET_SWORD&attacker_stats6=38%2C12%2C11%2C15&attacker_bonuses6=WINDY%2Cfalse%2Cfalse%2C0&attacker6=KELDEO_RESOLUTE_FORM&attacker_fast_attack6=LOW_KICK_FAST&attacker_cinematic_attack6=SECRET_SWORD&defender_fast_attack=SNARL_FAST&defender_cinematic_attack=FOCUS_BLAST&ref=darkrai-solo-raid"];
+        default:
+          return ["Unknown Event", ""];
+      }
+    }
+
+    static EventRefDateLimit(eventRef: string) {
+        switch (eventRef) {
+            case "darkrai-solo-raid":
+                return new Date("2026-11-30T23:59:59Z");
+            default:
+                return new Date("1970-01-01T00:00:00Z");
+        }
+    }
+
+    static EventRefOriginalContent(eventRef: string) {
+        switch (eventRef) {
+            case "darkrai-solo-raid":
+                return ["CreatorBeastGD", "https://youtu.be/_lKL2GuTOeI"];
+            default:
+                return ["Unknown Creator", ""];
+        }
+    }
+
+    static EventRefBgColor(eventRef: string) {
+        switch (eventRef) {
+            case "darkrai-solo-raid":
+                return ["bg-gray-800", "text-white", "text-slate-400"];
+            default:
+                return "#fa8585";
+        }
+    }
+
+    
 }

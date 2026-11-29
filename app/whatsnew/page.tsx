@@ -9,6 +9,13 @@ import Image from "next/image";
 
 const novedades = [
     {
+        title: "v1.48.2",
+        desc: "+ Completing the current challenge will save it on your Local Storage, allowing you to have a collection of challenges done!\n"+
+            "+ Starting a Realtime Solo Raid with no moves selected on the boss will automatically select a random moveset for the boss.\n"+
+            "~ Minor bug fixes.",
+        date: "2026-11-29",
+    },
+    {
         title: "v1.48.1",
         desc: "+ 2 new options have been added to the new theme of the Realtime Raid Player!\n"+
             ">>>>>> + You can now see how much damage each move is doing, both from your Pokémon and the Raid Boss.\n"+
