@@ -1097,7 +1097,7 @@ export default function PlayerPage() {
                         return (
                           <Button
                             key={action}
-                            className={"relative aspect-square h-auto w-full max-w-[88px] overflow-hidden whitespace-normal px-2 text-xs text-white disabled:pointer-events-auto " + getMoveTypeClass(move) + " hover:bg-" + getMoveType(move) + " hover:bg-opacity-80"}
+                            className={"relative aspect-square h-auto w-full max-w-[88px] overflow-hidden whitespace-normal px-2 text-xs text-white disabled:pointer-events-auto bg-zinc-950 hover:bg-opacity-80"}
                             data-no-fast
                             data-fast-fallback
                             disabled={
@@ -1111,12 +1111,12 @@ export default function PlayerPage() {
                             {segmentCount > 0 ? (
                               <>
                                 <span
-                                  className="pointer-events-none absolute inset-0 z-0 bg-white/30 transition-opacity"
+                                  className={"pointer-events-none absolute inset-0 z-0 " + getMoveTypeClass(move) + " transition-opacity"}
                                   style={{ opacity: completedCharges / segmentCount }}
                                   aria-hidden="true"
                                 />
                                 <span
-                                  className="pointer-events-none absolute inset-x-0 bottom-0 z-0 bg-white/40 transition-[height]"
+                                  className={"pointer-events-none absolute inset-x-0 bottom-0 z-0 " + getMoveTypeClass(move) + " transition-[height]"}
                                   style={{ height: `${chargeProgress}%` }}
                                   aria-hidden="true"
                                 />
@@ -1126,7 +1126,7 @@ export default function PlayerPage() {
                               </>
                             ) : (
                               <span
-                                className="pointer-events-none absolute inset-x-0 bottom-0 z-0 bg-white/35 transition-[height]"
+                                className={"pointer-events-none absolute inset-x-0 bottom-0 z-0 " + getMoveTypeClass(move) + " transition-[height]"}
                                 style={{
                                   height: `${Math.max(0, Math.min(100, (energy / energyCost) * 100))}%`,
                                 }}
@@ -1523,12 +1523,12 @@ export default function PlayerPage() {
             ) : (
               <div className="space-y-2">
                 {limitedRaidCompletions.map((completion, index) => (
-                  <div key={index} className={"rounded-lg border border-border " + PoGoAPI.EventRefBgColor(completion.eventCode)[0] + " p-2 text-sm flex flex-col gap-1 items-center"}>
+                  <div key={index} className={"rounded-lg border border-border " + PoGoAPI.EventRefBgColor(completion.eventCode)[0] + " p-2 text-sm flex flex-col items-center"}>
                       <p className={"font-semibold italic " + PoGoAPI.EventRefBgColor(completion.eventCode)[1]}>{PoGoAPI.EventRefText(completion.eventCode)[0]}</p>
                       <p className={PoGoAPI.EventRefBgColor(completion.eventCode)[1]}>{PoGoAPI.getPokemonNamePB(completion.raidPokemonId, englishText)} ({PoGoAPI.formatWeatherName(completion.raidWeather)} / {completion.raidAdventureEffect == "none" ? "NAE" : completion.raidAdventureEffect}) - {PoGoAPI.formatMoveName(completion.raidFastMove)} / {PoGoAPI.formatMoveName(completion.raidCinematicMove)}</p>
                       <p className={"text-xs "+ PoGoAPI.EventRefBgColor(completion.eventCode)[2]}>{new Date(completion.dateRecorded).toLocaleString()}</p>
                       <p className={"text-xs "+ PoGoAPI.EventRefBgColor(completion.eventCode)[2]}>Original Team: {PoGoAPI.EventRefOriginalContent(completion.eventCode)[0]} - <a href={PoGoAPI.EventRefOriginalContent(completion.eventCode)[1]} target="_blank" rel="noopener noreferrer" className="text-blue-500 hover:underline">Watch Video</a></p>
-                      <p>Play <a href={PoGoAPI.EventRefText(completion.eventCode)[2]} className="text-blue-500 hover:underline">here</a>!</p>
+                      <p className={PoGoAPI.EventRefBgColor(completion.eventCode)[1]}>Play <a href={PoGoAPI.EventRefText(completion.eventCode)[2]} className="text-blue-500 hover:underline">here</a>!</p>
                   </div>
                 ))}
               </div>
