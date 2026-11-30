@@ -6,6 +6,7 @@ import Navbar from "@/components/navbar";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
+import { EnemyAnimationProgress } from "@/components/enemy-animation-progress";
 import { Separator } from "@/components/ui/separator";
 import { RaidStatus } from "@/components/RaidStatus";
 import Topography from "@/components/Topography";
@@ -77,8 +78,8 @@ const runPlayerSimulationAction = (
   config: PlayerConfig,
   action: string,
   status: RaidStatus,
-) =>
-  PoGoAPI.RealTimeSimulatorAllyTurnRaid(
+) => {
+  return PoGoAPI.RealTimeSimulatorAllyTurnRaid(
     config.attackers,
     config.defender,
     config.quickMoves,
@@ -99,6 +100,7 @@ const runPlayerSimulationAction = (
     config.relobbyTime,
     config.energyResolveBug,
   );
+};
 
 export default function PlayerPage() {
   const searchParams = useSearchParams();
@@ -116,7 +118,6 @@ export default function PlayerPage() {
   const [showHPValues, setShowHPValues] = useState(true);
   const [showDPS, setShowDPS] = useState(true);
   const [showDodgeButton, setShowDodgeButton] = useState(true);
-  const [enemyTimer, setEnemyTimer] = useState(0);
   const [showEnemyAnimationProgress, setShowEnemyAnimationProgress] = useState(false);
   const [showHPPopups, setShowHPPopups] = useState(true);
 
@@ -388,17 +389,6 @@ export default function PlayerPage() {
   };
 
   useEffect(() => {
-    const updateTimerInterval = setInterval(() => {
-      if (!config || !gameStatus) return;
-      if (running) {
-        setEnemyTimer(PoGoAPI.getTimeSeconds());
-      }
-    }, 20);
-
-    return () => clearInterval(updateTimerInterval);
-  }, [running, config, gameStatus]);
-
-  useEffect(() => {
     // Reloads the enemy' realtime hit ats
     if (!config || !gameStatus) return;
     if (!running) {
@@ -442,7 +432,6 @@ export default function PlayerPage() {
   useEffect(() => {
     if (!running || !config || !gameStatus) return;
     const interval = window.setInterval(() => {
-      
       setShowDamageCounterEnemy(true);
       setGameStatus((current) => {
         if (!current || !config) return current;
@@ -976,7 +965,7 @@ export default function PlayerPage() {
                       parallax={0.42}
                       intro={false}
                       lightMode={false}
-                      dpr={undefined}
+                      dpr={isFullscreen ? 1 : undefined}
                       style={{
                         width: "100%",
                         height: "100%",
@@ -1110,15 +1099,13 @@ export default function PlayerPage() {
                       </p>
                     )}
                     {showEnemyAnimationProgress && gameStatus.enemyActiveMove && !gameStatus.enemyPrepPhase && (
-                      <Progress 
+                      <EnemyAnimationProgress
                         className="transition-none absolute right-[8%] top-[10%] z-10 h-2 w-36 rounded-full bg-white-300"
-                        value={(((gameStatus.enemyMoveHitAtRealTime - enemyTimer)) / (gameStatus.enemyActiveMove.move.durationMs/1000))*100}
-                        color={"type-" + getMoveType(gameStatus.enemyActiveMove.move)}
-                        hasTransition={false}
-                        style={{ transition: "none" ,
-                            color: getMoveTypeClass(gameStatus.enemyActiveMove.move)
-                        }}
-                      ></Progress>
+                        hitAtRealTime={gameStatus.enemyMoveHitAtRealTime}
+                        durationMs={gameStatus.enemyActiveMove.move.durationMs}
+                        running={running}
+                        typeClass={getMoveTypeClass(gameStatus.enemyActiveMove.move)}
+                      />
                     )}
                     {showDodgeButton && (
                       <Button

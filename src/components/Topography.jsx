@@ -11,6 +11,7 @@ const HEIGHT = 1.7;
 const FREQUENCY = 0.45;
 const INTRO_SECONDS = 2.8;
 const COLOR_FLASH_DURATION = 0.5;
+const MAX_FRAME_INTERVAL_MS = 1000 / 30;
 const MAX_PULSES = 4;
 const BLOOM_LEVELS = 4;
 const SCULPT_SIZE = 256;
@@ -1341,6 +1342,10 @@ const Topography = ({
         }
         ready = true;
         render();
+      }
+      if (last && now - last < MAX_FRAME_INTERVAL_MS - 1) {
+        raf = requestAnimationFrame(frame);
+        return;
       }
       const s = settingsRef.current;
       if (s.dpr !== sizedDpr) resize();
