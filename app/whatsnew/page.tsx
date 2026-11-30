@@ -12,7 +12,8 @@ const novedades = [
         title: "v1.49.1 🐨 (Realtime Raid Player fullscreen performance on PC!)",
         desc: "+ Improved the performance of the Realtime Raid Player in fullscreen on wide resolution (PC). Spam-clicking during a fight no longer freezes the clock, the charge bars or the Raid Boss' attacks.\n"+
             ">>>>>> The Topography background is now rendered at a lower resolution and at 30 fps while in fullscreen.\n"+
-            ">>>>>> The Raid Boss' attack progress bar is now updated on its own, without re-rendering the whole raid page.\n",
+            ">>>>>> The Raid Boss' attack progress bar is now updated on its own, without re-rendering the whole raid page.\n"+
+            " Thanks to KoalaMauve for helping me with this issue!\n",
         date: "2026-11-30",
     },
     {
