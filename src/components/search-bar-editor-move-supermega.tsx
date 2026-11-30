@@ -63,7 +63,7 @@ export default function SearchBarMoveEditorSuperMega({
     setSuggestions([])
     let searchParam = move?.moveId ? move.moveId : customMove.trim().toUpperCase();
     try {
-      console.log("Searching for move:", searchParam);
+      //console.log("Searching for move:", searchParam);
       const response = PoGoAPI.getMovePBByID(searchParam, allMoves);
       
       if (!response) {
@@ -74,7 +74,7 @@ export default function SearchBarMoveEditorSuperMega({
         return;
       }
 
-      console.log(response)
+      //console.log(response)
 
       setMoveData(response);
       onSelect(response);
@@ -122,7 +122,7 @@ export default function SearchBarMoveEditorSuperMega({
       moveId: selectedMove.moveId,
       power: customDamage,
     };
-    console.log("Custom move data to save:", customMoveData);
+    //console.log("Custom move data to save:", customMoveData);
     // Here you would typically send this data to your backend or save it in local storage
     PoGoAPI.setCustomMegaMoveValues(customMoveData);
     

@@ -172,7 +172,7 @@ export default function rankingsPage() {
                 setPokemonInfo(pokemon);
                 
                 let defenderChargedAttack = urlSP.get("defender_cinematic_attack");
-                console.log("Defender Charged Attack from URL:", defenderChargedAttack);
+                //console.log("Defender Charged Attack from URL:", defenderChargedAttack);
 
                 if (defenderChargedAttack === "undefined") {
                     urlSP.delete("defender_cinematic_attack");

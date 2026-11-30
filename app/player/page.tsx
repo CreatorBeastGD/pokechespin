@@ -181,17 +181,21 @@ export default function PlayerPage() {
         let defenderChargedMoveId = searchParams.get("defender_cinematic_attack");
         
         if (!defenderQuickMoveId) {
-          let fastMoves = [...defender.quickMoves];
-          fastMoves.filter((move: any) => defender.eliteQuickMove?.includes(move));
+          let fastMoves = [...defender.quickMoves.filter((move: any) => !defender.eliteQuickMove?.includes(move))];
           defenderQuickMoveId = fastMoves[Math.floor(Math.random() * fastMoves.length)];
         }
 
         if (!defenderChargedMoveId) {
-          let chargedMoves = [...defender.cinematicMoves];
-          chargedMoves.filter((move: any) => defender.eliteCinematicMove?.includes(move));
+          let chargedMoves = [...defender.cinematicMoves.filter((move: any) => !defender.eliteCinematicMove?.includes(move))];
+          for (let i = chargedMoves.length - 1; i >= 0; i--) {
+            const move = chargedMoves[i];
+            if (move === "RETURN" || move === "FRUSTRATION" || move === "SACRED_FIRE_PLUS" || move === "SACRED_FIRE_PLUS_PLUS" || move === "AEROBLAST_PLUS" || move === "AEROBLAST_PLUS_PLUS") {
+              chargedMoves.splice(i, 1);
+            }
+          }
           defenderChargedMoveId = chargedMoves[Math.floor(Math.random() * chargedMoves.length)];
         }
-
+        console.log(`Defender Quick Move: ${defenderQuickMoveId}, Defender Charged Move: ${defenderChargedMoveId}`);
         const defenderQuickMove = PoGoAPI.getMovePBByID(defenderQuickMoveId!, allMoves);
         const defenderChargedMove = PoGoAPI.getMovePBByID(defenderChargedMoveId!, allMoves);
 
@@ -302,14 +306,13 @@ export default function PlayerPage() {
 
         const reference = searchParams.get("ref");
         if (reference) {
-          console.log(window.location.toString());
           const conditionsCorrect = PoGoAPI.EventRefText(reference)[2] == window.location.toString() && PoGoAPI.EventRefDateLimit(reference) >= new Date();
           if (conditionsCorrect) {
             setEventRef(PoGoAPI.EventRefText(reference));
-            const urlSP = new URLSearchParams(window.location.search);
-            urlSP.delete("ref");
-            PoGoAPI.updateSearchParams(urlSP);
           }
+          const urlSP = new URLSearchParams(window.location.search);
+          urlSP.delete("ref");
+          PoGoAPI.updateSearchParams(urlSP);
         }
 
       } catch (loadError) {
@@ -467,6 +470,7 @@ export default function PlayerPage() {
                 } else {
                   parsedCompletions.push(newCompletion);
                   localStorage.setItem("limitedChallengeCompletions", JSON.stringify(parsedCompletions));
+                  postChallengeEntry(newCompletion.eventCode);
                 }
               } else {
                 localStorage.setItem("limitedChallengeCompletions", JSON.stringify([newCompletion]));
@@ -629,6 +633,28 @@ export default function PlayerPage() {
       target: event.target as HTMLElement,
     };
   };
+
+  async function postChallengeEntry(challengeCode: string) {
+        try {
+            const res = await fetch(`/api/challenge/${challengeCode}`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    challengeCode: challengeCode,
+                })
+            });
+            if (!res.ok) {
+                console.error("Failed to post challenge entry:", res.status, res.statusText);
+                return;
+            }
+            const data = await res.json();
+            console.log("Challenge entry posted successfully:", data);
+        } catch (err) {
+            console.error("Error posting challenge entry:", err);
+        }
+    }
 
   const keybindText = (key: string) => {
     if (!key) return "";
@@ -1674,8 +1700,8 @@ export default function PlayerPage() {
                       <p className={"font-semibold italic " + PoGoAPI.EventRefBgColor(completion.eventCode)[1]}>{PoGoAPI.EventRefText(completion.eventCode)[0]}</p>
                       <p className={PoGoAPI.EventRefBgColor(completion.eventCode)[1]}>{PoGoAPI.getPokemonNamePB(completion.raidPokemonId, englishText)} ({PoGoAPI.formatWeatherName(completion.raidWeather)} / {completion.raidAdventureEffect == "none" ? "NAE" : completion.raidAdventureEffect}) - {PoGoAPI.formatMoveName(completion.raidFastMove)} / {PoGoAPI.formatMoveName(completion.raidCinematicMove)}</p>
                       <p className={"text-xs "+ PoGoAPI.EventRefBgColor(completion.eventCode)[2]}>{new Date(completion.dateRecorded).toLocaleString()}</p>
-                      <p className={"text-xs "+ PoGoAPI.EventRefBgColor(completion.eventCode)[2]}>Original Team: {PoGoAPI.EventRefOriginalContent(completion.eventCode)[0]} - <a href={PoGoAPI.EventRefOriginalContent(completion.eventCode)[1]} target="_blank" rel="noopener noreferrer" className="text-blue-500 hover:underline">Watch Video</a></p>
-                      <p className={PoGoAPI.EventRefBgColor(completion.eventCode)[1]}>Play <a href={PoGoAPI.EventRefText(completion.eventCode)[2]} className="text-blue-500 hover:underline">here</a>!</p>
+                      <p className={"text-xs "+ PoGoAPI.EventRefBgColor(completion.eventCode)[2]}>Original Team: {PoGoAPI.EventRefOriginalContent(completion.eventCode)[0]} - <a href={PoGoAPI.EventRefOriginalContent(completion.eventCode)[1]} target="_blank" rel="noopener noreferrer" className={PoGoAPI.EventRefBgColor(completion.eventCode)[3]+" hover:underline"}>Watch Video</a></p>
+                      <p className={PoGoAPI.EventRefBgColor(completion.eventCode)[1]}>Play <a href={PoGoAPI.EventRefText(completion.eventCode)[2]} className={PoGoAPI.EventRefBgColor(completion.eventCode)[3]+" hover:underline"}>here</a>!</p>
                   </div>
                 ))}
               </div>

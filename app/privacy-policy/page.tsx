@@ -16,6 +16,7 @@ const PrivacyPolicy = () => {
         <li>Device information (e.g., device type, operating system, browser type)</li>
         <li>Geolocation data (e.g., country)</li>
         <li>Pages visited and links clicked</li>
+        <li>Challenge completions</li>
       </ul>
       
       <h2 className="text-xl font-bold mt-4">How We Use Your Data</h2>

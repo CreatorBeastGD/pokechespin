@@ -155,7 +155,7 @@ export default function CalculateButtonMultiSimulateAdvanced({
     for (let i = 0; i < TOTAL_SIM_AMOUNT; i++) {
       // check for cancellation
       if (runIdRef.current !== currentRunId) {
-        console.log(`Simulation run ${currentRunId} cancelled at iteration ${i}`);
+        //console.log(`Simulation run ${currentRunId} cancelled at iteration ${i}`);
         break;
       }
 
@@ -194,7 +194,7 @@ export default function CalculateButtonMultiSimulateAdvanced({
       }
       // if cancelled while processing results, stop updating
       if (runIdRef.current !== currentRunId) {
-        console.log(`Simulation run ${currentRunId} cancelled after iteration ${i + 1}`);
+        //console.log(`Simulation run ${currentRunId} cancelled after iteration ${i + 1}`);
         break;
       }
 

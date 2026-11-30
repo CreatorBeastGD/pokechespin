@@ -92,7 +92,7 @@ export default function CalculateButton({
     setHealth(remainingStamina);
     setEffStamina(effStamina);
     
-    console.log("Damage: " + damage + ", Damage Enraged: " + damageEnraged + ", Effective Stamina: " + effStamina + ", Remaining Stamina: " + remainingStamina);
+    //console.log("Damage: " + damage + ", Damage Enraged: " + damageEnraged + ", Effective Stamina: " + effStamina + ", Remaining Stamina: " + remainingStamina);
     if (raidMode === "raid-t7-supermega" || raidMode.endsWith("shadow")) {
       setDamageEnraged(damageEnraged);
     } else {

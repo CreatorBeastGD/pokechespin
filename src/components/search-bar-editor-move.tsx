@@ -118,7 +118,7 @@ export default function SearchBarMoveEditor({
       energyDelta: customEnergy,
       durationMs: customDuration,
     };
-    console.log("Custom move data to save:", customMoveData);
+    //console.log("Custom move data to save:", customMoveData);
     // Here you would typically send this data to your backend or save it in local storage
     PoGoAPI.setCustomMoveValues(customMoveData);
 

@@ -239,7 +239,7 @@ export default function SearchBarAttacker({
 
       setAvailableForms(allForms);// Construir nueva URL
 
-      console.log("saving search params");
+      //console.log("saving search params");
       
       const newSearchParams = new URLSearchParams(window.location.search);
       newSearchParams.set(slot === 1 ? "attacker" + memberSlot : "defender", response?.pokemonId);
