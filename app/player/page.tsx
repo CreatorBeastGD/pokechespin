@@ -13,6 +13,8 @@ import { PoGoAPI } from "../../lib/PoGoAPI";
 import { ClickSparkWithProps } from "@/components/calculate-button-turn-based-click-spark";
 import { Slider } from "@/components/ui/slider";
 
+import { useHotkeys } from "@mantine/hooks";
+
 type PlayerConfig = {
   attackers: any[];
   defender: any;
@@ -67,6 +69,7 @@ const cloneRaidStatus = (status: RaidStatus): RaidStatus => {
     structuredClone(data),
   ) as RaidStatus;
 };
+
 
 const raidRemainingRedColorNumList = [30, 25, 20, 15, 10, 5, 4, 3, 2, 1 ,0];
 
@@ -125,6 +128,25 @@ export default function PlayerPage() {
 
   const [limitedRaidCompletions, setLimitedRaidCompletions] = useState<any[]>([]);
   const [englishText, setEnglishText] = useState<any>(null);
+
+  const [keybinds, setKeybinds] = useState<{
+    fastAttack: string;
+    chargedAttack1: string;
+    chargedAttack2: string;
+    dodgeLeft: string;
+    dodgeRight: string;
+    relobby: string;
+    pause: string;
+    restart: string;
+    openBattlePartyMenu: string;
+    swapPokemonSlot1: string;
+    swapPokemonSlot2: string;
+    swapPokemonSlot3: string;
+    swapPokemonSlot4: string;
+    swapPokemonSlot5: string;
+    swapPokemonSlot6: string;
+  } | null>(null);
+  const [showKeybinds, setShowKeybinds] = useState(false);
 
   const pointerStart = useRef<{ x: number; y: number; target: HTMLElement } | null>(null);
   const gameCardRef = useRef<HTMLDivElement>(null);
@@ -266,12 +288,14 @@ export default function PlayerPage() {
 
         localStorage.getItem("showHPOnSoloRaid") === "false" ? setShowHPValues(false) : setShowHPValues(true);
         localStorage.getItem("showDPSOnSoloRaid") === "false" ? setShowDPS(false) : setShowDPS(true);
+        localStorage.getItem("showKeybinds") === "true" ? setShowKeybinds(true) : setShowKeybinds(false);
         
         setGameStyle(localStorage.getItem("raidGameStyle") === "true");
         setTopographyDisabled(localStorage.getItem("raidGameTopographyDisabled") === "true");
         setShowDodgeButton(localStorage.getItem("raidGameShowDodgeButton") !== "false");
         setShowEnemyAnimationProgress(localStorage.getItem("raidGameEnemyAnimationDuration") === "true");
         setShowHPPopups(localStorage.getItem("raidGameHPValues") !== "false");
+        setKeybinds(JSON.parse(localStorage.getItem("keybinds") || "{}"));
 
         setLimitedRaidCompletions(JSON.parse(localStorage.getItem("limitedChallengeCompletions") || "[]"));
 
@@ -617,6 +641,13 @@ export default function PlayerPage() {
     };
   };
 
+  const keybindText = (key: string) => {
+    if (!key) return "";
+    if (!showKeybinds) return "";
+    const keyParts = key.split("+");
+    return "["+keyParts.map((k) => k.charAt(0).toUpperCase() + k.slice(1)).join(" + ")+"]";
+  };
+
   const handlePagePointerUp = (event: React.PointerEvent<HTMLDivElement>) => {
     const start = pointerStart.current;
     pointerStart.current = null;
@@ -660,6 +691,94 @@ export default function PlayerPage() {
     duration: 500,
     randomness: 0,
   };
+
+  useHotkeys([
+    [keybinds?.openBattlePartyMenu || "Space", () => {
+      if (hasStartedRaid) {
+        setShowPokemonWindow(!showPokemonWindow);
+      }
+    }],
+    [keybinds?.pause || "T", () => {
+      if (hasStartedRaid) {
+        setRunning(!running);
+      }
+    }],
+    [keybinds?.fastAttack || "W", () => {
+      if (!hasStartedRaid) {
+        initializeSimulation();
+      }
+      if (gameStatus?.allyCooldown === 0) sendAction("fast");
+    }],
+    [keybinds?.chargedAttack1 || "Q", () => {
+      if (gameStatus?.allyCooldown === 0)
+        if (gameStatus?.allyEnergy[gameStatus.activeAllyIndex] >= -config?.chargedMoves[gameStatus.activeAllyIndex].energyDelta) {
+          sendAction("charged");
+        } else {
+          sendAction("fast");
+        }
+    }],
+    [keybinds?.chargedAttack2 || "E", () => {
+      if (gameStatus?.allyCooldown === 0)
+        if (config?.secondChargedMoves[gameStatus.activeAllyIndex] && gameStatus?.allyEnergy[gameStatus.activeAllyIndex] >= -config?.secondChargedMoves[gameStatus.activeAllyIndex].energyDelta) {
+          sendAction("charged2");
+        } else {
+          sendAction("fast");
+        }
+    }],
+    [keybinds?.dodgeRight || "D", () => {
+      if (gameStatus?.allyCooldown === 0) sendAction("dodge");
+    }],
+    [keybinds?.dodgeLeft || "A", () => {
+      if (gameStatus?.allyCooldown === 0) sendAction("dodge");
+    }],
+    [keybinds?.relobby || "R", () => {
+      if (gameStatus?.allyCooldown === 0) sendAction("relobby");
+    }],
+    [keybinds?.swapPokemonSlot1 || "U", () => {
+      if (gameStatus?.allyCooldown === 0 && (showPokemonWindow || !gameStyle)) {
+        sendAction("switch0");
+        setShowPokemonWindow(false);
+      }
+    }],
+    [keybinds?.swapPokemonSlot2 || "I", () => {
+      if (gameStatus?.allyCooldown === 0 && (showPokemonWindow || !gameStyle) && config?.attackers &&config?.attackers.length > 1) {
+        sendAction("switch1");
+        setShowPokemonWindow(false);
+      }
+    }],
+    [keybinds?.swapPokemonSlot3 || "O", () => {
+      if (gameStatus?.allyCooldown === 0 && (showPokemonWindow || !gameStyle) && config?.attackers &&config?.attackers.length > 2) {
+        sendAction("switch2");
+        setShowPokemonWindow(false);
+      }
+    }],
+    [keybinds?.swapPokemonSlot4 || "J", () => {
+      if (gameStatus?.allyCooldown === 0 && (showPokemonWindow || !gameStyle) && config?.attackers &&config?.attackers.length > 3) {
+        sendAction("switch3");
+        setShowPokemonWindow(false);
+      }
+    }],
+    [keybinds?.swapPokemonSlot5 || "K", () => {
+      if (gameStatus?.allyCooldown === 0 && (showPokemonWindow || !gameStyle) && config?.attackers &&config?.attackers.length > 4) {
+        sendAction("switch4");
+        setShowPokemonWindow(false);
+      }
+    }],
+    [keybinds?.swapPokemonSlot6 || "L", () => {
+      if (gameStatus?.allyCooldown === 0 && (showPokemonWindow || !gameStyle) && config?.attackers &&config?.attackers.length > 5) {
+        sendAction("switch5");
+        setShowPokemonWindow(false);
+      }
+    }],
+    [keybinds?.restart || "F", () => {
+      if (hasStartedRaid) {
+        setRunning(false);
+        initializeSimulation();
+      }
+    }]
+    
+  ]);
+
 
   return (
     <>
@@ -735,6 +854,12 @@ export default function PlayerPage() {
                 </Button>
               </div>
             </div>
+            <Button className="mt-4 grid grid-cols-1 gap-2 w-full" onClick={() => {
+              setShowKeybinds(!showKeybinds)
+              localStorage.setItem("showKeybinds", (!showKeybinds).toString())
+            }}>
+              {showKeybinds ? "Hide" : "Show"} Keybinds
+            </Button>
             {gameStyle && (
               <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
                 <Button onClick={() => {
@@ -748,12 +873,7 @@ export default function PlayerPage() {
                   localStorage.setItem("raidGameShowDodgeButton", (!showDodgeButton).toString())
                 }}>
                   {showDodgeButton ? "Hide" : "Show"} Dodge Button
-                </Button>
-              </div>
-            )}
-            {gameStyle && (
-              <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
-                <Button onClick={() => {
+                </Button><Button onClick={() => {
                   setShowEnemyAnimationProgress(!showEnemyAnimationProgress)
                   localStorage.setItem("raidGameEnemyAnimationDuration", (!showEnemyAnimationProgress).toString())
                 }}>
@@ -767,6 +887,7 @@ export default function PlayerPage() {
                 </Button>
               </div>
             )}
+            
           </CardContent>
           
         </Card>
@@ -783,7 +904,7 @@ export default function PlayerPage() {
                     initializeSimulation();
                   }}
                 >
-                  Restart
+                  Restart {keybindText(keybinds!.restart)}
                 </Button>
               )}
             </div>
@@ -887,7 +1008,7 @@ export default function PlayerPage() {
                             initializeSimulation();
                           }}
                         >
-                          Restart
+                          Restart {keybindText(keybinds!.restart)}
                         </Button>
                         <Button
                           size="sm"
@@ -933,7 +1054,7 @@ export default function PlayerPage() {
                             gameStatus.simulationLog.length === 0
                           }
                         >
-                          Relobby
+                          Relobby {keybindText(keybinds!.relobby)}
                         </Button>
                         <Button
                           size="sm"
@@ -943,7 +1064,7 @@ export default function PlayerPage() {
                           onClick={() => setRunning((current) => !current)}
                           disabled={gameStatus.timeout || gameStatus.enemyPokemonDamage >= gameStatus.enemyPokemonMaxHealth}
                         >
-                          {running ? "Pause" : "Resume"}
+                          {running ? "Pause" : "Resume"} {keybindText(keybinds!.pause)}
                         </Button>
                         
                       </div>
@@ -1043,6 +1164,14 @@ export default function PlayerPage() {
                     />
                     
                     <p className="text-xxs text-slate-400 px-4">{eventRef[0]}</p>
+                    {showKeybinds && (
+                      <>
+                      <p className="text-xs text-slate-400 px-4 pt-2">
+                        {keybindText(keybinds!.dodgeRight)} or {keybindText(keybinds!.dodgeLeft)} to Dodge.
+                      </p><p className="text-xs text-slate-400 px-4">
+                        {keybindText(keybinds!.fastAttack)} to perform a fast attack.
+                      </p></>
+                    )}
                     {showHPPopups && gameStatus.simulationLog.length > 1 && gameStatus.simulationLog[gameStatus.simulationLog.length - 1]?.lastDamageReceivedFromEnemy != 0 && showDamageCounterEnemy && (
                       <p
                         className="absolute damagePanel  bottom-[38%] left-[45%] z-10 rounded-lg bg-red-400/80 px-2 py-1 text-center text-base font-semibold leading-tight text-white shadow"
@@ -1123,14 +1252,27 @@ export default function PlayerPage() {
                                 <span className="pointer-events-none absolute right-1 top-1 z-10 rounded bg-black/60 px-1 text-[9px] leading-4 text-white">
                                   {completedCharges}/{segmentCount}
                                 </span>
+                                {showKeybinds && (
+                                  <span className="pointer-events-none absolute left-1 top-1 z-10 rounded bg-black/60 px-1 text-[9px] leading-4 text-white">
+                                    {action === "charged" ? keybindText(keybinds!.chargedAttack1) : keybindText(keybinds!.chargedAttack2)}
+                                  </span>
+                                )}
                               </>
                             ) : (
+                              <>
                               <span
                                 className={"pointer-events-none absolute inset-x-0 bottom-0 z-0 " + getMoveTypeClass(move) + " transition-[height]"}
                                 style={{
                                   height: `${Math.max(0, Math.min(100, (energy / energyCost) * 100))}%`,
                                 }}
                               />
+                              {showKeybinds && (
+                                  <span className="pointer-events-none absolute left-1 top-1 z-10 rounded bg-black/60 px-1 text-[9px] leading-4 text-white">
+                                    {action === "charged" ? keybindText(keybinds!.chargedAttack1) : keybindText(keybinds!.chargedAttack2)}
+                                  </span>
+                                )}</>
+                              
+                              
                             )}
                           </Button>
                         );
@@ -1144,7 +1286,7 @@ export default function PlayerPage() {
                         data-no-fast
                         onClick={() => setShowPokemonWindow(true)}
                       >
-                        Pokémon
+                        Pokémon {keybindText(keybinds!.openBattlePartyMenu)}
                       </Button>
                     </div>
                     <p className="text-center text-[11px] text-stone-300">Tap the battlefield to attack · Swipe sideways to dodge</p>
@@ -1162,7 +1304,7 @@ export default function PlayerPage() {
                             <Button
                               key={`${attacker.pokemonId}-${index}`}
                               variant="outline"
-                              className={`h-auto min-w-0 flex-col gap-1 p-2 text-xs text-white ${index === activeIndex ? "border-gray-500 bg-gray-900" : "bg-gray-700"}`}
+                              className={`relative h-auto min-w-0 flex-col gap-1 p-2 text-xs text-white ${index === activeIndex ? "border-gray-500 bg-gray-900" : "bg-gray-700"}`}
                               data-no-fast
                               disabled={
                                 !running ||
@@ -1195,6 +1337,16 @@ export default function PlayerPage() {
                                   }}
                                 />
                               </span>
+                              {showKeybinds && (
+                                <span className="absolute left-1 top-1 z-10 rounded bg-black/60 px-1 text-[9px] leading-4 text-white">
+                                  {index === 0 ? keybindText(keybinds!.swapPokemonSlot1) :
+                                   index === 1 ? keybindText(keybinds!.swapPokemonSlot2) :
+                                   index === 2 ? keybindText(keybinds!.swapPokemonSlot3) :
+                                   index === 3 ? keybindText(keybinds!.swapPokemonSlot4) :
+                                   index === 4 ? keybindText(keybinds!.swapPokemonSlot5) :
+                                   index === 5 ? keybindText(keybinds!.swapPokemonSlot6) : ""}
+                                </span>
+                              )}
                             </Button>
                           ))}
                         </div>
@@ -1221,7 +1373,7 @@ export default function PlayerPage() {
                         data-no-fast
                         onClick={initializeSimulation}
                       >
-                        Start raid
+                        Start raid {keybindText(keybinds!.fastAttack)}
                       </Button>
                       <Button
                         variant="outline"
@@ -1277,7 +1429,7 @@ export default function PlayerPage() {
                       gameStatus.simulationLog.length === 0
                     }
                   >
-                    Relobby
+                    Relobby {keybindText(keybinds!.relobby)}
                   </Button>
                   <strong className="text-lg">{raidRemaining}s</strong>
                 </div>
@@ -1359,14 +1511,14 @@ export default function PlayerPage() {
                       disabled={!running || gameStatus.allyCooldown > 0}
                       onClick={() => sendAction("fast")}
                     >
-                      {getMoveName(config.quickMoves[activeIndex])}
+                      {getMoveName(config.quickMoves[activeIndex])} {keybindText(keybinds!.fastAttack)}
                     </Button>
                     <Button
                       className="h-14 text-sm disabled:pointer-events-auto"
                       disabled={!running || gameStatus.allyCooldown > 0}
                       onClick={() => sendAction("dodge")}
                     >
-                      Dodge
+                      Dodge {keybindText(keybinds!.dodgeRight)} / {keybindText(keybinds!.dodgeLeft)}
                     </Button>
                   </div>
                   <div
@@ -1388,7 +1540,7 @@ export default function PlayerPage() {
                       }
                       onClick={() => sendAction("charged")}
                     >
-                      {getMoveName(config.chargedMoves[activeIndex])}
+                      {getMoveName(config.chargedMoves[activeIndex])} {keybindText(keybinds!.chargedAttack1)}
                     </Button>
                     {config.secondChargedMoves[activeIndex] ? (
                       <Button
@@ -1400,9 +1552,9 @@ export default function PlayerPage() {
                           gameStatus.allyCooldown > 0 ||
                           gameStatus.allyEnergy[activeIndex] < -config.secondChargedMoves[activeIndex].energyDelta
                         }
-                        onClick={() => sendAction("charged2")}
+                        onClick={() => sendAction("charged2")} 
                       >
-                        {getMoveName(config.secondChargedMoves[activeIndex])}
+                        {getMoveName(config.secondChargedMoves[activeIndex])} {keybindText(keybinds!.chargedAttack2)}
                       </Button>
                     ) : (
                       <div aria-hidden="true" />
@@ -1437,7 +1589,7 @@ export default function PlayerPage() {
                           draggable={false}
                           className="h-12 w-12 select-none object-contain sm:h-16 sm:w-16"
                         />
-                        <div className="mt-1 w-full">
+                        <div className="mt-1 w-full relative">
                           <Progress
                             className="h-1.5 sm:h-2"
                             value={Math.max(0, ((gameStatus.allyPokemonMaxHealth[index] - gameStatus.allyPokemonDamage[index]) / gameStatus.allyPokemonMaxHealth[index]) * 100)}
@@ -1445,6 +1597,14 @@ export default function PlayerPage() {
                           />
                           <p className="mt-0.5 text-[9px] sm:text-[11px]">
                             {Math.max(0, gameStatus.allyPokemonMaxHealth[index] - gameStatus.allyPokemonDamage[index])}/{gameStatus.allyPokemonMaxHealth[index]}
+                          </p>
+                          <p className="absolute left-1 bottom-0 z-10 rounded bg-black/60 px-1 text-[9px] leading-4 text-white">
+                            {keybindText(index === 0 ? keybinds!.swapPokemonSlot1 :
+                              index === 1 ? keybinds!.swapPokemonSlot2 :
+                              index === 2 ? keybinds!.swapPokemonSlot3 :
+                              index === 3 ? keybinds!.swapPokemonSlot4 :
+                              index === 4 ? keybinds!.swapPokemonSlot5 :
+                              index === 5 ? keybinds!.swapPokemonSlot6 : "")}
                           </p>
                         </div>
                       </div>
@@ -1463,7 +1623,7 @@ export default function PlayerPage() {
                       gameStatus.enemyPokemonDamage >= gameStatus.enemyPokemonMaxHealth
                     }
                   >
-                    {running ? "Pause" : "Resume"}
+                    {running ? "Pause" : "Resume"} {keybindText(keybinds!.pause)}
                   </Button>
                 </div>
               </>

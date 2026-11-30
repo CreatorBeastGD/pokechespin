@@ -9,6 +9,13 @@ import Image from "next/image";
 
 const novedades = [
     {
+        title: "v1.49 (Keybinds on Realtime Raid Player! PC intended feature)",
+        desc: "+ Added keybinds to the Realtime Raid Player!\n"+
+            ">>>>>> You can now use keybinds to control the Realtime Raid Player, allowing you to play the raid without using your mouse on PC!\n"+
+            ">>>>>> This keybinds are fully customizable on the Configurations section of the Realtime Raid Player, allowing you to set your own keybinds for each action if you don't like the default ones.\n",
+        date: "2026-11-30",
+    },
+    {
         title: "v1.48.2",
         desc: "+ Completing the current challenge will save it on your Local Storage, allowing you to have a collection of challenges done!\n"+
             "+ Starting a Realtime Solo Raid with no moves selected on the boss will automatically select a random moveset for the boss.\n"+

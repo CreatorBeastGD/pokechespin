@@ -64,6 +64,25 @@ const Navbar = () => {
     let [showSparkOnClickSimulation, setShowSparkOnClickSimulation] = useState(true);
 
     let [bugMessage, setBugMessage] = useState("");
+    let [restartKey, setRestartKey] = useState("F");
+
+    let [fastAttackKey, setFastAttackKey] = useState("W");
+    let [chargedAttack1Key, setChargedAttack1Key] = useState("Q");
+    let [chargedAttack2Key, setChargedAttack2Key] = useState("E");
+    let [dodgeRightKey, setDodgeRightKey] = useState("D");
+    let [dodgeLeftKey, setDodgeLeftKey] = useState("A");
+    let [relobbyKey, setRelobbyKey] = useState("R");
+    let [pauseKey, setPauseKey] = useState("T");
+    let [openBattlePartyMenuKey, setOpenBattlePartyMenuKey] = useState("SPACE");
+    let [swapPokemonSlot1Key, setSwapPokemonSlot1Key] = useState("U");
+    let [swapPokemonSlot2Key, setSwapPokemonSlot2Key] = useState("I");
+    let [swapPokemonSlot3Key, setSwapPokemonSlot3Key] = useState("O");
+    let [swapPokemonSlot4Key, setSwapPokemonSlot4Key] = useState("J");
+    let [swapPokemonSlot5Key, setSwapPokemonSlot5Key] = useState("K");
+    let [swapPokemonSlot6Key, setSwapPokemonSlot6Key] = useState("L");
+
+    let [recordingKeybind, setRecordingKeybind] = useState<[boolean, any, any]>([false, null, null]);
+    let [isConfigOpen, setIsConfigOpen] = useState(false);
 
 
     useEffect(() => {
@@ -89,6 +108,46 @@ const Navbar = () => {
         const usePokeboxOnRankingsStorage = localStorage.getItem("usePokeboxOnRankings");
         const customBladeBoostAffectsMovesStorage = localStorage.getItem("customBladeBoostAffectsMoves");
         const showSparkOnClickSimulationStorage = localStorage.getItem("showSparkOnClickSimulation");
+
+        // Set default keybinds if none are found in localStorage
+        const keybinds = localStorage.getItem("keybinds");
+        if (keybinds) {
+            const keybindsObj = JSON.parse(keybinds);
+            if (keybindsObj.fastAttack) setFastAttackKey(keybindsObj.fastAttack);
+            if (keybindsObj.chargedAttack1) setChargedAttack1Key(keybindsObj.chargedAttack1);
+            if (keybindsObj.chargedAttack2) setChargedAttack2Key(keybindsObj.chargedAttack2);
+            if (keybindsObj.restart) setRestartKey(keybindsObj.restart);
+            if (keybindsObj.dodgeRight) setDodgeRightKey(keybindsObj.dodgeRight);
+            if (keybindsObj.dodgeLeft) setDodgeLeftKey(keybindsObj.dodgeLeft);
+            if (keybindsObj.relobby) setRelobbyKey(keybindsObj.relobby);
+            if (keybindsObj.pause) setPauseKey(keybindsObj.pause);
+            if (keybindsObj.openBattlePartyMenu) setOpenBattlePartyMenuKey(keybindsObj.openBattlePartyMenu);
+            if (keybindsObj.swapPokemonSlot1) setSwapPokemonSlot1Key(keybindsObj.swapPokemonSlot1);
+            if (keybindsObj.swapPokemonSlot2) setSwapPokemonSlot2Key(keybindsObj.swapPokemonSlot2);
+            if (keybindsObj.swapPokemonSlot3) setSwapPokemonSlot3Key(keybindsObj.swapPokemonSlot3);
+            if (keybindsObj.swapPokemonSlot4) setSwapPokemonSlot4Key(keybindsObj.swapPokemonSlot4);
+            if (keybindsObj.swapPokemonSlot5) setSwapPokemonSlot5Key(keybindsObj.swapPokemonSlot5);
+            if (keybindsObj.swapPokemonSlot6) setSwapPokemonSlot6Key(keybindsObj.swapPokemonSlot6);
+        } else {
+            const defaultKeybinds = {
+                fastAttack: "W",
+                chargedAttack1: "Q",
+                chargedAttack2: "E",
+                restart: "F",
+                dodgeRight: "D",
+                dodgeLeft: "A",
+                relobby: "R",
+                pause: "T",
+                openBattlePartyMenu: "SPACE",
+                swapPokemonSlot1: "U",
+                swapPokemonSlot2: "I",
+                swapPokemonSlot3: "O",
+                swapPokemonSlot4: "J",
+                swapPokemonSlot5: "K",
+                swapPokemonSlot6: "L",
+            };
+            localStorage.setItem("keybinds", JSON.stringify(defaultKeybinds));
+        }
 
         const raidStyleStorage = localStorage.getItem("raidGameStyle");
         if (!raidStyleStorage) {
@@ -314,6 +373,24 @@ const Navbar = () => {
         localStorage.setItem("customBladeBoostAffectsMoves", bladeBoostAffectsMoves.toString());
         localStorage.setItem("showSparkOnClickSimulation", showSparkOnClickSimulation.toString());
 
+        localStorage.setItem("keybinds", JSON.stringify({
+            fastAttack: fastAttackKey,
+            chargedAttack1: chargedAttack1Key,
+            chargedAttack2: chargedAttack2Key,
+            restart: restartKey,
+            dodgeRight: dodgeRightKey,
+            dodgeLeft: dodgeLeftKey,
+            relobby: relobbyKey,
+            pause: pauseKey,
+            openBattlePartyMenu: openBattlePartyMenuKey,
+            swapPokemonSlot1: swapPokemonSlot1Key,
+            swapPokemonSlot2: swapPokemonSlot2Key,
+            swapPokemonSlot3: swapPokemonSlot3Key,
+            swapPokemonSlot4: swapPokemonSlot4Key,
+            swapPokemonSlot5: swapPokemonSlot5Key,
+            swapPokemonSlot6: swapPokemonSlot6Key,
+        }));
+
         // reload page
         window.location.reload();
     }
@@ -367,9 +444,74 @@ const Navbar = () => {
         localStorage.setItem("maxOrbBoost", "x1");
         localStorage.setItem("customBladeBoostAffectsMoves", "false");
         localStorage.setItem("showSparkOnClickSimulation", "true");
+        localStorage.setItem("keybinds", JSON.stringify({
+            fastAttack: "W",
+            chargedAttack1: "Q",
+            chargedAttack2: "E",
+            restart: "F",
+            dodgeRight: "D",
+            dodgeLeft: "A",
+            relobby: "R",
+            pause: "T",
+            openBattlePartyMenu: "SPACE",
+            swapPokemonSlot1: "U",
+            swapPokemonSlot2: "I",
+            swapPokemonSlot3: "O",
+            swapPokemonSlot4: "J",
+            swapPokemonSlot5: "K",
+            swapPokemonSlot6: "L",
+        }));
         // reload page
         window.location.reload();
     }
+
+    const recordKeybind = (key: string) => {
+        if (recordingKeybind[0]) {
+            key = key.toUpperCase();
+            const keybinds = localStorage.getItem("keybinds");
+            if (keybinds) {
+                const keybindsObj = JSON.parse(keybinds);
+                    if (keybindsObj.fastAttack === key && recordingKeybind[1] !== "fastAttack" ||
+                        keybindsObj.chargedAttack1 === key && recordingKeybind[1] !== "chargedAttack1" ||
+                        keybindsObj.chargedAttack2 === key && recordingKeybind[1] !== "chargedAttack2" ||
+                        keybindsObj.restart === key && recordingKeybind[1] !== "restart" ||
+                        keybindsObj.dodgeRight === key && recordingKeybind[1] !== "dodgeRight" ||
+                        keybindsObj.dodgeLeft === key && recordingKeybind[1] !== "dodgeLeft" ||
+                        keybindsObj.relobby === key && recordingKeybind[1] !== "relobby" ||
+                        keybindsObj.pause === key && recordingKeybind[1] !== "pause" ||
+                        keybindsObj.openBattlePartyMenu === key && recordingKeybind[1] !== "openBattlePartyMenu" ||
+                        keybindsObj.swapPokemonSlot1 === key && recordingKeybind[1] !== "swapPokemonSlot1" ||
+                        keybindsObj.swapPokemonSlot2 === key && recordingKeybind[1] !== "swapPokemonSlot2" ||
+                        keybindsObj.swapPokemonSlot3 === key && recordingKeybind[1] !== "swapPokemonSlot3" ||
+                        keybindsObj.swapPokemonSlot4 === key && recordingKeybind[1] !== "swapPokemonSlot4" ||
+                        keybindsObj.swapPokemonSlot5 === key && recordingKeybind[1] !== "swapPokemonSlot5" ||
+                        keybindsObj.swapPokemonSlot6 === key && recordingKeybind[1] !== "swapPokemonSlot6"
+                    ) {
+                        alert("This key is already assigned to another action. Please choose a different key.");
+                        setRecordingKeybind([false, null, null]);
+                        return;
+                    }
+                keybindsObj[recordingKeybind[1]] = key;
+                localStorage.setItem("keybinds", JSON.stringify(keybindsObj));
+                recordingKeybind[2](key == " " ? "SPACE" : key);
+            }
+            setRecordingKeybind([false, null, null]);
+        }
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+        if (recordingKeybind[0]) {
+            event.preventDefault();
+            recordKeybind(event.key);
+        }
+    };
+
+    useEffect(() => {
+        window.addEventListener("keydown", handleKeyDown);
+        return () => {
+            window.removeEventListener("keydown", handleKeyDown);
+        };
+    }, [recordingKeybind]);
 
     let SendBugReport = async () => {
         try {
@@ -452,10 +594,10 @@ const Navbar = () => {
                         <Link href="/whatsnew" className="text-xs">Updates</Link>
                     </NavigationMenuLink>
                 </NavigationMenuItem>
-                <Sheet>
-                    <SheetTrigger className="text-xs p-2">Config</SheetTrigger>
+                <Sheet open={isConfigOpen}>
+                    <SheetTrigger onClick={() => setIsConfigOpen(!isConfigOpen)} className="text-xs p-2">Config</SheetTrigger>
                     
-                        <SheetContent className="h-full w-full bg-black text-white border-b-2 border-white border-opacity-10 rounded-lg p-6">
+                        <SheetContent onInteractOutside={event => event.preventDefault()} className="h-full w-full bg-black text-white border-b-2 border-white border-opacity-10 rounded-lg p-6">
                         
                         <div className="w-full">
                             <SheetHeader>
@@ -474,7 +616,7 @@ const Navbar = () => {
                             <SheetFooter>
                                 <SheetClose className="mt-4 w-full py-2 text-white bg-green-500 rounded-lg" onClick={ApplyChanges}>Apply Changes</SheetClose>
                                 <SheetClose className="mt-4 w-full py-2 text-white bg-red-500 rounded-lg" onClick={DefaultChanges}>Set to Default</SheetClose>
-                                <SheetClose className="mt-4 w-full py-2 text-white bg-gray-500 rounded-lg" >Close</SheetClose>
+                                <SheetClose className="mt-4 w-full py-2 text-white bg-gray-500 rounded-lg" onClick={() => setIsConfigOpen(false)}>Close</SheetClose>
                             </SheetFooter>
                             <Separator className="bg-white bg-opacity-10" />
                             <SheetTitle>Pokebox</SheetTitle>
@@ -655,6 +797,251 @@ const Navbar = () => {
                                     </p>
                                 </div>
                             </div>
+
+                            <Separator className="bg-white bg-opacity-10" />
+                            <SheetTitle>Realtime Simulator Keybinds</SheetTitle>
+                            <div className="flex flex-col ">
+                                <label className="text-sm">Fast Attack</label>
+                                <div className="flex items-center space-x-2">
+                                    <Button onClick={() => setRecordingKeybind([true, "fastAttack", setFastAttackKey])} className="bg-blue-500 text-white p-2 rounded-lg">
+                                        {recordingKeybind[0] && recordingKeybind[1] === "fastAttack" ? "Press a key..." : "Start Recording"}
+                                    </Button>
+                                    <div>
+                                        <p className="text-xs text-muted-foreground">
+                                        Default: "W"
+                                    </p>
+                                    <p className="text-xs text-muted-foreground">
+                                        Current: {fastAttackKey}
+                                    </p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div className="flex flex-col ">
+                                <label className="text-sm">Charged Attack 1</label>
+                                <div className="flex items-center space-x-2">
+                                    <Button onClick={() => setRecordingKeybind([true, "chargedAttack1", setChargedAttack1Key])} className="bg-blue-500 text-white p-2 rounded-lg">
+                                        {recordingKeybind[0] && recordingKeybind[1] === "chargedAttack1" ? "Press a key..." : "Start Recording"}
+                                    </Button>
+                                    <div>
+                                    <p className="text-xs text-muted-foreground">
+                                        Default: "Q"
+                                    </p>
+                                    <p className="text-xs text-muted-foreground">
+                                        Current: {chargedAttack1Key}
+                                    </p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div className="flex flex-col ">
+                                <label className="text-sm">Charged Attack 2</label>
+                                <div className="flex items-center space-x-2">
+                                    <Button onClick={() => setRecordingKeybind([true, "chargedAttack2", setChargedAttack2Key])} className="bg-blue-500 text-white p-2 rounded-lg">
+                                        {recordingKeybind[0] && recordingKeybind[1] === "chargedAttack2" ? "Press a key..." : "Start Recording"}
+                                    </Button>
+                                    <div>
+                                        <p className="text-xs text-muted-foreground">
+                                        Default: "E"
+                                    </p>
+                                    <p className="text-xs text-muted-foreground">
+                                        Current: {chargedAttack2Key}
+                                    </p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div className="flex flex-col ">
+                                <label className="text-sm">Dodge Right</label>
+                                <div className="flex items-center space-x-2">
+                                    <Button onClick={() => setRecordingKeybind([true, "dodgeRight", setDodgeRightKey])} className="bg-blue-500 text-white p-2 rounded-lg">
+                                        {recordingKeybind[0] && recordingKeybind[1] === "dodgeRight" ? "Press a key..." : "Start Recording"}
+                                    </Button>
+                                    <div>
+                                        <p className="text-xs text-muted-foreground">
+                                        Default: "D"
+                                    </p>
+                                    <p className="text-xs text-muted-foreground">
+                                        Current: {dodgeRightKey}
+                                    </p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div className="flex flex-col ">
+                                <label className="text-sm">Dodge Left</label>
+                                <div className="flex items-center space-x-2">
+                                    <Button onClick={() => setRecordingKeybind([true, "dodgeLeft", setDodgeLeftKey])} className="bg-blue-500 text-white p-2 rounded-lg">
+                                        {recordingKeybind[0] && recordingKeybind[1] === "dodgeLeft" ? "Press a key..." : "Start Recording"}
+                                    </Button>
+                                    <div>
+                                        <p className="text-xs text-muted-foreground">
+                                        Default: "A"
+                                    </p>
+                                    <p className="text-xs text-muted-foreground">
+                                        Current: {dodgeLeftKey}
+                                    </p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div className="flex flex-col ">
+                                <label className="text-sm">Relobby</label>
+                                <div className="flex items-center space-x-2">
+                                    <Button onClick={() => setRecordingKeybind([true, "relobby", setRelobbyKey])} className="bg-blue-500 text-white p-2 rounded-lg">
+                                        {recordingKeybind[0] && recordingKeybind[1] === "relobby" ? "Press a key..." : "Start Recording"}
+                                    </Button>
+                                    <div>
+                                        <p className="text-xs text-muted-foreground">
+                                        Default: "R"
+                                    </p>
+                                    <p className="text-xs text-muted-foreground">
+                                        Current: {relobbyKey}
+                                    </p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div className="flex flex-col ">
+                                <label className="text-sm">Pause</label>
+                                <div className="flex items-center space-x-2">
+                                    <Button onClick={() => setRecordingKeybind([true, "pause", setPauseKey])} className="bg-blue-500 text-white p-2 rounded-lg">
+                                        {recordingKeybind[0] && recordingKeybind[1] === "pause" ? "Press a key..." : "Start Recording"}
+                                    </Button>
+                                    <div>
+                                        <p className="text-xs text-muted-foreground">
+                                        Default: "T"
+                                    </p>
+                                    <p className="text-xs text-muted-foreground">
+                                        Current: {pauseKey}
+                                    </p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div className="flex flex-col ">
+                                <label className="text-sm">Restart</label>
+                                <div className="flex items-center space-x-2">
+                                    <Button onClick={() => setRecordingKeybind([true, "restart", setRestartKey])} className="bg-blue-500 text-white p-2 rounded-lg">
+                                        {recordingKeybind[0] && recordingKeybind[1] === "restart" ? "Press a key..." : "Start Recording"}
+                                    </Button>
+                                    <div>
+                                        <p className="text-xs text-muted-foreground">
+                                        Default: "F"
+                                    </p>
+                                    <p className="text-xs text-muted-foreground">
+                                        Current: {restartKey}
+                                    </p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div className="flex flex-col ">
+                                <label className="text-sm">Open Battle Party Menu</label>
+                                <div className="flex items-center space-x-2">
+                                    <Button onClick={() => setRecordingKeybind([true, "openBattlePartyMenu", setOpenBattlePartyMenuKey])} className="bg-blue-500 text-white p-2 rounded-lg">
+                                        {recordingKeybind[0] && recordingKeybind[1] === "openBattlePartyMenu" ? "Press a key..." : "Start Recording"}
+                                    </Button>
+                                    <div>
+                                        <p className="text-xs text-muted-foreground">
+                                        Default: "SPACE"
+                                    </p>
+                                    <p className="text-xs text-muted-foreground">
+                                        Current: {openBattlePartyMenuKey}
+                                    </p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div className="flex flex-col ">
+                                <label className="text-sm">Swap Pokémon (Slot 1)</label>
+                                <div className="flex items-center space-x-2">
+                                    <Button onClick={() => setRecordingKeybind([true, "swapPokemonSlot1", setSwapPokemonSlot1Key])} className="bg-blue-500 text-white p-2 rounded-lg">
+                                        {recordingKeybind[0] && recordingKeybind[1] === "swapPokemonSlot1" ? "Press a key..." : "Start Recording"}
+                                    </Button>
+                                    <div>
+                                        <p className="text-xs text-muted-foreground">
+                                        Default: "U"
+                                    </p>
+                                    <p className="text-xs text-muted-foreground">
+                                        Current: {swapPokemonSlot1Key}
+                                    </p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div className="flex flex-col ">
+                                <label className="text-sm">Swap Pokémon (Slot 2)</label>
+                                <div className="flex items-center space-x-2">
+                                    <Button onClick={() => setRecordingKeybind([true, "swapPokemonSlot2", setSwapPokemonSlot2Key])} className="bg-blue-500 text-white p-2 rounded-lg">
+                                        {recordingKeybind[0] && recordingKeybind[1] === "swapPokemonSlot2" ? "Press a key..." : "Start Recording"}
+                                    </Button>
+                                    <div>
+                                        <p className="text-xs text-muted-foreground">
+                                        Default: "I"
+                                    </p>
+                                    <p className="text-xs text-muted-foreground">
+                                        Current: {swapPokemonSlot2Key}
+                                    </p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div className="flex flex-col ">
+                                <label className="text-sm">Swap Pokémon (Slot 3)</label>
+                                <div className="flex items-center space-x-2">
+                                    <Button onClick={() => setRecordingKeybind([true, "swapPokemonSlot3", setSwapPokemonSlot3Key])} className="bg-blue-500 text-white p-2 rounded-lg">
+                                        {recordingKeybind[0] && recordingKeybind[1] === "swapPokemonSlot3" ? "Press a key..." : "Start Recording"}
+                                    </Button>
+                                    <div>
+                                        <p className="text-xs text-muted-foreground">
+                                        Default: "O"
+                                    </p>
+                                    <p className="text-xs text-muted-foreground">
+                                        Current: {swapPokemonSlot3Key}
+                                    </p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div className="flex flex-col ">
+                                <label className="text-sm">Swap Pokémon (Slot 4)</label>
+                                <div className="flex items-center space-x-2">
+                                    <Button onClick={() => setRecordingKeybind([true, "swapPokemonSlot4", setSwapPokemonSlot4Key])} className="bg-blue-500 text-white p-2 rounded-lg">
+                                        {recordingKeybind[0] && recordingKeybind[1] === "swapPokemonSlot4" ? "Press a key..." : "Start Recording"}
+                                    </Button>
+                                    <div>
+                                        <p className="text-xs text-muted-foreground">
+                                        Default: "J"
+                                    </p>
+                                    <p className="text-xs text-muted-foreground">
+                                        Current: {swapPokemonSlot4Key}
+                                    </p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div className="flex flex-col ">
+                                <label className="text-sm">Swap Pokémon (Slot 5)</label>
+                                <div className="flex items-center space-x-2">
+                                    <Button onClick={() => setRecordingKeybind([true, "swapPokemonSlot5", setSwapPokemonSlot5Key])} className="bg-blue-500 text-white p-2 rounded-lg">
+                                        {recordingKeybind[0] && recordingKeybind[1] === "swapPokemonSlot5" ? "Press a key..." : "Start Recording"}
+                                    </Button>
+                                    <div>
+                                        <p className="text-xs text-muted-foreground">
+                                        Default: "K"
+                                    </p>
+                                    <p className="text-xs text-muted-foreground">
+                                        Current: {swapPokemonSlot5Key}
+                                    </p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div className="flex flex-col ">
+                                <label className="text-sm">Swap Pokémon (Slot 6)</label>
+                                <div className="flex items-center space-x-2">
+                                    <Button onClick={() => setRecordingKeybind([true, "swapPokemonSlot6", setSwapPokemonSlot6Key])} className="bg-blue-500 text-white p-2 rounded-lg">
+                                        {recordingKeybind[0] && recordingKeybind[1] === "swapPokemonSlot6" ? "Press a key..." : "Start Recording"}
+                                    </Button>
+                                    <div>
+                                        <p className="text-xs text-muted-foreground">
+                                        Default: "L"
+                                    </p>
+                                    <p className="text-xs text-muted-foreground">
+                                        Current: {swapPokemonSlot6Key}
+                                    </p>
+                                    </div>
+                                </div>
+                            </div>
+
+
 
                             <Separator className="bg-white bg-opacity-10" />
                             <SheetTitle>Customization</SheetTitle>
