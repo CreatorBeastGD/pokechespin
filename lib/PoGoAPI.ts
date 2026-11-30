@@ -1102,6 +1102,10 @@ export class PoGoAPI {
             move.energyDelta = -33;
         }
 
+        if (!move.energyDelta) {
+            move.energyDelta = 0;
+        }
+
         // Move overrides
         let overridenMove = { ...move };
         const overrides = JSON.parse(localStorage.getItem("customMoveOverrides") || "{}");
