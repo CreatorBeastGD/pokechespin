@@ -2070,8 +2070,6 @@ export class PoGoAPI {
             maxHealth = this.getRaidHealth(raidMode);
         }
         while (damage <= maxHealth) {
-            
-            
             // WARNING: chargedMove.energy is negative
             if (energy >= -chargedMove.energyDelta) {
                 const projectedDamageCharged = this.getDamage(attacker, defender, chargedMove, types, attackerStats, defenderStats, bonusAttacker, bonusDefender, raidMode, 1, bladeBoost ? Calculator.BladeBoost(raidMode) : (dynamicBoost && this.IsMega(defender.pokemonId) ? Calculator.DynamicBoost(raidMode) : 1));
@@ -2084,9 +2082,36 @@ export class PoGoAPI {
                         damage += this.getDamage(attacker, defender, chargedMove, types, attackerStats, defenderStats, bonusAttacker, bonusDefender, raidMode, 1, bladeBoost ? Calculator.BladeBoost(raidMode) : (dynamicBoost && this.IsMega(defender.pokemonId) ? Calculator.DynamicBoost(raidMode) : 1));
                         turn++;
                         graphic.push({"turn": turn, "type": "charged"});
+                    } else {
+                        damage += this.getDamage(attacker, defender, quickMove, types, attackerStats, defenderStats, bonusAttacker, bonusDefender, raidMode, 1, bladeBoost ? Calculator.BladeBoost(raidMode) : (dynamicBoost && this.IsMega(defender.pokemonId) ? Calculator.DynamicBoost(raidMode) : 1));
+                        time += quickMove.durationMs;
+                        energy += quickMove.energyDelta;
+                        if (energy > 100) {
+                            energy = 100;
+                        }
+                        quickAttackUses++;
+                        turn++;
+                        graphic.push({"turn": turn, "type": "quick"});
                     }
+                    if (damage >= maxHealth) {
+                        break;
+                    }
+                } else {
+                    damage += this.getDamage(attacker, defender, quickMove, types, attackerStats, defenderStats, bonusAttacker, bonusDefender, raidMode, 1, bladeBoost ? Calculator.BladeBoost(raidMode) : (dynamicBoost && this.IsMega(defender.pokemonId) ? Calculator.DynamicBoost(raidMode) : 1));
+                    time += quickMove.durationMs;
+                    energy += quickMove.energyDelta;
+                    if (energy > 100) {
+                        energy = 100;
+                    }
+                    quickAttackUses++;
+                    turn++;
+                    graphic.push({"turn": turn, "type": "quick"});
                 }
-            } else {
+                if (damage >= maxHealth) {
+                    break;
+                }
+            }
+            else {
                 damage += this.getDamage(attacker, defender, quickMove, types, attackerStats, defenderStats, bonusAttacker, bonusDefender, raidMode, 1, bladeBoost ? Calculator.BladeBoost(raidMode) : (dynamicBoost && this.IsMega(defender.pokemonId) ? Calculator.DynamicBoost(raidMode) : 1));
                 time += quickMove.durationMs;
                 energy += quickMove.energyDelta;
