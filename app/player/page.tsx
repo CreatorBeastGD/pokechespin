@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ImgHTMLAttributes } from "react";
 import { useSearchParams } from "next/navigation";
 import Navbar from "@/components/navbar";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -39,6 +39,28 @@ type PlayerConfig = {
   imageLinks: any;
 };
 
+type SpriteWithFallbackProps = Omit<ImgHTMLAttributes<HTMLImageElement>, "src"> & {
+  src: string;
+  fallbackSrc: string;
+};
+
+function SpriteWithFallback({ src, fallbackSrc, ...imageProps }: SpriteWithFallbackProps) {
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const displayedSrc = failedSrc === src ? fallbackSrc : src;
+
+  return (
+    <img
+      {...imageProps}
+      src={displayedSrc}
+      onError={() => {
+        if (displayedSrc !== fallbackSrc) {
+          setFailedSrc(src);
+        }
+      }}
+    />
+  );
+}
+
 const pokemonTypeColors: Record<string, string> = {
   normal: "#919aa1",
   fighting: "#d5425f",
@@ -59,6 +81,11 @@ const pokemonTypeColors: Record<string, string> = {
   dark: "#656777",
   fairy: "#ffaef0",
 };
+
+const getShadowSpriteFilter = (pokemonId: string) =>
+  PoGoAPI.isShadow(pokemonId.toUpperCase())
+    ? "drop-shadow(0 0 6px rgb(88, 3, 105)) drop-shadow(0 0 12px rgba(109, 6, 193, 0.85))"
+    : undefined;
 
 const cloneRaidStatus = (status: RaidStatus): RaidStatus => {
   const data = Object.fromEntries(
@@ -113,6 +140,8 @@ export default function PlayerPage() {
   const [gameStyle, setGameStyle] = useState(false);
   const [showPokemonWindow, setShowPokemonWindow] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [isImmersiveFullscreen, setIsImmersiveFullscreen] = useState(false);
+  const [useCssFullscreenFallback, setUseCssFullscreenFallback] = useState(false);
   const [fullscreenError, setFullscreenError] = useState<string | null>(null);
   const [topographyDisabled, setTopographyDisabled] = useState(false);
   const [showHPValues, setShowHPValues] = useState(true);
@@ -148,6 +177,8 @@ export default function PlayerPage() {
     swapPokemonSlot6: string;
   } | null>(null);
   const [showKeybinds, setShowKeybinds] = useState(false);
+
+  const [showPokebattlerSprites, setShowPokebattlerSprites] = useState(true);
 
   const pointerStart = useRef<{ x: number; y: number; target: HTMLElement } | null>(null);
   const gameCardRef = useRef<HTMLDivElement>(null);
@@ -294,7 +325,9 @@ export default function PlayerPage() {
         localStorage.getItem("showHPOnSoloRaid") === "false" ? setShowHPValues(false) : setShowHPValues(true);
         localStorage.getItem("showDPSOnSoloRaid") === "false" ? setShowDPS(false) : setShowDPS(true);
         localStorage.getItem("showKeybinds") === "true" ? setShowKeybinds(true) : setShowKeybinds(false);
-        
+        localStorage.getItem("showPokebattlerSprites") === "false" ? setShowPokebattlerSprites(false) : setShowPokebattlerSprites(true);
+        setUseCssFullscreenFallback(localStorage.getItem("raidGameUseCssFullscreenFallback") === "true");
+
         setGameStyle(localStorage.getItem("raidGameStyle") === "true");
         setTopographyDisabled(localStorage.getItem("raidGameTopographyDisabled") === "true");
         setShowDodgeButton(localStorage.getItem("raidGameShowDodgeButton") !== "false");
@@ -352,6 +385,22 @@ export default function PlayerPage() {
     document.addEventListener("fullscreenchange", updateFullscreen);
     return () => document.removeEventListener("fullscreenchange", updateFullscreen);
   }, []);
+
+  useEffect(() => {
+    if (!isImmersiveFullscreen) return;
+
+    const root = document.documentElement;
+    const body = document.body;
+    const previousRootOverflow = root.style.overflow;
+    const previousBodyOverflow = body.style.overflow;
+    root.style.overflow = "hidden";
+    body.style.overflow = "hidden";
+
+    return () => {
+      root.style.overflow = previousRootOverflow;
+      body.style.overflow = previousBodyOverflow;
+    };
+  }, [isImmersiveFullscreen]);
 
   const createInitialSimulation = (currentConfig: PlayerConfig) =>
     PoGoAPI.RealTimeSimulatorAllyTurnRaid(
@@ -547,24 +596,43 @@ export default function PlayerPage() {
     const card = gameCardRef.current;
     if (!card) return;
 
-    if (!document.fullscreenEnabled || typeof card.requestFullscreen !== "function") {
-      setFullscreenError("Fullscreen is not supported by this browser.");
+    if (isImmersiveFullscreen) {
+      setIsImmersiveFullscreen(false);
+      setFullscreenError(null);
+      return;
+    }
+
+    if (document.fullscreenElement === card) {
+      try {
+        await document.exitFullscreen();
+        setFullscreenError(null);
+      } catch (fullscreenRequestError) {
+        setFullscreenError(
+          fullscreenRequestError instanceof Error
+            ? fullscreenRequestError.message
+            : "Could not exit fullscreen mode.",
+        );
+      }
+      return;
+    }
+
+    if (
+      useCssFullscreenFallback ||
+      !document.fullscreenEnabled ||
+      typeof card.requestFullscreen !== "function"
+    ) {
+      setIsImmersiveFullscreen(true);
+      setFullscreenError(null);
       return;
     }
 
     try {
-      if (document.fullscreenElement === card) {
-        await document.exitFullscreen();
-      } else {
-        await card.requestFullscreen();
-      }
+      await card.requestFullscreen();
       setFullscreenError(null);
     } catch (fullscreenRequestError) {
-      setFullscreenError(
-        fullscreenRequestError instanceof Error
-          ? fullscreenRequestError.message
-          : "Could not enter fullscreen mode.",
-      );
+      console.warn("Native fullscreen request failed; using the CSS fallback.", fullscreenRequestError);
+      setIsImmersiveFullscreen(true);
+      setFullscreenError(null);
     }
   };
   const getMoveAnimationDuration = (move: any) => {
@@ -577,6 +645,7 @@ export default function PlayerPage() {
   };
 
   const activeIndex = gameStatus?.activeAllyIndex ?? 0;
+  const fullscreenActive = isFullscreen || isImmersiveFullscreen;
   const topographyColor = config
     ? pokemonTypeColors[PoGoAPI.formatTypeName(config.defender.type).toLowerCase()] ?? "#4fff60"
     : "#4fff60";
@@ -875,6 +944,26 @@ export default function PlayerPage() {
             }}>
               {showKeybinds ? "Hide" : "Show"} Keybinds
             </Button>
+            <Button className="mt-4 grid grid-cols-1 gap-2 w-full" onClick={() => {
+              setShowPokebattlerSprites(!showPokebattlerSprites)
+              localStorage.setItem("showPokebattlerSprites", (!showPokebattlerSprites).toString())
+            }}>
+              {showPokebattlerSprites ? "Show Pokémon Showdown Sprites" : "Show Pokémon GO Sprites"} 
+            </Button>
+            {gameStyle && (
+              <Button
+                type="button"
+                className="mt-4 grid grid-cols-1 gap-2 w-full"
+                aria-pressed={useCssFullscreenFallback}
+                onClick={() => {
+                  const nextValue = !useCssFullscreenFallback;
+                  setUseCssFullscreenFallback(nextValue);
+                  localStorage.setItem("raidGameUseCssFullscreenFallback", nextValue.toString());
+                }}
+              >
+                CSS fullscreen fallback (iOS): {useCssFullscreenFallback ? "ON" : "OFF"}
+              </Button>
+            )}
             {gameStyle && (
               <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
                 <Button onClick={() => {
@@ -938,8 +1027,8 @@ export default function PlayerPage() {
                 
                 <div
                   ref={gameCardRef}
-                  className={"raid-game-background relative mx-auto max-w-[430px] select-none overflow-hidden rounded-3xl border border-stone-600 text-white shadow-xl"}
-                  style={{ touchAction: "pan-y",
+                  className={`raid-game-background relative mx-auto max-w-[430px] select-none overflow-hidden rounded-3xl border border-stone-600 text-white shadow-xl ${isImmersiveFullscreen ? "raid-game-background--immersive" : ""}`}
+                  style={{ touchAction: isImmersiveFullscreen ? "none" : "pan-y",
                     backgroundColor: topographyColor
                    }}
                   onPointerDown={(event) => {
@@ -991,7 +1080,7 @@ export default function PlayerPage() {
                       parallax={0.42}
                       intro={false}
                       lightMode={false}
-                      dpr={isFullscreen ? 1 : undefined}
+                      dpr={fullscreenActive ? 1 : undefined}
                       style={{
                         width: "100%",
                         height: "100%",
@@ -1032,7 +1121,7 @@ export default function PlayerPage() {
                           data-no-fast
                           onClick={toggleGameFullscreen}
                         >
-                          {isFullscreen ? "Exit" : "Fullscreen"}
+                          {fullscreenActive ? "Exit" : "Fullscreen"}
                         </Button>
                       </div>
                     </div>
@@ -1151,8 +1240,9 @@ export default function PlayerPage() {
                         Dodged!
                       </p>
                     )}
-                    <img
-                      src={"https://static.pokebattler.com/assets/pokemon/128/" + enemySprite}
+                    <SpriteWithFallback
+                      src={showPokebattlerSprites ? "https://static.pokebattler.com/assets/pokemon/128/" + enemySprite : PoGoAPI.getShowdownSprite(config.defender.pokemonId)}
+                      fallbackSrc={"https://static.pokebattler.com/assets/pokemon/128/" + enemySprite}
                       alt={PoGoAPI.getPokemonNamePB(config.defender.pokemonId, config.allEnglishText)}
                       draggable={false}
                       className={"pointer-events-none absolute right-[8%] top-[2%] h-36 w-36 select-none object-contain drop-shadow-lg sm:h-44 sm:w-44 " + enemySpriteMovement}
@@ -1168,12 +1258,16 @@ export default function PlayerPage() {
                     )}
                     
                     
-                    <img
-                      src={"https://static.pokebattler.com/assets/pokemon/128/" + allySprite}
+                    <SpriteWithFallback
+                      src={showPokebattlerSprites ? "https://static.pokebattler.com/assets/pokemon/128/" + allySprite : PoGoAPI.getShowdownSprite(config.attackers[activeIndex].pokemonId, true)}
+                      fallbackSrc={"https://static.pokebattler.com/assets/pokemon/128/" + allySprite}
                       alt={PoGoAPI.getPokemonNamePB(config.attackers[activeIndex].pokemonId, config.allEnglishText)}
                       draggable={false}
                       className={"pointer-events-none absolute bottom-[12%] left-[7%] h-40 w-40 select-none object-contain drop-shadow-xl sm:h-48 sm:w-48 " + allySpriteMovement}
-                      style={gameStatus.allyActiveMove ? { animationDuration: getMoveAnimationDuration(gameStatus.allyActiveMove.move) } : undefined}
+                      style={{
+                        filter: getShadowSpriteFilter(config.attackers[activeIndex].pokemonId),
+                        ...(gameStatus.allyActiveMove ? { animationDuration: getMoveAnimationDuration(gameStatus.allyActiveMove.move) } : {}),
+                      }}
                     />
                     
                     <p className="text-xxs text-slate-400 px-4">{eventRef[0]}</p>
@@ -1330,11 +1424,13 @@ export default function PlayerPage() {
                                 setShowPokemonWindow(false);
                               }}
                             >
-                              <img
-                                src={"https://static.pokebattler.com/assets/pokemon/128/" + PoGoAPI.getPokemonImageByID(attacker.pokemonId, config.imageLinks)}
+                              <SpriteWithFallback
+                                src={showPokebattlerSprites ? "https://static.pokebattler.com/assets/pokemon/128/" + PoGoAPI.getPokemonImageByID(attacker.pokemonId, config.imageLinks) : PoGoAPI.getShowdownSprite(attacker.pokemonId)}
+                                fallbackSrc={"https://static.pokebattler.com/assets/pokemon/128/" + PoGoAPI.getPokemonImageByID(attacker.pokemonId, config.imageLinks)}
                                 alt=""
                                 draggable={false}
                                 className="h-12 w-12 select-none object-contain"
+                                style={{ filter: getShadowSpriteFilter(attacker.pokemonId) }}
                               />
                               <span className="w-full truncate">{PoGoAPI.getPokemonNamePB(attacker.pokemonId, config.allEnglishText)}</span>
                               {showHPValues && (
@@ -1394,7 +1490,7 @@ export default function PlayerPage() {
                         data-no-fast
                         onClick={toggleGameFullscreen}
                       >
-                        {isFullscreen ? "Exit fullscreen" : "Fullscreen"}
+                        {fullscreenActive ? "Exit fullscreen" : "Fullscreen"}
                       </Button>
                     </div>
                   )}
@@ -1452,15 +1548,20 @@ export default function PlayerPage() {
 
                 <div className="relative">
                   <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden" aria-hidden="true">
-                    <img
-                      src={"https://static.pokebattler.com/assets/pokemon/128/" + allySprite}
+                    <SpriteWithFallback
+                      src={showPokebattlerSprites ? "https://static.pokebattler.com/assets/pokemon/128/" + allySprite : PoGoAPI.getShowdownSprite(config.attackers[activeIndex].pokemonId)}
+                      fallbackSrc={"https://static.pokebattler.com/assets/pokemon/128/" + allySprite}
                       alt=""
                       draggable={false}
                       className={"absolute right-1/4 top-1/3 h-20 w-20 -translate-y-1/2 select-none object-contain opacity-40 transition-transform duration-300 ease-out " + allySpriteMovement}
-                      style={gameStatus.allyActiveMove ? { animationDuration: getMoveAnimationDuration(gameStatus.allyActiveMove.move) } : undefined}
+                      style={{
+                        filter: getShadowSpriteFilter(config.attackers[activeIndex].pokemonId),
+                        ...(gameStatus.allyActiveMove ? { animationDuration: getMoveAnimationDuration(gameStatus.allyActiveMove.move) } : {}),
+                      }}
                     />
-                    <img
-                      src={"https://static.pokebattler.com/assets/pokemon/128/" + enemySprite}
+                    <SpriteWithFallback
+                      src={showPokebattlerSprites ? "https://static.pokebattler.com/assets/pokemon/128/" + enemySprite : PoGoAPI.getShowdownSprite(config.defender.pokemonId)}
+                      fallbackSrc={"https://static.pokebattler.com/assets/pokemon/128/" + enemySprite}
                       alt=""
                       draggable={false}
                       className={"absolute right-1 top-1/3 h-20 w-20 -translate-y-1/2 select-none object-contain opacity-40 transition-transform duration-300 ease-out " + enemySpriteMovement}
@@ -1596,11 +1697,14 @@ export default function PlayerPage() {
                       onClick={() => sendAction(`switch${index}`)}
                     >
                       <div className="flex w-full flex-col items-center">
-                        <img
-                          src={"https://static.pokebattler.com/assets/pokemon/128/" + PoGoAPI.getPokemonImageByID(attacker.pokemonId, config.imageLinks)}
+                        {/* Pokemon sprite (Battle Party) */}
+                        <SpriteWithFallback
+                          src={showPokebattlerSprites ? "https://static.pokebattler.com/assets/pokemon/128/" + PoGoAPI.getPokemonImageByID(attacker.pokemonId, config.imageLinks) : PoGoAPI.getShowdownSprite(attacker.pokemonId)}
+                          fallbackSrc={"https://static.pokebattler.com/assets/pokemon/128/" + PoGoAPI.getPokemonImageByID(attacker.pokemonId, config.imageLinks)}
                           alt=""
                           draggable={false}
                           className="h-12 w-12 select-none object-contain sm:h-16 sm:w-16"
+                          style={{ filter: getShadowSpriteFilter(attacker.pokemonId) }}
                         />
                         <div className="mt-1 w-full relative">
                           <Progress

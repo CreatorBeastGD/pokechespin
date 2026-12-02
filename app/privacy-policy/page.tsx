@@ -18,6 +18,9 @@ const PrivacyPolicy = () => {
         <li>Pages visited and links clicked</li>
         <li>Challenge completions</li>
       </ul>
+
+      <h2 className="text-xl font-bold mt-4">What data we DONT collect</h2>
+      <p>We do not collect anything related to your local storage. </p>
       
       <h2 className="text-xl font-bold mt-4">How We Use Your Data</h2>
       <p>We use the collected data to:</p>

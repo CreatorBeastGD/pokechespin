@@ -149,6 +149,11 @@ const Navbar = () => {
             localStorage.setItem("keybinds", JSON.stringify(defaultKeybinds));
         }
 
+        const showPokebattlerSpritesStorage = localStorage.getItem("showPokebattlerSprites");
+        if (showPokebattlerSpritesStorage) {
+            localStorage.setItem("showPokebattlerSprites", showPokebattlerSpritesStorage);
+        }
+
         const raidStyleStorage = localStorage.getItem("raidGameStyle");
         if (!raidStyleStorage) {
             localStorage.setItem("raidGameStyle", "true");

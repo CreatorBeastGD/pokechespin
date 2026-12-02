@@ -31,7 +31,7 @@ export class PoGoAPI {
     
     
     static getVersion() {
-        return "1.49.1.1";
+        return "1.49.2";
     }
 
     static async getAllPokemon() {
@@ -433,6 +433,23 @@ export class PoGoAPI {
         const storage = localStorage.getItem("newMoveOverrides");
         const customMove = storage ? JSON.parse(storage)[moveId] : null;
         return customMove ? customMove.name : this.formatMoveText(textList.moves[moveId], textList);
+    }
+
+    static getShowdownSprite(pokemonId: string, backSprite: boolean = false, shiny: boolean = false) {
+        const storage = typeof window !== "undefined" ? window.localStorage : null;
+        const showAllPokemonAsShiny = storage?.getItem("showAllPokemonAsShiny") === "true";
+        if (showAllPokemonAsShiny) {
+            shiny = true;
+        }
+
+        return `https://play.pokemonshowdown.com/sprites/ani${backSprite ? "-back" : ""}${shiny ? "-shiny" : (Math.random() < 1/4096) ? "-shiny" : ""}/${pokemonId.toLowerCase()
+            .replaceAll("_","-")
+            .replaceAll("-s-form","")
+            .replaceAll("-forme","")
+            .replaceAll("-form","")
+            .replaceAll("-shadow","")
+            .replaceAll("-dusk-mane","-duskmane")
+            .replaceAll("-dawn-wings","-dawnwings")}.gif`;
     }
 
     static getPokemonImageByID(pokemonId: string, pokemonList: any, shiny: boolean = false) {

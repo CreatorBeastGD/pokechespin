@@ -9,6 +9,14 @@ import Image from "next/image";
 
 const novedades = [
     {
+        title: "v1.49.2",
+        desc: "+ Added more options to the Realtime Raid Player!\n"+
+        ">>>>>> You can swap between Pokémon GO or Pokémon Showdown sprites on the Realtime Raid Player.\n"+
+        ">>>>>> A new option to try to help iOS users with fullscreen issues has been added. I hope this helps you all, I can't test myself it that's enough...\n"+
+        "+ Added a purple drop shadow to Shadow Pokémon on the Realtime Raid Player.",
+        date: "2026-12-02",
+    },
+    {
         title: "v1.49.1.1",
         desc: "~ Moonblast+ power changed from 160 to 192 (temporal boost)\n"+
             "~ Changed the 'Double Friendship Bonus' default option to true",

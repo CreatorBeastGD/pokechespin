@@ -19,6 +19,8 @@ body {
   color: var(--foreground);
   background: var(--background);
   font-family: Arial, Helvetica, sans-serif;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right)
+    env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
 
 .responsive-test {
@@ -324,7 +326,16 @@ body {
   z-index: 1;
 }
 
-.raid-game-background:fullscreen {
+.raid-game-background.raid-game-background--immersive {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  box-sizing: border-box;
+  overscroll-behavior: none;
+}
+
+.raid-game-background:fullscreen,
+.raid-game-background--immersive {
   display: flex;
   width: 100vw;
   height: 100vh;
@@ -332,20 +343,29 @@ body {
   max-width: none;
   flex-direction: column;
   border-radius: 0;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right)
+    env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
 
-.raid-game-background:fullscreen > .raid-game-spark-layer {
+.raid-game-background:fullscreen > .raid-game-spark-layer,
+.raid-game-background--immersive > .raid-game-spark-layer {
   display: flex;
   min-height: 0;
   flex: 1 1 0;
   flex-direction: column;
 }
 
-.raid-game-background:fullscreen .raid-game-spark-layer > .raid-game-panel {
-  flex: 0 0 auto;
+.raid-game-background:fullscreen .raid-game-spark-layer > .raid-game-panel,
+.raid-game-background--immersive .raid-game-spark-layer > .raid-game-panel {
+  min-height: 0;
+  flex: 0 1 auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
 }
 
-.raid-game-background:fullscreen .raid-game-spark-layer > .raid-game-stage {
+.raid-game-background:fullscreen .raid-game-spark-layer > .raid-game-stage,
+.raid-game-background--immersive .raid-game-spark-layer > .raid-game-stage {
   height: auto;
   min-height: 0;
   flex: 1 1 0;
