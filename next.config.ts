@@ -2,6 +2,9 @@ import type { NextConfig } from "next";
 import { createProxyMiddleware } from 'http-proxy-middleware';
 
 const nextConfig: NextConfig = {
+  experimental: {
+    agentUpgrade: "security",
+  },
   API_URL: process.env.NEXT_PUBLIC_API_URL,
   API_PB_URL: process.env.NEXT_PUBLIC_POKEBATTLER_API,
   API_STATIC_PB_URL: process.env.NEXT_PUBLIC_STATIC_POKEBATTLER_API,
