@@ -512,18 +512,12 @@ export default function PlayerPage() {
                 raidCinematicMove: config.defenderChargedMove.moveId,
               }
               let challengeCompletions = localStorage.getItem("limitedChallengeCompletions");
-              if (challengeCompletions) {
-                const parsedCompletions = JSON.parse(challengeCompletions);
-                if (parsedCompletions.some((completion: any) => completion.eventCode === newCompletion.eventCode)) {
-                  // Already completed this event, do not add again.
-                } else {
-                  parsedCompletions.push(newCompletion);
-                  localStorage.setItem("limitedChallengeCompletions", JSON.stringify(parsedCompletions));
-                  postChallengeEntry(newCompletion.eventCode);
-                }
-              } else {
-                localStorage.setItem("limitedChallengeCompletions", JSON.stringify([newCompletion]));
+              const parsedCompletions = challengeCompletions ? JSON.parse(challengeCompletions) : [];
+              if (!parsedCompletions.some((completion: any) => completion.eventCode === newCompletion.eventCode)) {
+                parsedCompletions.push(newCompletion);
+                localStorage.setItem("limitedChallengeCompletions", JSON.stringify(parsedCompletions));
               }
+              postChallengeEntry(newCompletion.eventCode);
               setLimitedRaidCompletions((current) => {
                 if (!current) return [newCompletion];
                 if (current.some((completion) => completion.eventCode === newCompletion.eventCode)) {
@@ -705,7 +699,7 @@ export default function PlayerPage() {
 
   async function postChallengeEntry(challengeCode: string) {
         try {
-            const res = await fetch(`/api/challenge/${challengeCode}`, {
+            const res = await fetch(`/api/challenge/${encodeURIComponent(challengeCode)}`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json'
