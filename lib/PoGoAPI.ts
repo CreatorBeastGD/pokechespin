@@ -969,7 +969,7 @@ export class PoGoAPI {
         } if (moveId.startsWith("MOONBLAST_PLUS")) {
             return {
                 moveId: "MOONBLAST_PLUS_"+(parseInt(moveId.slice(-1)) || 1),
-                power: ((megaMove && megaMove.moveId.startsWith("MOONBLAST_PLUS_") ? megaMove.power : 160) * megaMultiplier[(parseInt(moveId.slice(-1)) || 1) - 1]),
+                power: ((megaMove && megaMove.moveId.startsWith("MOONBLAST_PLUS_") ? megaMove.power : 160 * 1.2) * megaMultiplier[(parseInt(moveId.slice(-1)) || 1) - 1]),
                 durationMs: 4000,
                 energyDelta: -100,
                 type: "POKEMON_TYPE_FAIRY",
