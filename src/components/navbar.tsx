@@ -36,7 +36,7 @@ const Navbar = () => {
         setDarkMode(nextDarkMode);
     };
 
-    let [doubleFriendshipBonus, setDoubleFriendshipBonus] = useState(false);
+    let [doubleFriendshipBonus, setDoubleFriendshipBonus] = useState(true);
     let [customBladeBoostAmount, setCustomBladeBoostAmount] = useState(0.1);
     let [bladeBoostAffectsMoves, setBladeBoostAffectsMoves] = useState(false);
     let [showAllPokemonAsShiny, setShowAllPokemonAsShiny] = useState(false);
@@ -236,7 +236,7 @@ const Navbar = () => {
         if (doubleFriendshipBonusStorage) {
             setDoubleFriendshipBonus(doubleFriendshipBonusStorage === "true");
         } else {
-            localStorage.setItem("doubleFriendshipBonus", "false");
+            localStorage.setItem("doubleFriendshipBonus", "true");
         }
         if (customBladeBoostAmountStorage) {
             setCustomBladeBoostAmount(parseFloat(customBladeBoostAmountStorage));
@@ -396,7 +396,7 @@ const Navbar = () => {
     }
 
     let DefaultChanges = () => {
-        setDoubleFriendshipBonus(false);
+        setDoubleFriendshipBonus(true);
         setCustomBladeBoostAmount(0.1);
         setShowAllPokemonAsShiny(false);
         setShowAllGmax(false);
@@ -418,7 +418,7 @@ const Navbar = () => {
         setMaxOrbBoost("x1");
         setBladeBoostAffectsMoves(false);
         setShowSparkOnClickSimulation(true);
-        localStorage.setItem("doubleFriendshipBonus", "false");
+        localStorage.setItem("doubleFriendshipBonus", "true");
         localStorage.setItem("customBladeBoostAmount", "0.1");
         localStorage.setItem("showAllPokemonAsShiny", "false");
         localStorage.setItem("showAllGmax", "false");

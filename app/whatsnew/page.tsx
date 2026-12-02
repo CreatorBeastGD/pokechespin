@@ -9,6 +9,12 @@ import Image from "next/image";
 
 const novedades = [
     {
+        title: "v1.49.1.1",
+        desc: "~ Moonblast+ power changed from 160 to 192 (temporal boost)\n"+
+            "~ Changed the 'Double Friendship Bonus' default option to true",
+        date: "2026-12-02",
+    },
+    {
         title: "v1.49.1 🐨 (Realtime Raid Player fullscreen performance on PC!)",
         desc: "+ Improved the performance of the Realtime Raid Player in fullscreen on wide resolution (PC). Spam-clicking during a fight no longer freezes the clock, the charge bars or the Raid Boss' attacks.\n"+
             ">>>>>> The Topography background is now rendered at a lower resolution and at 30 fps while in fullscreen.\n"+
