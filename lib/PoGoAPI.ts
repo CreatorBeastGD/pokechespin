@@ -449,7 +449,10 @@ export class PoGoAPI {
             .replaceAll("-form","")
             .replaceAll("-shadow","")
             .replaceAll("-dusk-mane","-duskmane")
-            .replaceAll("-dawn-wings","-dawnwings")}.gif`;
+            .replaceAll("-dawn-wings","-dawnwings")
+            .replaceAll("-gigantamax","-gmax")
+            .replaceAll("-mega-x","-megax")
+        .replaceAll("-mega-y","-megay")}.gif`;
     }
 
     static getPokemonImageByID(pokemonId: string, pokemonList: any, shiny: boolean = false) {
