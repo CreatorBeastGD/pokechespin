@@ -87,7 +87,6 @@ export default function Home() {
       setDefenderStatsBug(searchParams.get("defender_stats") ? searchParams.get("defender_stats")! : "50,15,15,15");
       
       const pokemonlist = await PoGoAPI.getAllPokemonPB();
-      setAllPokemonPB(pokemonlist);
       //console.log("Fetched all Pokémon from PokeBattler API");
 
       const names = await PoGoAPI.getAllPokemonNames();
@@ -95,10 +94,11 @@ export default function Home() {
       //console.log("Fetched all Pokémon names from API");
 
       const moves = await PoGoAPI.getAllMovesPB();
-      setAllMoves(moves);
 
       //console.log("Fetched all moves from PokeBattler API");
       PoGoAPI.customMoveFixer(pokemonlist, moves);
+      setAllPokemonPB(pokemonlist);
+      setAllMoves(moves);
 
       const images = await PoGoAPI.getAllPokemonImagesPB();
       setImageLinks(images);

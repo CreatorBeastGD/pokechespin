@@ -401,6 +401,8 @@ const Navbar = () => {
     }
 
     let DefaultChanges = () => {
+        const limitedChallengeCompletions = localStorage.getItem("limitedChallengeCompletions");
+
         setDoubleFriendshipBonus(true);
         setCustomBladeBoostAmount(0.1);
         setShowAllPokemonAsShiny(false);
@@ -466,6 +468,9 @@ const Navbar = () => {
             swapPokemonSlot5: "K",
             swapPokemonSlot6: "L",
         }));
+        if (limitedChallengeCompletions !== null) {
+            localStorage.setItem("limitedChallengeCompletions", limitedChallengeCompletions);
+        }
         // reload page
         window.location.reload();
     }
@@ -562,7 +567,7 @@ const Navbar = () => {
 
             const data = await res.json();
             setBugMessage("");
-            alert("Bug report sent successfully! Thank you for your feedback. Please, set your configuration to default after sending the bug report to avoid getting more errors or sending the same config in the future!");
+            alert("Bug report sent successfully! Thank you for your feedback. You can use 'Set to Default' to reset settings after sending the report; challenge completions are preserved.");
             
         } catch (error) {
             console.error("Error sending bug report:", error);
@@ -616,7 +621,7 @@ const Navbar = () => {
                             <SheetDescription className="text-xs text-muted-foreground mt-2">
                                 Here you can configure some settings for your calculator, such as double friendship bonus, custom AE boosts from Max Finale and more. These settings will be saved in your local storage, so they will be applied every time you use the calculator. Please note that these settings are not saved in the URL, so if you share a link with someone else, they won't see the same settings as you.
                             </SheetDescription><SheetDescription className="text-xs text-muted-foreground ">
-                                Setting to default will reset all settings to their default values, including custom move data added through the Editor. Applying changes will save the current settings.
+                                Setting to default will reset all settings to their default values, including custom move data added through the Editor, while preserving limited challenge completions. Applying changes will save the current settings.
                             </SheetDescription>
                             <SheetFooter>
                                 <SheetClose className="mt-4 w-full py-2 text-white bg-green-500 rounded-lg" onClick={ApplyChanges}>Apply Changes</SheetClose>
@@ -1119,7 +1124,7 @@ const Navbar = () => {
                                 <label className="text-sm">Send bug report</label>
                                 <div className="space-x-2">
                                     <p className="text-xs text-muted-foreground mb-2">
-                                        Are you having any issues related to configurations? This option will send your current configurations to a database, so we can analyze and fix any issues you may be having. This option will not send any personal information, only your current configurations. This option won't clear your local storage after sending the report. If you want to clear your local storage, please use the "Set to Default" option after sending the report.
+                                        Are you having any issues related to configurations? This option will send your current configurations to a database, so we can analyze and fix any issues you may be having. This option will not send any personal information, only your current configurations. It won't clear your local storage; use "Set to Default" to reset settings if needed. Limited challenge completions are preserved.
                                     </p>
                                     <div className="flex items-center my-2">
                                         <input type="text" value={bugMessage} onChange={(e) => setBugMessage(e.target.value)} id="bugMessage" className="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded focus:ring-primary focus:border-primary block w-full p-2.5" placeholder="Describe your issue here." />
