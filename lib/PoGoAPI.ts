@@ -8136,7 +8136,7 @@ export class PoGoAPI {
             case "metagross-solo-raid-1":
                 return ["SpiritedBloom", "https://www.youtube.com/watch?v=g9LNDJ8VsjM"];
             default:
-                return ["Unknown Creator", ""];
+                return ["", ""];
         }
     }
 
@@ -8145,7 +8145,7 @@ export class PoGoAPI {
             case "darkrai-solo-raid":
                 return ["bg-gray-800", "text-white", "text-slate-400", "text-red-500"];
             case "metagross-solo-raid-1":
-                return ["type-steel", "text-red-200", "text-slate-900", "text-red-300"];
+                return ["bg-sky-800", "text-psychic", "text-white", "text-red-300"];
             default:
                 return ["bg-gray-800", "text-white", "text-slate-400", "text-red-300"];
         }

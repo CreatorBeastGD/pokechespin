@@ -1804,7 +1804,10 @@ export default function PlayerPage() {
                       <p className={"font-semibold italic " + PoGoAPI.EventRefBgColor(completion.eventCode)[1]}>{PoGoAPI.EventRefText(completion.eventCode)[0]}</p>
                       <p className={PoGoAPI.EventRefBgColor(completion.eventCode)[1]}>{PoGoAPI.getPokemonNamePB(completion.raidPokemonId, englishText)} ({PoGoAPI.formatWeatherName(completion.raidWeather)} / {completion.raidAdventureEffect == "none" ? "NAE" : completion.raidAdventureEffect}) - {PoGoAPI.formatMoveName(completion.raidFastMove)} / {PoGoAPI.formatMoveName(completion.raidCinematicMove)}</p>
                       <p className={"text-xs "+ PoGoAPI.EventRefBgColor(completion.eventCode)[2]}>{new Date(completion.dateRecorded).toLocaleString()}</p>
-                      <p className={"text-xs "+ PoGoAPI.EventRefBgColor(completion.eventCode)[2]}>Original Team: {PoGoAPI.EventRefOriginalContent(completion.eventCode)[0]} - <a href={PoGoAPI.EventRefOriginalContent(completion.eventCode)[1]} target="_blank" rel="noopener noreferrer" className={PoGoAPI.EventRefBgColor(completion.eventCode)[3]+" hover:underline"}>Watch Video</a></p>
+                      {PoGoAPI.EventRefOriginalContent(completion.eventCode)[0] ? 
+                        <p className={"text-xs "+ PoGoAPI.EventRefBgColor(completion.eventCode)[2]}>Original Team: {PoGoAPI.EventRefOriginalContent(completion.eventCode)[0]} - <a href={PoGoAPI.EventRefOriginalContent(completion.eventCode)[1]} target="_blank" rel="noopener noreferrer" className={PoGoAPI.EventRefBgColor(completion.eventCode)[3]+" hover:underline"}>Watch Video</a></p>
+                      :
+                        <p className={"text-xs "+ PoGoAPI.EventRefBgColor(completion.eventCode)[2]}>Custom Team.</p>}
                       <p className={PoGoAPI.EventRefBgColor(completion.eventCode)[1]}>Play <a href={PoGoAPI.EventRefText(completion.eventCode)[2]} className={PoGoAPI.EventRefBgColor(completion.eventCode)[3]+" hover:underline"}>here</a>!</p>
                   </div>
                 ))}
