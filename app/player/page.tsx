@@ -23,7 +23,7 @@ export async function generateMetadata({
   const description = `Pokémon GO real-time raid simulation with ${attackerCount || 1} Pokémon against ${defenderName}.`;
   const imageUrl = new URL("https://pokechespin.net/player/preview");
   imageUrl.search = previewParams.toString();
-  imageUrl.searchParams.set("preview", "battlefield-v2");
+  imageUrl.searchParams.set("preview", "mobile-v3");
 
   return {
     title,

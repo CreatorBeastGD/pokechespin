@@ -13,6 +13,10 @@ type PokemonImageManifest = {
   pokemon?: Record<string, { base?: string }>;
 };
 
+type MoveManifest = {
+  move?: Array<{ moveId?: string; energyDelta?: number }>;
+};
+
 type ContourGroup = {
   x: number;
   y: number;
@@ -23,6 +27,36 @@ type ContourGroup = {
   stepY: number;
   phase: number;
 };
+
+function getPokemonSprite(id: string | null, manifest: PokemonImageManifest): string | undefined {
+  if (!id) {
+    return undefined;
+  }
+
+  const candidates = [id];
+  if (id === "BAXCALIBUR_SHADOW_FORM" || id === "BAXCALIBUR_3_PERCENT_MEGA") {
+    candidates.push("BAXCALIBUR");
+  }
+  if (id.startsWith("MEGA_")) {
+    const form = id.slice(5);
+    candidates.push(
+      form.endsWith("_X") || form.endsWith("_Y")
+        ? `${form.slice(0, -2)}_MEGA${form.slice(-2)}`
+        : `${form}_MEGA`,
+    );
+  }
+  if (id.endsWith("_SHADOW_FORM") || id.endsWith("_PRIMAL")) {
+    candidates.push(id.replace(/_(SHADOW_FORM|PRIMAL)$/, ""));
+  }
+  if (id.endsWith("_MEGA") || id.endsWith("_MEGA_X") || id.endsWith("_MEGA_Y")) {
+    candidates.push(id.replace(/_MEGA(_[XY])?$/, ""));
+  }
+
+  const image = candidates
+    .map((candidate) => manifest.pokemon?.[candidate])
+    .find((candidate) => candidate?.base);
+  return image?.base;
+}
 
 function createContourPath(
   group: ContourGroup,
@@ -47,25 +81,28 @@ function createContourPath(
 }
 
 const contourGroups: ContourGroup[] = [
-  { x: 610, y: 390, radiusX: 34, radiusY: 24, count: 18, stepX: 23, stepY: 14, phase: 0.4 },
-  { x: 1115, y: 115, radiusX: 22, radiusY: 18, count: 13, stepX: 18, stepY: 12, phase: 1.7 },
-  { x: 28, y: 650, radiusX: 18, radiusY: 14, count: 10, stepX: 18, stepY: 13, phase: 2.4 },
-  { x: 155, y: 220, radiusX: 22, radiusY: 16, count: 8, stepX: 22, stepY: 16, phase: 3.3 },
-  { x: 1050, y: 525, radiusX: 18, radiusY: 14, count: 8, stepX: 19, stepY: 14, phase: 5.1 },
+  { x: 190, y: 560, radiusX: 12, radiusY: 18, count: 20, stepX: 8, stepY: 12, phase: 0.4 },
+  { x: 350, y: 155, radiusX: 10, radiusY: 14, count: 13, stepX: 9, stepY: 11, phase: 1.7 },
+  { x: 8, y: 775, radiusX: 12, radiusY: 14, count: 13, stepX: 8, stepY: 10, phase: 2.4 },
+  { x: 30, y: 300, radiusX: 12, radiusY: 16, count: 9, stepX: 10, stepY: 14, phase: 3.3 },
 ];
 
 const contourMarkers = [
-  [74, 575], [124, 548], [296, 473], [428, 329], [523, 292], [697, 410],
-  [765, 508], [915, 292], [1015, 463], [1140, 558], [1154, 176], [1050, 95],
-  [300, 225], [465, 190], [840, 152], [934, 119], [88, 339], [1093, 384],
+  [24, 558], [63, 524], [110, 447], [306, 492], [338, 346], [278, 235],
+  [214, 305], [142, 715], [77, 762], [345, 610], [325, 81], [180, 90],
 ];
 
 export async function GET(request: Request) {
   const requestUrl = new URL(request.url);
   const params = createPlayerPreviewParams((key) => requestUrl.searchParams.get(key));
-  const [imagesResponse, namesResponse] = await Promise.all([
+  const pokebattlerBase = process.env.NEXT_PUBLIC_POKEBATTLER_API;
+  const movesUrl = pokebattlerBase
+    ? new URL("moves", pokebattlerBase.endsWith("/") ? pokebattlerBase : `${pokebattlerBase}/`)
+    : null;
+  const [imagesResponse, namesResponse, movesResponse] = await Promise.all([
     fetch(new URL("/api/pokemonImages", request.url), { next: { revalidate: 86400 } }),
     fetch(new URL("/api/pokemonNames", request.url), { next: { revalidate: 86400 } }),
+    movesUrl ? fetch(movesUrl, { next: { revalidate: 86400 } }) : Promise.resolve(null),
   ]);
 
   let manifest: PokemonImageManifest = {};
@@ -82,52 +119,58 @@ export async function GET(request: Request) {
     console.error("Could not load Pokémon names for the player embed image:", namesResponse.status);
   }
 
+  const moveEnergyById = new Map<string, number>();
+  if (movesResponse?.ok) {
+    const moveManifest = (await movesResponse.json()) as MoveManifest;
+    for (const move of moveManifest.move ?? []) {
+      if (move.moveId && typeof move.energyDelta === "number") {
+        moveEnergyById.set(move.moveId, move.energyDelta);
+      }
+    }
+  } else {
+    console.error(
+      "Could not load move energy data for the player embed image:",
+      movesResponse?.status ?? "Pokebattler API URL is not configured",
+    );
+  }
+
   const attacker = params.get("attacker1");
   const defender = params.get("defender");
   const attackerName = formatPreviewName(attacker, "Pokémon", textList);
   const defenderName = formatPreviewName(defender, "Raid Boss", textList);
-  const attackerSprite = attacker ? manifest.pokemon?.[attacker]?.base : undefined;
-  const defenderSprite = defender ? manifest.pokemon?.[defender]?.base : undefined;
+  const attackerSprite = getPokemonSprite(attacker, manifest);
+  const defenderSprite = getPokemonSprite(defender, manifest);
   const moves = [
     params.get("attacker_cinematic_attack1"),
     params.get("attacker_cinematic_attack1_2"),
   ]
     .filter((move): move is string => Boolean(move))
-    .map((move) => formatPreviewName(move, "Charged Move", textList, "moves"));
+    .map((moveId) => {
+      const energyDelta = moveEnergyById.get(moveId);
+      const energyCost = energyDelta === undefined ? undefined : Math.abs(energyDelta);
+      return {
+        name: formatPreviewName(moveId, "Charged Move", textList, "moves"),
+        segmentCount: energyCost === 33 ? 3 : energyCost === 50 ? 2 : null,
+      };
+    });
 
   const topography = h(
     "svg",
     {
-      width: 1200,
-      height: 675,
-      viewBox: "0 0 1200 675",
+      width: 280,
+      height: 620,
+      viewBox: "0 0 360 800",
       style: { position: "absolute", left: 0, top: 0 },
     },
-    h("ellipse", {
-      cx: 198,
-      cy: 448,
-      rx: 100,
-      ry: 22,
-      fill: "#101010",
-      fillOpacity: 0.24,
-    }),
-    h("ellipse", {
-      cx: 1090,
-      cy: 263,
-      rx: 88,
-      ry: 20,
-      fill: "#101010",
-      fillOpacity: 0.2,
-    }),
     ...contourGroups.flatMap((group) =>
       Array.from({ length: group.count }, (_, ring) =>
         h("path", {
           key: `contour-${group.x}-${ring}`,
           d: createContourPath(group, ring),
           fill: "none",
-          stroke: "#567776",
-          strokeWidth: 1,
-          opacity: 0.34,
+          stroke: "#16739a",
+          strokeWidth: 1.2,
+          opacity: 0.42,
         }),
       ),
     ),
@@ -137,19 +180,19 @@ export async function GET(request: Request) {
         cx,
         cy,
         r: index % 4 === 0 ? 2 : 1.3,
-        fill: "#6d9998",
-        opacity: 0.62,
+        fill: "#40b2d8",
+        opacity: 0.68,
       }),
     ),
   );
 
-  const button = (label: string, width: number) =>
+  const button = (label: string, width: number, height = 43) =>
     h(
       "div",
       {
         style: {
           width,
-          height: 43,
+          height,
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
@@ -164,17 +207,17 @@ export async function GET(request: Request) {
       label,
     );
 
-  const moveButton = (move: string, index: number) =>
+  const moveButton = (move: (typeof moves)[number], index: number) =>
     h(
       "div",
       {
-        key: `${move}-${index}`,
+        key: `${move.name}-${index}`,
         style: {
           position: "absolute",
-          bottom: "12%",
-          ...(index === 0 ? { left: "22.5%" } : { right: "22.5%" }),
-          width: 70,
-          height: 70,
+          bottom: "15%",
+          ...(index === 0 ? { left: "9%" } : { right: "9%" }),
+          width: 64,
+          height: 64,
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
@@ -182,7 +225,7 @@ export async function GET(request: Request) {
           borderRadius: 6,
           background: "rgba(12, 12, 12, 0.82)",
           color: "#b9b5b4",
-          fontSize: 10,
+          fontSize: 8,
           lineHeight: 1.25,
           textAlign: "center",
         },
@@ -190,8 +233,8 @@ export async function GET(request: Request) {
       h(
         "div",
         { style: { position: "relative", display: "flex", width: "100%", height: "100%", alignItems: "center", justifyContent: "center" } },
-        move,
-        index === 1
+        move.name,
+        move.segmentCount !== null
           ? h(
               "span",
               {
@@ -203,19 +246,19 @@ export async function GET(request: Request) {
                   fontSize: 7,
                 },
               },
-              "0/3",
+              `0/${move.segmentCount}`,
             )
           : null,
       ),
     );
 
-  const healthBar = (width: string) =>
+  const healthBar = (width: string, height = 7) =>
     h(
       "div",
       {
         style: {
           width,
-          height: 10,
+          height,
           display: "flex",
           overflow: "hidden",
           borderRadius: 8,
@@ -231,16 +274,220 @@ export async function GET(request: Request) {
       }),
     );
 
-  const content = h(
+  const mobileScreen = h(
     "div",
     {
       style: {
         position: "relative",
+        width: 280,
+        height: 620,
+        flexShrink: 0,
+        display: "flex",
+        flexDirection: "column",
+        overflow: "hidden",
+        border: "1px solid rgba(151, 177, 190, 0.3)",
+        background: "#070a0d",
+        color: "#ffffff",
+        fontFamily: "Arial, Helvetica, sans-serif",
+      },
+    },
+    topography,
+    h(
+      "div",
+      {
+        style: {
+          position: "relative",
+          width: "100%",
+          height: "100%",
+          display: "flex",
+          flexDirection: "column",
+          padding: "7px 7px 5px",
+        },
+      },
+      h(
+        "div",
+        {
+          style: {
+            display: "flex",
+            flexDirection: "column",
+            flexShrink: 0,
+            paddingBottom: 4,
+          },
+        },
+        h(
+          "div",
+          {
+            style: {
+              height: 31,
+              display: "flex",
+              alignItems: "flex-start",
+              justifyContent: "space-between",
+            },
+          },
+          h(
+            "div",
+            { style: { width: "34%", display: "flex", flexDirection: "column" } },
+            h("div", { style: { color: "#ffffff", fontSize: 8, fontWeight: 700 } }, defenderName),
+            h("div", { style: { marginTop: 2, color: "#d0cdca", fontSize: 7 } }, "Raid Boss"),
+          ),
+          h(
+            "div",
+            { style: { width: "30%", display: "flex", justifyContent: "center" } },
+            h(
+              "div",
+              {
+                style: {
+                  minWidth: 36,
+                  height: 17,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  borderRadius: 20,
+                  background: "#e9e6de",
+                  color: "#171717",
+                  fontSize: 7,
+                  fontWeight: 700,
+                },
+              },
+              "299s",
+            ),
+          ),
+          h(
+            "div",
+            { style: { width: "36%", display: "flex", justifyContent: "flex-end", gap: 4 } },
+            button("Restart", 37, 21),
+            button("Exit", 25, 21),
+          ),
+        ),
+        healthBar("100%", 6),
+      ),
+      h(
+        "div",
+        {
+          style: {
+            position: "relative",
+            display: "flex",
+            flexDirection: "column",
+            flex: 1,
+            minHeight: 0,
+          },
+        },
+        h(
+          "div",
+          { style: { position: "absolute", left: 0, top: 12, display: "flex", flexDirection: "column", gap: 6 } },
+          button("Relobby", 35, 32),
+          button("Pause", 35, 32),
+        ),
+        h(
+          "div",
+          { style: { position: "absolute", top: 3, right: 2, color: "#aaa6a4", fontSize: 6 } },
+          "Battle started!",
+        ),
+        defenderSprite
+          ? h("img", {
+              src: `https://static.pokebattler.com/assets/pokemon/256/${defenderSprite}`,
+              width: 132,
+              height: 124,
+              style: {
+                position: "absolute",
+                top: "27%",
+                left: "50%",
+                marginLeft: -66,
+                objectFit: "contain",
+              },
+            })
+          : null,
+        h(
+          "div",
+          {
+            style: {
+              position: "absolute",
+              top: "52%",
+              left: "7%",
+              width: "86%",
+              display: "flex",
+              flexDirection: "column",
+            },
+          },
+          h(
+            "div",
+            { style: { display: "flex", justifyContent: "space-between", marginBottom: 3 } },
+            h("div", { style: { color: "#ffffff", fontSize: 7, fontWeight: 700 } }, attackerName),
+            h("div", { style: { color: "#d0cdca", fontSize: 6 } }, "100%"),
+          ),
+          healthBar("100%", 6),
+        ),
+        attackerSprite
+          ? h("img", {
+              src: `https://static.pokebattler.com/assets/pokemon/256/${attackerSprite}`,
+              width: 146,
+              height: 122,
+              style: {
+                position: "absolute",
+                top: "56%",
+                left: "50%",
+                marginLeft: -73,
+                objectFit: "contain",
+              },
+            })
+          : null,
+        ...moves.slice(0, 2).map(moveButton),
+        h(
+          "div",
+          {
+            style: {
+              position: "absolute",
+              bottom: "4%",
+              right: "5%",
+              width: 39,
+              height: 35,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              borderRadius: 6,
+              border: "1px solid #c8c0aa",
+              background: "#fffbed",
+              color: "#171717",
+              fontSize: 7,
+              fontWeight: 700,
+            },
+          },
+          "Pokémon",
+        ),
+      ),
+      h(
+        "div",
+        {
+          style: {
+            position: "absolute",
+            left: 0,
+            right: 0,
+            bottom: 1,
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            color: "#d0cdca",
+            fontSize: 6,
+            textAlign: "center",
+          },
+        },
+        h("div", null, "Tap the battlefield to attack · Swipe sideways to dodge"),
+        h("div", { style: { marginTop: 1, fontSize: 5 } }, "PokéChespin Realtime Raid Player"),
+      ),
+    ),
+  );
+
+  const content = h(
+    "div",
+    {
+      style: {
         width: "100%",
         height: "100%",
         display: "flex",
-        flexDirection: "column",
-        color: "#ffffff",
+        alignItems: "center",
+        overflow: "hidden",
+        background: "linear-gradient(125deg, #090b0e 0%, #11171c 55%, #090b0e 100%)",
+        color: "#f7f8fa",
         fontFamily: "Arial, Helvetica, sans-serif",
       },
     },
@@ -248,151 +495,31 @@ export async function GET(request: Request) {
       "div",
       {
         style: {
-          height: 66,
+          width: 520,
+          height: "100%",
           flexShrink: 0,
           display: "flex",
-          flexDirection: "column",
-          padding: "12px 14px 0",
-        },
-      },
-      h(
-        "div",
-        { style: { height: 31, display: "flex", alignItems: "flex-start", justifyContent: "space-between" } },
-        h(
-          "div",
-          { style: { width: "34%", display: "flex", flexDirection: "column" } },
-          h("div", { style: { color: "#ffffff", fontSize: 12, fontWeight: 700 } }, defenderName),
-          h("div", { style: { marginTop: 2, color: "#d0cdca", fontSize: 10 } }, "Raid Boss"),
-        ),
-        h(
-          "div",
-          {
-            style: {
-              width: "32%",
-              display: "flex",
-              justifyContent: "center",
-              alignItems: "flex-start",
-            },
-          },
-          h(
-            "div",
-            {
-              style: {
-                minWidth: 44,
-                height: 22,
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                borderRadius: 20,
-                background: "#e9e6de",
-                color: "#171717",
-                fontSize: 10,
-                fontWeight: 700,
-              },
-            },
-            "299s",
-          ),
-        ),
-        h(
-          "div",
-          { style: { width: "34%", display: "flex", justifyContent: "flex-end", gap: 7 } },
-          button("Restart", 50),
-          button("Exit", 37),
-        ),
-      ),
-      healthBar("100%"),
-    ),
-    h(
-      "div",
-      {
-        style: {
-          position: "relative",
-          display: "flex",
-          flexDirection: "column",
-          flex: 1,
-          minHeight: 0,
-        },
-      },
-      h(
-        "div",
-        { style: { position: "absolute", left: 13, top: 7, display: "flex", flexDirection: "column", gap: 7 } },
-        button("Relobby", 44),
-        button("Pause", 44),
-      ),
-      h(
-        "div",
-        {
-          style: {
-            position: "absolute",
-            top: 4,
-            right: 12,
-            color: "#a9a4a0",
-            fontSize: 8,
-          },
-        },
-        "Battle started!",
-      ),
-      defenderSprite
-        ? h("img", {
-            src: `https://static.pokebattler.com/assets/pokemon/256/${defenderSprite}`,
-            width: 176,
-            height: 155,
-            style: {
-              position: "absolute",
-              top: "23%",
-              right: "7.5%",
-              objectFit: "contain",
-            },
-          })
-        : null,
-      h(
-        "div",
-        {
-          style: {
-            position: "absolute",
-            top: "52%",
-            left: "7%",
-            width: 164,
-            display: "flex",
-            flexDirection: "column",
-          },
-        },
-        h("div", { style: { marginBottom: 5, fontSize: 9, fontWeight: 700 } }, attackerName),
-        healthBar("100%"),
-      ),
-      attackerSprite
-        ? h("img", {
-            src: `https://static.pokebattler.com/assets/pokemon/256/${attackerSprite}`,
-            width: 184,
-            height: 142,
-            style: {
-              position: "absolute",
-              top: "55%",
-              left: "6.5%",
-              objectFit: "contain",
-            },
-          })
-        : null,
-      ...moves.slice(0, 2).map(moveButton),
-    ),
-    h(
-      "div",
-      {
-        style: {
-          position: "absolute",
-          left: 0,
-          right: 0,
-          bottom: 0,
-          display: "flex",
-          flexDirection: "column",
           alignItems: "center",
-          color: "#d0cdca",
-          fontSize: 9,
-          textAlign: "center",
+          justifyContent: "flex-end",
+          paddingRight: 20,
         },
       },
-      h("div", null, "Tap the battlefield to attack · Swipe sideways to dodge"),
-      h("div", { style: { marginTop: 1, fontSize: 7 } }, "PokéChespin Realtime Raid Player"),
+      mobileScreen,
+    ),
+    h(
+      "div",
+      {
+        style: {
+          flex: 1,
+          height: "100%",
+          display: "flex",
+          flexDirection: "column",
+          justifyContent: "center",
+          padding: "0 40px 0 100px",
+        },
+      },
+      h("div", { style: { fontSize: 58, fontWeight: 500, lineHeight: 1.08 } }, "PokéChespin"),
+      h("div", { style: { marginTop: 8, color: "#d5d9de", fontSize: 34, lineHeight: 1.15 } }, "Realtime Raid Player"),
     ),
   );
   return new ImageResponse(
