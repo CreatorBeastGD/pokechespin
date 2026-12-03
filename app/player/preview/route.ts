@@ -538,6 +538,12 @@ export async function GET(request: Request) {
       topography,
       content,
     ),
-    { width: 1200, height: 675 },
+    {
+      width: 1200,
+      height: 675,
+      headers: {
+        "Cache-Control": "public, max-age=0, s-maxage=86400, stale-while-revalidate=604800",
+      },
+    },
   );
 }
