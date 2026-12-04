@@ -857,7 +857,7 @@ export default function PlayerPage() {
     }]
     
   ]);
-
+  
   useEffect(() => {
     if (config && englishText) {
       document.title = `Realtime Battle against ${PoGoAPI.getPokemonNamePB(config?.defender.pokemonId, englishText) || "an opponent"} | PokéChespin Max Rankings`;
@@ -1099,7 +1099,7 @@ export default function PlayerPage() {
                         <p className="truncate text-sm font-bold">
                           {PoGoAPI.getPokemonNamePB(config.defender.pokemonId, config.allEnglishText)}
                         </p>
-                        <p className="text-xs text-stone-300">Raid Boss</p>
+                        <p className="text-xs text-stone-300">{PoGoAPI.raidSurname(config.raidMode)} Raid Boss</p>
                       </div>                   
                       <strong className="rounded-full bg-stone-200 px-3 py-1 text-sm text-black">{raidRemaining.toFixed(0)}s</strong>
                       <div className="flex shrink-0 items-center gap-2">
