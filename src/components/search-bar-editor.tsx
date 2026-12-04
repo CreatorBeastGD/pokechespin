@@ -508,6 +508,7 @@ export default function SearchBarEditor({
 
   function saveCustomMovesToPokemon() {
     PoGoAPI.setCustomPokemonMoves(selectedPokemon.pokemonId, customFMList, customCMList);
+    PoGoAPI.customMoveFixer(pokemonList, allMoves);
     setTimeout(() => {
       setCustomPokeData(PoGoAPI.getAllCustomPokemonMoves());
       alert("Custom moves saved for " + PoGoAPI.getPokemonNamePB(selectedPokemon.pokemonId, allEnglishText) + "!");
