@@ -6186,10 +6186,10 @@ export class PoGoAPI {
                 //console.log(gamestatus.chargedMoveChance);
                 if (gamestatus.enemyEnergy >= -defenderCinematicAttack.energyDelta && this.nextRandom(gamestatus, 0) < gamestatus.chargedMoveChance) {
                     gamestatus.enemyActiveMove = {move: defenderCinematicAttack, isCharged: true};
-                    gamestatus.enemyCooldown = gamestatus.prevWasCharged ? 0.5 : (Math.floor(this.nextRandom(gamestatus, 1)*3))*0.5+1.5;
+                    gamestatus.enemyCooldown = gamestatus.prevWasCharged ? 0.5 : (Math.floor(this.nextRandom(gamestatus, 1)*2))*0.5+2;
                 } else {
                     gamestatus.enemyActiveMove = {move: defenderQuickAttack, isCharged: false};
-                    gamestatus.enemyCooldown = gamestatus.prevWasCharged ? 0.5 : (Math.floor(this.nextRandom(gamestatus, 1)*3))*0.5+1.5;
+                    gamestatus.enemyCooldown = gamestatus.prevWasCharged ? 0.5 : (Math.floor(this.nextRandom(gamestatus, 1)*2))*0.5+2;
                 }
 
                 gamestatus.targetDodgeWindow = true;
@@ -7063,11 +7063,11 @@ export class PoGoAPI {
                 gamestatus.enemyMovePendingHit = false;
                 if (gamestatus.enemyEnergy >= -defenderCinematicAttack.energyDelta && this.nextRandom(gamestatus, 0) < gamestatus.chargedMoveChance) {
                     gamestatus.enemyActiveMove = {move: defenderCinematicAttack, isCharged: true};
-                    gamestatus.enemyCooldown = gamestatus.prevWasCharged ? 0.5 : (Math.floor(this.nextRandom(gamestatus, 1)*3))*0.5+1.5;
+                    gamestatus.enemyCooldown = gamestatus.prevWasCharged ? 0.5 : (Math.floor(this.nextRandom(gamestatus, 1)*2))*0.5+2;
                     gamestatus.enemyMoveHitAtRealTime = PoGoAPI.getTimeSeconds() + gamestatus.enemyCooldown + Math.ceil((gamestatus.enemyActiveMove.move.durationMs) * 2 / 1000) / 2;
                 } else {
                     gamestatus.enemyActiveMove = {move: defenderQuickAttack, isCharged: false};
-                    gamestatus.enemyCooldown = gamestatus.prevWasCharged ? 0.5 : (Math.floor(this.nextRandom(gamestatus, 1)*3))*0.5+1.5;
+                    gamestatus.enemyCooldown = gamestatus.prevWasCharged ? 0.5 : (Math.floor(this.nextRandom(gamestatus, 1)*2))*0.5+2;
                     gamestatus.enemyMoveHitAtRealTime = PoGoAPI.getTimeSeconds() + gamestatus.enemyCooldown + Math.ceil((gamestatus.enemyActiveMove.move.durationMs) * 2 / 1000) / 2;
                 }
 
