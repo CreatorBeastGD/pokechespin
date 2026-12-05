@@ -452,7 +452,10 @@ export class PoGoAPI {
             .replaceAll("-dawn-wings","-dawnwings")
             .replaceAll("-gigantamax","-gmax")
             .replaceAll("-mega-x","-megax")
-        .replaceAll("-mega-y","-megay")}.gif`;
+        .replaceAll("-mega-y","-megay")
+        .replaceAll("-crowned-sword","-crowned")
+        .replaceAll("-crowned-shield","-crowned")
+        }.gif`;
     }
 
     static getPokemonImageByID(pokemonId: string, pokemonList: any, shiny: boolean = false) {
