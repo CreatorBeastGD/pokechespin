@@ -1149,11 +1149,6 @@ export default function PlayerPage() {
                   style={{ touchAction: isImmersiveFullscreen ? "none" : "pan-y",
                     backgroundColor: topographyColor
                    }}
-                  onPointerDown={handlePagePointerDown}
-                  onPointerUp={handlePagePointerUp}
-                  onPointerCancel={() => {
-                    pointerStart.current = null;
-                  }}
                   
                 >
                   <ClickSparkWithProps
@@ -1315,6 +1310,11 @@ export default function PlayerPage() {
                     className="raid-game-stage relative h-[min(58vh,520px)] min-h-[390px] overflow-hidden"
                     style={{ touchAction: "pan-y" }}
                     aria-label="Battlefield: tap to use a fast attack or swipe horizontally to dodge"
+                    onPointerDown={handlePagePointerDown}
+                    onPointerUp={handlePagePointerUp}
+                    onPointerCancel={() => {
+                      pointerStart.current = null;
+                    }}
                   >
                     <div className="absolute left-1/2 top-[42%] h-10 w-44 -translate-x-1/2 rounded-[50%] bg-stone-800/15 blur-sm" />
                     {gameStatus.enemyActiveMove?.isCharged &&
