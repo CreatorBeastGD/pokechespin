@@ -9,6 +9,14 @@ import Image from "next/image";
 
 const novedades = [
     {
+        title: "v1.49.3",
+        desc: "~ Animation improvements on the Realtime Raid Player, including the following:\n"+
+            ">>>>>> Swaps between different Pokémon are now animated.\n"+
+            ">>>>>> Dodges are animated, and more feedback on dodged attacks is provided.\n"+
+            ">>>>>> Battle Party section is now animated.",
+        date: "2026-12-07",
+    },
+    {
         title: "v1.49.2",
         desc: "+ Added more options to the Realtime Raid Player!\n"+
         ">>>>>> You can swap between Pokémon GO or Pokémon Showdown sprites on the Realtime Raid Player.\n"+

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type ImgHTMLAttributes } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ImgHTMLAttributes } from "react";
 import { useSearchParams } from "next/navigation";
 import Navbar from "@/components/navbar";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -59,6 +59,85 @@ function SpriteWithFallback({ src, fallbackSrc, ...imageProps }: SpriteWithFallb
         }
       }}
     />
+  );
+}
+
+type PokemonSwapSpriteProps = SpriteWithFallbackProps & {
+  swapKey: number;
+  className: string;
+  spriteClassName: string;
+  onDodgeAnimationEnd?: () => void;
+};
+
+type PokemonSpriteSnapshot = Pick<SpriteWithFallbackProps, "src" | "fallbackSrc" | "alt" | "style"> & {
+  swapKey: number;
+};
+
+function PokemonSwapSprite({
+  swapKey,
+  className,
+  spriteClassName,
+  onDodgeAnimationEnd,
+  src,
+  fallbackSrc,
+  alt,
+  style,
+}: PokemonSwapSpriteProps) {
+  const currentSprite = { swapKey, src, fallbackSrc, alt, style };
+  const lastSprite = useRef<PokemonSpriteSnapshot>(currentSprite);
+  const [transition, setTransition] = useState<{
+    previous: PokemonSpriteSnapshot;
+    transitionId: number;
+  } | null>(null);
+  const { animationDuration, ...spriteStyle } = style ?? {};
+
+  useLayoutEffect(() => {
+    if (lastSprite.current.swapKey !== swapKey) {
+      setTransition({ previous: lastSprite.current, transitionId: swapKey });
+    }
+
+    lastSprite.current = currentSprite;
+  });
+
+  return (
+    <div
+      className={className}
+      style={{ animationDuration }}
+      onAnimationEnd={(event) => {
+        if (event.animationName === "pokemon-ally-dodge") {
+          onDodgeAnimationEnd?.();
+        }
+      }}
+    >
+      {transition && (
+        <SpriteWithFallback
+          key={`previous-${transition.transitionId}`}
+          src={transition.previous.src}
+          fallbackSrc={transition.previous.fallbackSrc}
+          alt=""
+          aria-hidden="true"
+          draggable={false}
+          className={`${spriteClassName} pokemon-swap-out`}
+          style={transition.previous.style ? { filter: transition.previous.style.filter } : undefined}
+        />
+      )}
+      <SpriteWithFallback
+        key={`current-${swapKey}`}
+        src={src}
+        fallbackSrc={fallbackSrc}
+        alt={alt}
+        draggable={false}
+        className={`${spriteClassName}${transition ? " pokemon-swap-in" : ""}`}
+        style={spriteStyle}
+        onAnimationEnd={(event) => {
+          if (event.animationName === "pokemon-swap-jump") {
+            setTransition((activeTransition) =>
+              activeTransition?.transitionId === swapKey ? null : activeTransition
+            );
+          }
+        }}
+      />
+    </div>
   );
 }
 
@@ -140,6 +219,9 @@ export default function PlayerPage() {
   const [darkMode, setDarkMode] = useState(false);
   const [gameStyle, setGameStyle] = useState(false);
   const [showPokemonWindow, setShowPokemonWindow] = useState(false);
+  const [renderPokemonWindow, setRenderPokemonWindow] = useState(false);
+  const [isPokemonWindowClosing, setIsPokemonWindowClosing] = useState(false);
+  const [isAllyDodging, setIsAllyDodging] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isImmersiveFullscreen, setIsImmersiveFullscreen] = useState(false);
   const [useCssFullscreenFallback, setUseCssFullscreenFallback] = useState(false);
@@ -150,6 +232,16 @@ export default function PlayerPage() {
   const [showDodgeButton, setShowDodgeButton] = useState(true);
   const [showEnemyAnimationProgress, setShowEnemyAnimationProgress] = useState(false);
   const [showHPPopups, setShowHPPopups] = useState(true);
+
+  const openPokemonWindow = () => {
+    setShowPokemonWindow(true);
+    setRenderPokemonWindow(true);
+    setIsPokemonWindowClosing(false);
+  };
+  const closePokemonWindow = () => {
+    setShowPokemonWindow(false);
+    setIsPokemonWindowClosing(true);
+  };
 
   const [pauseTime, setPauseTime] = useState(0);
 
@@ -547,6 +639,10 @@ export default function PlayerPage() {
     if (!running || !config || !gameStatus) return;
     if (action !== "relobby" && gameStatus.isRelobby !== 0) return;
     if (action !== "relobby" && gameStatus.allyCooldown > 0) return;
+    if (
+      action === "dodge" &&
+      gameStatus.allyPokemonDamage[gameStatus.activeAllyIndex] >= gameStatus.allyPokemonMaxHealth[gameStatus.activeAllyIndex]
+    ) return;
 
     const realTimeAction =
       action === "fast" ? "rt-fast" :
@@ -569,6 +665,10 @@ export default function PlayerPage() {
 
       return runPlayerSimulationAction(config, realTimeAction, current);
     });
+
+    if (action === "dodge") {
+      setIsAllyDodging(true);
+    }
   };
 
   const getHealthColor = (percent: number) => {
@@ -651,11 +751,19 @@ export default function PlayerPage() {
     () => config && PoGoAPI.getPokemonImageByID(config.attackers[activeIndex].pokemonId, config.imageLinks),
     [config, activeIndex],
   );
+  const allySpriteFilter = config
+    ? [
+        gameStatus?.hasDodged ? "brightness(0.8)" : undefined,
+        getShadowSpriteFilter(config.attackers[activeIndex].pokemonId),
+      ].filter(Boolean).join(" ") || undefined
+    : undefined;
   const enemySprite = useMemo(
     () => config && PoGoAPI.getPokemonImageByID(config.defender.pokemonId, config.imageLinks),
     [config],
   );
-  const allySpriteMovement = gameStatus?.allyCurrentMessage?.damage
+  const allySpriteMovement = isAllyDodging
+    ? "pokemon-ally-dodging"
+    : gameStatus?.allyCurrentMessage?.damage
     ? "translate-x-8 scale-110"
     : gameStatus?.allyActiveMove
       ? "raid-ally-attacking"
@@ -774,7 +882,11 @@ export default function PlayerPage() {
   useHotkeys([
     [keybinds?.openBattlePartyMenu || "Space", () => {
       if (hasStartedRaid) {
-        setShowPokemonWindow(!showPokemonWindow);
+        if (showPokemonWindow) {
+          closePokemonWindow();
+        } else {
+          openPokemonWindow();
+        }
       }
     }],
     [keybinds?.pause || "T", () => {
@@ -816,37 +928,37 @@ export default function PlayerPage() {
     [keybinds?.swapPokemonSlot1 || "U", () => {
       if (gameStatus?.allyCooldown === 0 && (showPokemonWindow || !gameStyle)) {
         sendAction("switch0");
-        setShowPokemonWindow(false);
+        closePokemonWindow();
       }
     }],
     [keybinds?.swapPokemonSlot2 || "I", () => {
       if (gameStatus?.allyCooldown === 0 && (showPokemonWindow || !gameStyle) && config?.attackers &&config?.attackers.length > 1) {
         sendAction("switch1");
-        setShowPokemonWindow(false);
+        closePokemonWindow();
       }
     }],
     [keybinds?.swapPokemonSlot3 || "O", () => {
       if (gameStatus?.allyCooldown === 0 && (showPokemonWindow || !gameStyle) && config?.attackers &&config?.attackers.length > 2) {
         sendAction("switch2");
-        setShowPokemonWindow(false);
+        closePokemonWindow();
       }
     }],
     [keybinds?.swapPokemonSlot4 || "J", () => {
       if (gameStatus?.allyCooldown === 0 && (showPokemonWindow || !gameStyle) && config?.attackers &&config?.attackers.length > 3) {
         sendAction("switch3");
-        setShowPokemonWindow(false);
+        closePokemonWindow();
       }
     }],
     [keybinds?.swapPokemonSlot5 || "K", () => {
       if (gameStatus?.allyCooldown === 0 && (showPokemonWindow || !gameStyle) && config?.attackers &&config?.attackers.length > 4) {
         sendAction("switch4");
-        setShowPokemonWindow(false);
+        closePokemonWindow();
       }
     }],
     [keybinds?.swapPokemonSlot6 || "L", () => {
       if (gameStatus?.allyCooldown === 0 && (showPokemonWindow || !gameStyle) && config?.attackers &&config?.attackers.length > 5) {
         sendAction("switch5");
-        setShowPokemonWindow(false);
+        closePokemonWindow();
       }
     }],
     [keybinds?.restart || "F", () => {
@@ -918,7 +1030,7 @@ export default function PlayerPage() {
                   aria-pressed={!gameStyle}
                   onClick={() => {
                     setGameStyle(false);
-                    setShowPokemonWindow(false);
+                    closePokemonWindow();
                     localStorage.setItem("raidGameStyle", "false");
                   }}
                 >
@@ -1259,14 +1371,16 @@ export default function PlayerPage() {
                     )}
                     
                     
-                    <SpriteWithFallback
+                    <PokemonSwapSprite
+                      swapKey={activeIndex}
                       src={showPokebattlerSprites ? "https://static.pokebattler.com/assets/pokemon/128/" + allySprite : PoGoAPI.getShowdownSprite(config.attackers[activeIndex].pokemonId, true)}
                       fallbackSrc={"https://static.pokebattler.com/assets/pokemon/128/" + allySprite}
                       alt={PoGoAPI.getPokemonNamePB(config.attackers[activeIndex].pokemonId, config.allEnglishText)}
-                      draggable={false}
-                      className={"pointer-events-none absolute bottom-[12%] left-[7%] h-40 w-40 select-none object-contain drop-shadow-xl sm:h-48 sm:w-48 " + allySpriteMovement}
+                      className={"pointer-events-none absolute bottom-[12%] left-[7%] h-40 w-40 sm:h-48 sm:w-48 " + allySpriteMovement}
+                      spriteClassName="absolute inset-0 h-full w-full select-none object-contain drop-shadow-xl"
+                      onDodgeAnimationEnd={() => setIsAllyDodging(false)}
                       style={{
-                        filter: getShadowSpriteFilter(config.attackers[activeIndex].pokemonId),
+                        filter: allySpriteFilter,
                         ...(gameStatus.allyActiveMove ? { animationDuration: getMoveAnimationDuration(gameStatus.allyActiveMove.move) } : {}),
                       }}
                     />
@@ -1392,7 +1506,7 @@ export default function PlayerPage() {
                         variant="outline"
                         className="h-14 w-14 whitespace-normal rounded-lg border-stone-400 bg-amber-50 px-1 text-[10px] leading-tight text-stone-900 hover:bg-amber-100 hover:text-black"
                         data-no-fast
-                        onClick={() => setShowPokemonWindow(true)}
+                        onClick={openPokemonWindow}
                       >
                         Pokémon {keybindText(keybinds!.openBattlePartyMenu)}
                       </Button>
@@ -1401,9 +1515,23 @@ export default function PlayerPage() {
                     
                     <p className="absolute bottom-1 left-0 right-0 text-center text-[8px] text-stone-300">PokéChespin Realtime Raid Player</p>
                   </div>
-                  {showPokemonWindow && (
-                    <div className="absolute inset-0 z-30 flex items-end justify-center bg-black/70 p-4 pb-2">
-                      <div className="w-full rounded-2xl bg-opacity-70 border border-gray-600 bg-gray-900 p-3 text-white shadow-xl" data-no-fast role="dialog" aria-modal="true" aria-label="Pokémon party">
+                  {renderPokemonWindow && (
+                    <div
+                      className={`absolute inset-0 z-30 flex items-end justify-center bg-black/70 p-4 pb-2 ${isPokemonWindowClosing ? "battle-party-overlay-out pointer-events-none" : "battle-party-overlay-in"}`}
+                    >
+                      <div
+                        className={`w-full rounded-2xl border border-gray-600 bg-gray-900 bg-opacity-70 p-3 text-white shadow-xl ${isPokemonWindowClosing ? "battle-party-menu-out" : "battle-party-menu-in"}`}
+                        data-no-fast
+                        role="dialog"
+                        aria-modal="true"
+                        aria-label="Pokémon party"
+                        onAnimationEnd={(event) => {
+                          if (isPokemonWindowClosing && event.animationName === "battle-party-slide-out") {
+                            setRenderPokemonWindow(false);
+                            setIsPokemonWindowClosing(false);
+                          }
+                        }}
+                      >
                         <div className="mb-2 flex items-center justify-center">
                           <strong>Battle Party</strong>
                         </div>
@@ -1422,7 +1550,7 @@ export default function PlayerPage() {
                               }
                               onClick={() => {
                                 sendAction(`switch${index}`);
-                                setShowPokemonWindow(false);
+                                closePokemonWindow();
                               }}
                             >
                               <SpriteWithFallback
@@ -1464,7 +1592,7 @@ export default function PlayerPage() {
                           className="mx-auto mt-3 flex min-w-28 bg-amber-50 px-4 py-2 text-sm font-semibold text-stone-900 hover:bg-amber-100 hover:text-black"
                           variant="outline"
                           data-no-fast
-                          onClick={() => setShowPokemonWindow(false)}
+                          onClick={closePokemonWindow}
                         >
                           Close
                         </Button>
@@ -1549,14 +1677,16 @@ export default function PlayerPage() {
 
                 <div className="relative">
                   <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden" aria-hidden="true">
-                    <SpriteWithFallback
+                    <PokemonSwapSprite
+                      swapKey={activeIndex}
                       src={showPokebattlerSprites ? "https://static.pokebattler.com/assets/pokemon/128/" + allySprite : PoGoAPI.getShowdownSprite(config.attackers[activeIndex].pokemonId)}
                       fallbackSrc={"https://static.pokebattler.com/assets/pokemon/128/" + allySprite}
                       alt=""
-                      draggable={false}
-                      className={"absolute right-1/4 top-1/3 h-20 w-20 -translate-y-1/2 select-none object-contain opacity-40 transition-transform duration-300 ease-out " + allySpriteMovement}
+                      className={"absolute right-1/4 top-1/3 h-20 w-20 -translate-y-1/2 " + allySpriteMovement}
+                      spriteClassName="absolute inset-0 h-full w-full select-none object-contain opacity-40"
+                      onDodgeAnimationEnd={() => setIsAllyDodging(false)}
                       style={{
-                        filter: getShadowSpriteFilter(config.attackers[activeIndex].pokemonId),
+                        filter: allySpriteFilter,
                         ...(gameStatus.allyActiveMove ? { animationDuration: getMoveAnimationDuration(gameStatus.allyActiveMove.move) } : {}),
                       }}
                     />
