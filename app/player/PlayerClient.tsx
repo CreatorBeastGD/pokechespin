@@ -274,6 +274,7 @@ export default function PlayerPage() {
   const [showPokebattlerSprites, setShowPokebattlerSprites] = useState(true);
 
   const pointerStart = useRef<{ x: number; y: number; target: HTMLElement } | null>(null);
+  const suppressSimulatorClick = useRef(false);
   const gameCardRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -798,12 +799,51 @@ export default function PlayerPage() {
     : bossHealthPercent > 25
       ? "bg-yellow-500"
       : "bg-red-500";
-  const handlePagePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+  const startSimulatorGesture = (x: number, y: number, target: EventTarget | null) => {
+    suppressSimulatorClick.current = false;
     pointerStart.current = {
-      x: event.clientX,
-      y: event.clientY,
-      target: event.target as HTMLElement,
+      x,
+      y,
+      target: target as HTMLElement,
     };
+  };
+  const handlePagePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (event.pointerType === "touch") return;
+    startSimulatorGesture(event.clientX, event.clientY, event.target);
+  };
+  const handlePageTouchStart = (event: React.TouchEvent<HTMLDivElement>) => {
+    if (event.touches.length !== 1) {
+      pointerStart.current = null;
+      return;
+    }
+
+    const touch = event.touches[0];
+    startSimulatorGesture(touch.clientX, touch.clientY, event.target);
+  };
+  const handlePagePointerCancel = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (event.pointerType !== "touch") {
+      pointerStart.current = null;
+    }
+  };
+  const handlePageTouchCancel = () => {
+    pointerStart.current = null;
+  };
+  const isolateSimulatorPointer = (event: React.PointerEvent<HTMLElement>) => {
+    suppressSimulatorClick.current = false;
+    pointerStart.current = null;
+    event.stopPropagation();
+  };
+  const isolateSimulatorTouch = (event: React.TouchEvent<HTMLElement>) => {
+    suppressSimulatorClick.current = false;
+    pointerStart.current = null;
+    event.stopPropagation();
+  };
+  const handleSimulatorClickCapture = (event: React.MouseEvent<HTMLDivElement>) => {
+    if (!suppressSimulatorClick.current || event.detail === 0) return;
+
+    suppressSimulatorClick.current = false;
+    event.preventDefault();
+    event.stopPropagation();
   };
 
   async function postChallengeEntry(challengeCode: string) {
@@ -835,21 +875,28 @@ export default function PlayerPage() {
     return "["+keyParts.map((k) => k.charAt(0).toUpperCase() + k.slice(1)).join(" + ")+"]";
   };
 
-  const handlePagePointerUp = (event: React.PointerEvent<HTMLDivElement>) => {
+  const finishSimulatorGesture = (x: number, y: number, releaseTarget: EventTarget | null) => {
     const start = pointerStart.current;
     pointerStart.current = null;
     if (!start) return;
 
-    const deltaX = event.clientX - start.x;
-    const deltaY = event.clientY - start.y;
+    const deltaX = x - start.x;
+    const deltaY = y - start.y;
     const target = start.target;
-    const startedOnControl = target.closest("button, a, input, select, textarea, [data-no-fast]");
-    if (
-      !startedOnControl &&
-      Math.abs(deltaX) >= 45 &&
-      Math.abs(deltaX) > Math.abs(deltaY)
-    ) {
+    const endTarget = releaseTarget as HTMLElement;
+    const startedOnControl = target.closest("button, a, input, select, textarea");
+    const endedOnControl = endTarget.closest("button, a, input, select, textarea");
+    const startedNoFast = target.closest("[data-no-fast]");
+    const endedNoFast = endTarget.closest("[data-no-fast]");
+    const isHorizontalSwipe = Math.abs(deltaX) >= 45 && Math.abs(deltaX) > Math.abs(deltaY);
+    if (isHorizontalSwipe) {
       sendAction("dodge");
+      if (startedOnControl || endedOnControl) {
+        suppressSimulatorClick.current = true;
+        window.setTimeout(() => {
+          suppressSimulatorClick.current = false;
+        }, 0);
+      }
       return;
     }
 
@@ -869,9 +916,19 @@ export default function PlayerPage() {
       return;
     }
 
-    if (target.closest("button, a, input, select, textarea, [data-no-fast]")) return;
+    if (startedOnControl || endedOnControl || startedNoFast || endedNoFast) return;
     if (!gameStatus || gameStatus.allyCooldown > 0) return;
     sendAction("fast");
+  };
+  const handlePagePointerUp = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (event.pointerType === "touch") return;
+    finishSimulatorGesture(event.clientX, event.clientY, event.target);
+  };
+  const handlePageTouchEnd = (event: React.TouchEvent<HTMLDivElement>) => {
+    const touch = event.changedTouches[0];
+    if (touch) {
+      finishSimulatorGesture(touch.clientX, touch.clientY, event.target);
+    }
   };
 
   const clickSparkSettings = {
@@ -992,11 +1049,13 @@ export default function PlayerPage() {
       <div
         className="container mx-auto max-w-3xl px-4 pb-10"
         style={{ touchAction: "pan-y" }}
+        onClickCapture={handleSimulatorClickCapture}
         onPointerDown={gameStyle ? undefined : handlePagePointerDown}
         onPointerUp={gameStyle ? undefined : handlePagePointerUp}
-        onPointerCancel={() => {
-          pointerStart.current = null;
-        }}
+        onPointerCancel={handlePagePointerCancel}
+        onTouchStart={gameStyle ? undefined : handlePageTouchStart}
+        onTouchEnd={gameStyle ? undefined : handlePageTouchEnd}
+        onTouchCancel={gameStyle ? undefined : handlePageTouchCancel}
       >
         
         <Card className="relative mt-4">
@@ -1151,9 +1210,10 @@ export default function PlayerPage() {
                    }}
                   onPointerDown={handlePagePointerDown}
                   onPointerUp={handlePagePointerUp}
-                  onPointerCancel={() => {
-                    pointerStart.current = null;
-                  }}
+                   onPointerCancel={handlePagePointerCancel}
+                   onTouchStart={handlePageTouchStart}
+                   onTouchEnd={handlePageTouchEnd}
+                   onTouchCancel={handlePageTouchCancel}
                   
                 >
                   <ClickSparkWithProps
@@ -1520,6 +1580,12 @@ export default function PlayerPage() {
                   {renderPokemonWindow && (
                     <div
                       className={`absolute inset-0 z-30 flex items-end justify-center bg-black/70 p-4 pb-2 ${isPokemonWindowClosing ? "battle-party-overlay-out pointer-events-none" : "battle-party-overlay-in"}`}
+                      onPointerDown={isolateSimulatorPointer}
+                      onPointerUp={isolateSimulatorPointer}
+                      onPointerCancel={isolateSimulatorPointer}
+                      onTouchStart={isolateSimulatorTouch}
+                      onTouchEnd={isolateSimulatorTouch}
+                      onTouchCancel={isolateSimulatorTouch}
                     >
                       <div
                         className={`w-full rounded-2xl border border-gray-600 bg-gray-900 bg-opacity-70 p-3 text-white shadow-xl ${isPokemonWindowClosing ? "battle-party-menu-out" : "battle-party-menu-in"}`}
