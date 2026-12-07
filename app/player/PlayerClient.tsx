@@ -842,12 +842,17 @@ export default function PlayerPage() {
 
     const deltaX = event.clientX - start.x;
     const deltaY = event.clientY - start.y;
-    if (Math.abs(deltaX) >= 45 && Math.abs(deltaX) > Math.abs(deltaY)) {
+    const target = start.target;
+    const startedOnControl = target.closest("button, a, input, select, textarea, [data-no-fast]");
+    if (
+      !startedOnControl &&
+      Math.abs(deltaX) >= 45 &&
+      Math.abs(deltaX) > Math.abs(deltaY)
+    ) {
       sendAction("dodge");
       return;
     }
 
-    const target = start.target;
     const blockedButton = target.closest("button") as HTMLButtonElement | null;
     if (blockedButton?.disabled && target.closest("[data-fast-fallback]")) {
       if (gameStatus?.allyCooldown === 0) sendAction("fast");
