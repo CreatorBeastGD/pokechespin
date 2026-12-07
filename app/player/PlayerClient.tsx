@@ -1149,14 +1149,11 @@ export default function PlayerPage() {
                   style={{ touchAction: isImmersiveFullscreen ? "none" : "pan-y",
                     backgroundColor: topographyColor
                    }}
-                  onPointerDown={(event) => {
-                    handlePagePointerDown(event);
-                    const target = event.target as HTMLElement;
-                    if (!target.closest("button, a, input, select, textarea, [data-no-fast]")) {
-                      event.currentTarget.setPointerCapture(event.pointerId);
-                    }
-                  }}
+                  onPointerDown={handlePagePointerDown}
                   onPointerUp={handlePagePointerUp}
+                  onPointerCancel={() => {
+                    pointerStart.current = null;
+                  }}
                   
                 >
                   <ClickSparkWithProps
