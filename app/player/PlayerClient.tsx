@@ -828,16 +828,6 @@ export default function PlayerPage() {
   const handlePageTouchCancel = () => {
     pointerStart.current = null;
   };
-  const isolateSimulatorPointer = (event: React.PointerEvent<HTMLElement>) => {
-    suppressSimulatorClick.current = false;
-    pointerStart.current = null;
-    event.stopPropagation();
-  };
-  const isolateSimulatorTouch = (event: React.TouchEvent<HTMLElement>) => {
-    suppressSimulatorClick.current = false;
-    pointerStart.current = null;
-    event.stopPropagation();
-  };
   const handleSimulatorClickCapture = (event: React.MouseEvent<HTMLDivElement>) => {
     if (!suppressSimulatorClick.current || event.detail === 0) return;
 
@@ -1580,12 +1570,6 @@ export default function PlayerPage() {
                   {renderPokemonWindow && (
                     <div
                       className={`absolute inset-0 z-30 flex items-end justify-center bg-black/70 p-4 pb-2 ${isPokemonWindowClosing ? "battle-party-overlay-out pointer-events-none" : "battle-party-overlay-in"}`}
-                      onPointerDown={isolateSimulatorPointer}
-                      onPointerUp={isolateSimulatorPointer}
-                      onPointerCancel={isolateSimulatorPointer}
-                      onTouchStart={isolateSimulatorTouch}
-                      onTouchEnd={isolateSimulatorTouch}
-                      onTouchCancel={isolateSimulatorTouch}
                     >
                       <div
                         className={`w-full rounded-2xl border border-gray-600 bg-gray-900 bg-opacity-70 p-3 text-white shadow-xl ${isPokemonWindowClosing ? "battle-party-menu-out" : "battle-party-menu-in"}`}
