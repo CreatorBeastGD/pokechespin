@@ -9,6 +9,12 @@ import Image from "next/image";
 
 const novedades = [
     {
+        title: "v1.49.4",
+        desc: "+ Added a new section, /rtrp-events (Realtime Raid Player Events), accessible from the main menu.\n"+
+            ">>>>>> This new section allows you to see all the current and past events of the Realtime Raid Player, and check your completions on them!",
+        date: "2026-12-08",
+    },
+    {
         title: "v1.49.3",
         desc: "~ Animation improvements on the Realtime Raid Player, including the following:\n"+
             ">>>>>> Swaps between different Pokémon are now animated.\n"+

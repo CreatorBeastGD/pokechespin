@@ -16,6 +16,7 @@ import { Slider } from "@/components/ui/slider";
 
 import { useHotkeys } from "@mantine/hooks";
 import { Metadata } from "next";
+import { EventData } from "../../lib/EventData";
 
 type PlayerConfig = {
   attackers: any[];
@@ -433,9 +434,9 @@ export default function PlayerPage() {
 
         const reference = searchParams.get("ref");
         if (reference) {
-          const conditionsCorrect = PoGoAPI.EventRefText(reference)[2] == window.location.toString() && PoGoAPI.EventRefDateLimit(reference) >= new Date();
+          const conditionsCorrect = EventData.EventRefText(reference)[2] == window.location.toString() && EventData.EventRefDateLimit(reference) >= new Date();
           if (conditionsCorrect) {
-            setEventRef(PoGoAPI.EventRefText(reference));
+            setEventRef(EventData.EventRefText(reference));
           }
           const urlSP = new URLSearchParams(window.location.search);
           urlSP.delete("ref");
@@ -1983,15 +1984,15 @@ export default function PlayerPage() {
             ) : (
               <div className="space-y-2">
                 {limitedRaidCompletions.map((completion, index) => (
-                  <div key={index} className={"rounded-lg border border-border " + PoGoAPI.EventRefBgColor(completion.eventCode)[0] + " p-2 text-sm flex flex-col items-center"}>
-                      <p className={"font-semibold italic " + PoGoAPI.EventRefBgColor(completion.eventCode)[1]}>{PoGoAPI.EventRefText(completion.eventCode)[0]}</p>
-                      <p className={PoGoAPI.EventRefBgColor(completion.eventCode)[1]}>{PoGoAPI.getPokemonNamePB(completion.raidPokemonId, englishText)} ({PoGoAPI.formatWeatherName(completion.raidWeather)} / {completion.raidAdventureEffect == "none" ? "NAE" : completion.raidAdventureEffect}) - {PoGoAPI.formatMoveName(completion.raidFastMove)} / {PoGoAPI.formatMoveName(completion.raidCinematicMove)}</p>
-                      <p className={"text-xs "+ PoGoAPI.EventRefBgColor(completion.eventCode)[2]}>{new Date(completion.dateRecorded).toLocaleString()}</p>
-                      {PoGoAPI.EventRefOriginalContent(completion.eventCode)[0] ? 
-                        <p className={"text-xs "+ PoGoAPI.EventRefBgColor(completion.eventCode)[2]}>Original Team: {PoGoAPI.EventRefOriginalContent(completion.eventCode)[0]} - <a href={PoGoAPI.EventRefOriginalContent(completion.eventCode)[1]} target="_blank" rel="noopener noreferrer" className={PoGoAPI.EventRefBgColor(completion.eventCode)[3]+" hover:underline"}>Watch Video</a></p>
+                  <div key={index} className={"rounded-lg border border-border " + EventData.EventRefBgColor(completion.eventCode)[0] + " p-2 text-sm flex flex-col items-center"}>
+                      <p className={"font-semibold italic " + EventData.EventRefBgColor(completion.eventCode)[1]}>{EventData.EventRefText(completion.eventCode)[0]}</p>
+                      <p className={EventData.EventRefBgColor(completion.eventCode)[1]}>{PoGoAPI.getPokemonNamePB(completion.raidPokemonId, englishText)} ({PoGoAPI.formatWeatherName(completion.raidWeather)} / {completion.raidAdventureEffect == "none" ? "NAE" : completion.raidAdventureEffect}) - {PoGoAPI.formatMoveName(completion.raidFastMove)} / {PoGoAPI.formatMoveName(completion.raidCinematicMove)}</p>
+                      <p className={"text-xs "+ EventData.EventRefBgColor(completion.eventCode)[2]}>{new Date(completion.dateRecorded).toLocaleString()}</p>
+                      {EventData.EventRefOriginalContent(completion.eventCode)[0] ? 
+                        <p className={"text-xs "+ EventData.EventRefBgColor(completion.eventCode)[2]}>Original Team: {EventData.EventRefOriginalContent(completion.eventCode)[0]} - <a href={EventData.EventRefOriginalContent(completion.eventCode)[1]} target="_blank" rel="noopener noreferrer" className={EventData.EventRefBgColor(completion.eventCode)[3]+" hover:underline"}>Watch Video</a></p>
                       :
-                        <p className={"text-xs "+ PoGoAPI.EventRefBgColor(completion.eventCode)[2]}>Custom Team.</p>}
-                      <p className={PoGoAPI.EventRefBgColor(completion.eventCode)[1]}>Play <a href={PoGoAPI.EventRefText(completion.eventCode)[2]} className={PoGoAPI.EventRefBgColor(completion.eventCode)[3]+" hover:underline"}>here</a>!</p>
+                        <p className={"text-xs "+ EventData.EventRefBgColor(completion.eventCode)[2]}>Custom Team.</p>}
+                      <p className={EventData.EventRefBgColor(completion.eventCode)[1]}>Play <a href={EventData.EventRefText(completion.eventCode)[2]} className={EventData.EventRefBgColor(completion.eventCode)[3]+" hover:underline"}>here</a>!</p>
                   </div>
                 ))}
               </div>

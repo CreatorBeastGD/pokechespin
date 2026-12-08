@@ -104,6 +104,9 @@ export default function Page() {
             <a href={"/"} className="w-full py-2 text-center text-white bg-primary rounded-lg space-y-4 mb-4">
                 Go to PokéChespin for Raids
             </a>
+            <a href={"/rtrp-events"} className="w-full py-2 text-center text-white bg-primary rounded-lg space-y-4 mb-4">
+                Realtime Raid Player Events
+            </a>
             <a href={"/dynamax"} className="w-full py-2 text-center text-white bg-primary rounded-lg space-y-4 mb-4">
                 Go to PokéChespin for Max Battles
             </a>

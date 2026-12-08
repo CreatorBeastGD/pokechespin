@@ -4,6 +4,7 @@ import { PoGoAPI } from "../../lib/PoGoAPI";
 import Image from "next/image";
 import { PBPokemonData } from "./PokemonData";
 import { useEffect, useState } from "react";
+import { EventData } from "../../lib/EventData";
 
 
 export function Announcement()
@@ -11,13 +12,13 @@ export function Announcement()
     const currentChallenge = "terrakion-solo-raid-1"; // The challenge code for the Mega Metagross Solo Raid
     const [announcement, setAnnouncement] = useState<boolean>(false);
     const [completions, setCompletions] = useState<number>(0);
-    const promoLink = PoGoAPI.EventRefText(currentChallenge)[2]; // Get the promo link from the EventRefText function
+    const promoLink = EventData.EventRefText(currentChallenge)[2]; // Get the promo link from the EventRefText function
 
     useEffect(() => {
         const currentDate = new Date();
 
         let isActive = true;
-        if (currentDate > PoGoAPI.EventRefDateLimit(currentChallenge)) {
+        if (currentDate > EventData.EventRefDateLimit(currentChallenge)) {
             isActive = false; // Don't render the announcement if the current date is after November 15, 2026
         }
 
@@ -64,7 +65,7 @@ export function Announcement()
                         <a href={promoLink} className="underline font-bold text-red-200">Click here</a> to accept the challenge!
                     </p>
                     <p className="text-sm">
-                        Winning with this team will unlock the <span className="font-bold">{PoGoAPI.EventRefText(currentChallenge)[0]}</span> badge below the Realtime Raid Player.
+                        Winning with this team will unlock the <span className="font-bold">{EventData.EventRefText(currentChallenge)[0]}</span> badge below the Realtime Raid Player.
                     </p>
                     <p className="text-lg font-bold">
                         Completed by {completions} trainer{completions !== 1 ? 's' : ''} so far!
