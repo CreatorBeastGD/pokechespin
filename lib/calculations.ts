@@ -519,8 +519,8 @@ export class Calculator {
         return this.CPM_VALUES[level];
       }
 
-      static getFriendshipBonus(friendship: number) {
-        if (localStorage.getItem("doubleFriendshipBonus") === "true") { 
+      static getFriendshipBonus(friendship: number, useDefaultRaidSettings = false) {
+        if (useDefaultRaidSettings || localStorage.getItem("doubleFriendshipBonus") === "true") {
           return friendship === 1 ? 1.06 : friendship === 2 ? 1.1 : friendship === 3 ? 1.14 : friendship === 4 ? 1.2 : friendship === 5 ? 1.24 : 1;
         } else {
           return friendship === 1 ? 1.03 : friendship === 2 ? 1.05 : friendship === 3 ? 1.07 : friendship === 4 ? 1.1 : friendship === 5 ? 1.12 : 1;
@@ -578,7 +578,8 @@ export class Calculator {
         additionalBonus: number,
         bonusAttacker?: any,
         bonusDefender?: any,
-        shroom: number = 1
+        shroom: number = 1,
+        useDefaultRaidSettings = false
       ) {
         /*
           console.log("Power: "+power 
@@ -592,7 +593,7 @@ export class Calculator {
           */  
           const attackFinal = bonusAttacker[1]  ? (attack * 6/5) : attack;
           const defenseFinal = bonusDefender[1] ? (defense * 5/6) : defense;
-          const modifiers = (additionalBonus ?? 1) * effectiveness * STAB * (this.getWeatherBoostBonus(type, bonusAttacker[0])) * (this.getFriendshipBonus(bonusAttacker[3])) * (bonusAttacker[2] ? (STAB ? 1.3 : 1.1) : 1);
+          const modifiers = (additionalBonus ?? 1) * effectiveness * STAB * (this.getWeatherBoostBonus(type, bonusAttacker[0])) * (this.getFriendshipBonus(bonusAttacker[3], useDefaultRaidSettings)) * (bonusAttacker[2] ? (STAB ? 1.3 : 1.1) : 1);
           
           // console.log(0.5 * (power ?? 0) * (attackFinal / defenseFinal) * modifiers );
           
@@ -722,8 +723,8 @@ export class Calculator {
         return Math.max(10, Math.floor((Math.sqrt(this.getEffectiveStamina(stamina, 0, 100)) * this.getEffectiveAttack(attack, 15, 100) * Math.sqrt(this.getEffectiveDefense(defense, 15, 100))) / 10));
       }
 
-      static BladeBoost(raidMode: string) {
-        const customBoost = localStorage.getItem("customBladeBoostAmount");
+      static BladeBoost(raidMode: string, useDefaultRaidSettings = false) {
+        const customBoost = useDefaultRaidSettings ? null : localStorage.getItem("customBladeBoostAmount");
         if (raidMode.endsWith("dmax") || raidMode.endsWith("gmax") || raidMode.endsWith("gmax-standard")) {
           return customBoost ? 1+(parseFloat(customBoost)/2) : 1.05;
         } else {
@@ -731,8 +732,8 @@ export class Calculator {
         }
       }
 
-      static BashBoost(raidMode: string) {
-        const customBoost = localStorage.getItem("customBladeBoostAmount");
+      static BashBoost(raidMode: string, useDefaultRaidSettings = false) {
+        const customBoost = useDefaultRaidSettings ? null : localStorage.getItem("customBladeBoostAmount");
         if (raidMode.endsWith("dmax") || raidMode.endsWith("gmax") || raidMode.endsWith("gmax-standard")) {
           return customBoost ? 1+(parseFloat(customBoost)/2) : 1.05;
         } else {
@@ -744,7 +745,11 @@ export class Calculator {
         return 1.15;
     }
     // This is a function exclusively used for the the moves.
-     static GetDuggoAttackBoost() {
+     static GetDuggoAttackBoost(useDefaultRaidSettings = false) {
+        if (useDefaultRaidSettings) {
+          return 1;
+        }
+
         const canBenefitFromBoost = localStorage.getItem("customBladeBoostAffectsMoves") === "true";
         if (!canBenefitFromBoost) {
           return 1;

@@ -1129,10 +1129,10 @@ export class PoGoAPI {
             } 
         }
         if (moveId === "BEHEMOTH_BLADE") {
-            move.power = Math.round(200 * Calculator.GetDuggoAttackBoost());
+            move.power = Math.round(200 * Calculator.GetDuggoAttackBoost(ignoreMoveOverrides));
             move.energyDelta = -100;
         } else if (moveId === "BEHEMOTH_BASH") {
-            move.power = 125 * Calculator.GetDuggoAttackBoost();
+            move.power = 125 * Calculator.GetDuggoAttackBoost(ignoreMoveOverrides);
             move.energyDelta = -50;
         }
         if (moveId === "PSYCHO_BOOST") {
@@ -1857,7 +1857,8 @@ export class PoGoAPI {
         raidMode?: any,
         outsideBonus?: any,
         damageMultiplier?: any,
-        isDynamaxBoss = false
+        isDynamaxBoss = false,
+        useDefaultRaidSettings = false
     ) {
         const raid = raidMode ? raidMode : "normal";
         if (raid !== "normal") {
@@ -1889,11 +1890,12 @@ export class PoGoAPI {
             damageMultiplier ? damageMultiplier : 1,
             [bonusAttacker[0], this.isShadow(attacker.pokemonId), bonusAttacker[2], bonusAttacker[3]],
             bonusDefender,
-            outsideBonus ? outsideBonus : 1
+            outsideBonus ? outsideBonus : 1,
+            useDefaultRaidSettings
         );
     }
 
-    static getDamageEnraged(attacker: any, defender: any, move: any, types: any, attackerStats: any, defenderStats: any, bonusAttacker?: any, bonusDefender?: any, raidMode?: any, attackEnraged?: boolean, damageMultiplier?: any, defMultFactor: any = 2.2) {
+    static getDamageEnraged(attacker: any, defender: any, move: any, types: any, attackerStats: any, defenderStats: any, bonusAttacker?: any, bonusDefender?: any, raidMode?: any, attackEnraged?: boolean, damageMultiplier?: any, defMultFactor: any = 2.2, useDefaultRaidSettings = false) {
         const raid = raidMode ? raidMode : "normal";
         if (raid !== "normal") {
             defenderStats = this.convertStats(defenderStats, raid);
@@ -1914,7 +1916,9 @@ export class PoGoAPI {
             move.type,
             ((damageMultiplier || damageMultiplier !== 0) ? damageMultiplier : 1),
             [bonusAttacker[0], this.isShadow(attacker.pokemonId), bonusAttacker[2], bonusAttacker[3]],
-            bonusDefender
+            bonusDefender,
+            1,
+            useDefaultRaidSettings
         );
     }
 
@@ -2654,7 +2658,7 @@ export class PoGoAPI {
         }
     }
 
-    static MegaBoostToApply(pokemonTeam: any[], playerAmount: any, allTypes: any, activePokemonIndex: any, moveType: any) {
+    static MegaBoostToApply(pokemonTeam: any[], playerAmount: any, allTypes: any, activePokemonIndex: any, moveType: any, useDefaultRaidSettings = false) {
         let typeBonus: { [type: string]: number } = {};
         for (let i = 0; i < allTypes.length; i++) {
             typeBonus["POKEMON_TYPE_"+(allTypes[i].type).toUpperCase()] = 1;
@@ -2686,7 +2690,7 @@ export class PoGoAPI {
                 }
             }
         }
-        if (playerAmount === 1 && localStorage.getItem("selfMegaBoost") === "false") {
+        if (playerAmount === 1 && (useDefaultRaidSettings || localStorage.getItem("selfMegaBoost") === "false")) {
             return 1;
         }
         if (effectIsPassive) {
@@ -6330,7 +6334,63 @@ export class PoGoAPI {
         allMoves: any,
         relobbyTimer: number = 8,
         enableEnergyResolveBug: boolean = true,
+        useDefaultRaidSettings = false,
     ) {
+        const getRaidDamage = (
+            attacker: any,
+            defender: any,
+            move: any,
+            types: any,
+            attackerStats: any,
+            defenderStats: any,
+            bonusAttacker?: any,
+            bonusDefender?: any,
+            raidMode?: any,
+            outsideBonus?: any,
+            damageMultiplier?: any,
+        ) => this.getDamage(
+            attacker,
+            defender,
+            move,
+            types,
+            attackerStats,
+            defenderStats,
+            bonusAttacker,
+            bonusDefender,
+            raidMode,
+            outsideBonus,
+            damageMultiplier,
+            false,
+            useDefaultRaidSettings,
+        );
+        const getRaidDamageEnraged = (
+            attacker: any,
+            defender: any,
+            move: any,
+            types: any,
+            attackerStats: any,
+            defenderStats: any,
+            bonusAttacker?: any,
+            bonusDefender?: any,
+            raidMode?: any,
+            attackEnraged?: boolean,
+            damageMultiplier?: any,
+            defMultFactor: any = 2.2,
+        ) => this.getDamageEnraged(
+            attacker,
+            defender,
+            move,
+            types,
+            attackerStats,
+            defenderStats,
+            bonusAttacker,
+            bonusDefender,
+            raidMode,
+            attackEnraged,
+            damageMultiplier,
+            defMultFactor,
+            useDefaultRaidSettings,
+        );
         //console.log(attackerMaxMoves)
         // Setup gamestatus if first turn
         if (!gamestatus || order === "init") {
@@ -6372,7 +6432,7 @@ export class PoGoAPI {
                 gamestatus.allyPokemonMaxHealth.push(Math.floor(Calculator.getEffectiveStamina(attackers[i].stats.baseStamina, attackersStats[i][3], attackersStats[i][0])));
 
                 gamestatus.allyDamageValues.push([
-                    Math.floor(this.getDamage(
+                    Math.floor(getRaidDamage(
                         attackers[i],
                         defender,
                         attackersQuickMove[i],
@@ -6382,9 +6442,9 @@ export class PoGoAPI {
                         [weather, this.isShadow(attackers[i].pokemonId), false, 0],
                         defenderBonuses,
                         raidMode, 1,
-                        (gamestatus.enrage ? (raidMode.endsWith("supermega") ? (1/4) : (1/3)) : 1)*(advEffects === "blade" ? Calculator.BladeBoost(raidMode) : (advEffects === "dynamic" && this.IsMega(defender.pokemonId) ? Calculator.DynamicBoost(raidMode) : 1)) * this.MegaBoostToApply(attackers, 1, types, i, attackersQuickMove[i].type)
+                        (gamestatus.enrage ? (raidMode.endsWith("supermega") ? (1/4) : (1/3)) : 1)*(advEffects === "blade" ? Calculator.BladeBoost(raidMode, useDefaultRaidSettings) : (advEffects === "dynamic" && this.IsMega(defender.pokemonId) ? Calculator.DynamicBoost(raidMode) : 1)) * this.MegaBoostToApply(attackers, 1, types, i, attackersQuickMove[i].type, useDefaultRaidSettings)
                     )),
-                    Math.floor(this.getDamage(
+                    Math.floor(getRaidDamage(
                         attackers[i],
                         defender,
                         attackersCinematicMove[i],
@@ -6394,10 +6454,10 @@ export class PoGoAPI {
                         [weather, this.isShadow(attackers[i].pokemonId), false, 0],
                         defenderBonuses,
                         raidMode, 1,
-                        (gamestatus.enrage ? (raidMode.endsWith("supermega") ? (1/4) : (1/3)) : 1)*(advEffects === "blade" ? Calculator.BladeBoost(raidMode) : (advEffects === "dynamic" && this.IsMega(defender.pokemonId) ? Calculator.DynamicBoost(raidMode) : 1)) * this.MegaBoostToApply(attackers, 1, types, i, attackersCinematicMove[i].type)
+                        (gamestatus.enrage ? (raidMode.endsWith("supermega") ? (1/4) : (1/3)) : 1)*(advEffects === "blade" ? Calculator.BladeBoost(raidMode, useDefaultRaidSettings) : (advEffects === "dynamic" && this.IsMega(defender.pokemonId) ? Calculator.DynamicBoost(raidMode) : 1)) * this.MegaBoostToApply(attackers, 1, types, i, attackersCinematicMove[i].type, useDefaultRaidSettings)
                     )),
                     attackersSecondCinematicMove[i] != null ?
-                    Math.floor(this.getDamage(
+                    Math.floor(getRaidDamage(
                         attackers[i],
                         defender,
                         attackersSecondCinematicMove[i],
@@ -6407,12 +6467,12 @@ export class PoGoAPI {
                         [weather, this.isShadow(attackers[i].pokemonId), false, 0],
                         defenderBonuses,
                         raidMode, 1,
-                        (gamestatus.enrage ? (raidMode.endsWith("supermega") ? (1/4) : (1/3)) : 1)*(advEffects === "blade" ? Calculator.BladeBoost(raidMode) : (advEffects === "dynamic" && this.IsMega(defender.pokemonId) ? Calculator.DynamicBoost(raidMode) : 1)) * this.MegaBoostToApply(attackers, 1, types, i, attackersSecondCinematicMove[i].type)
+                        (gamestatus.enrage ? (raidMode.endsWith("supermega") ? (1/4) : (1/3)) : 1)*(advEffects === "blade" ? Calculator.BladeBoost(raidMode, useDefaultRaidSettings) : (advEffects === "dynamic" && this.IsMega(defender.pokemonId) ? Calculator.DynamicBoost(raidMode) : 1)) * this.MegaBoostToApply(attackers, 1, types, i, attackersSecondCinematicMove[i].type, useDefaultRaidSettings)
                     )) : 0
                 ])
 
                 gamestatus.allyDamageValuesEnraged.push([
-                    Math.floor(this.getDamageEnraged(
+                    Math.floor(getRaidDamageEnraged(
                         attackers[i],
                         defender,
                         attackersQuickMove[i],
@@ -6422,9 +6482,9 @@ export class PoGoAPI {
                         [weather, this.isShadow(attackers[i].pokemonId), false, 0],
                         defenderBonuses,
                         raidMode, false,
-                        (advEffects === "blade" ? Calculator.BladeBoost(raidMode) : (advEffects === "dynamic" && this.IsMega(defender.pokemonId) ? Calculator.DynamicBoost(raidMode) : 1)) * this.MegaBoostToApply(attackers, 1, types, i, attackersQuickMove[i].type), raidMode.endsWith("supermega") ? 3.0 : 2.2
+                        (advEffects === "blade" ? Calculator.BladeBoost(raidMode, useDefaultRaidSettings) : (advEffects === "dynamic" && this.IsMega(defender.pokemonId) ? Calculator.DynamicBoost(raidMode) : 1)) * this.MegaBoostToApply(attackers, 1, types, i, attackersQuickMove[i].type, useDefaultRaidSettings), raidMode.endsWith("supermega") ? 3.0 : 2.2
                     )),
-                    Math.floor(this.getDamageEnraged(
+                    Math.floor(getRaidDamageEnraged(
                         attackers[i],
                         defender,
                         attackersCinematicMove[i],
@@ -6434,10 +6494,10 @@ export class PoGoAPI {
                         [weather, this.isShadow(attackers[i].pokemonId), false, 0],
                         defenderBonuses,
                         raidMode, false,
-                        (advEffects === "blade" ? Calculator.BladeBoost(raidMode) : (advEffects === "dynamic" && this.IsMega(defender.pokemonId) ? Calculator.DynamicBoost(raidMode) : 1)) * this.MegaBoostToApply(attackers, 1, types, i, attackersQuickMove[i].type), raidMode.endsWith("supermega") ? 3.0 : 2.2
+                        (advEffects === "blade" ? Calculator.BladeBoost(raidMode, useDefaultRaidSettings) : (advEffects === "dynamic" && this.IsMega(defender.pokemonId) ? Calculator.DynamicBoost(raidMode) : 1)) * this.MegaBoostToApply(attackers, 1, types, i, attackersQuickMove[i].type, useDefaultRaidSettings), raidMode.endsWith("supermega") ? 3.0 : 2.2
                     )),
                     attackersSecondCinematicMove[i] != null ?
-                    Math.floor(this.getDamageEnraged(
+                    Math.floor(getRaidDamageEnraged(
                         attackers[i],
                         defender,
                         attackersSecondCinematicMove[i],
@@ -6447,12 +6507,12 @@ export class PoGoAPI {
                         [weather, this.isShadow(attackers[i].pokemonId), false, 0],
                         defenderBonuses,
                         raidMode, false,
-                        (advEffects === "blade" ? Calculator.BladeBoost(raidMode) : (advEffects === "dynamic" && this.IsMega(defender.pokemonId) ? Calculator.DynamicBoost(raidMode) : 1)) * this.MegaBoostToApply(attackers, 1, types, i, attackersQuickMove[i].type), raidMode.endsWith("supermega") ? 3.0 : 2.2
+                        (advEffects === "blade" ? Calculator.BladeBoost(raidMode, useDefaultRaidSettings) : (advEffects === "dynamic" && this.IsMega(defender.pokemonId) ? Calculator.DynamicBoost(raidMode) : 1)) * this.MegaBoostToApply(attackers, 1, types, i, attackersQuickMove[i].type, useDefaultRaidSettings), raidMode.endsWith("supermega") ? 3.0 : 2.2
                     )) : 0
                 ])
 
                 gamestatus.enemyDamageValues.push([
-                    Math.floor(this.getDamage(
+                    Math.floor(getRaidDamage(
                         defender,
                         attackers[i],
                         defenderQuickMove,
@@ -6463,9 +6523,9 @@ export class PoGoAPI {
                         [weather, this.isShadow(attackers[i].pokemonId), false, 0],
                         "normal",
                         1,
-                        (gamestatus.enrage ? 1.8 : 1) * (1 * (advEffects === "bash" ? 1/Calculator.BashBoost(raidMode) : 1))
+                        (gamestatus.enrage ? 1.8 : 1) * (1 * (advEffects === "bash" ? 1/Calculator.BashBoost(raidMode, useDefaultRaidSettings) : 1))
                     )),
-                    Math.floor(this.getDamage(
+                    Math.floor(getRaidDamage(
                         defender,
                         attackers[i],
                         defenderCinematicMove,
@@ -6476,12 +6536,12 @@ export class PoGoAPI {
                         [weather, this.isShadow(attackers[i].pokemonId), false, 0],
                         "normal",
                         1,
-                        (gamestatus.enrage ? 1.8 : 1) * (1 * (advEffects === "bash" ? 1/Calculator.BashBoost(raidMode) : 1))
+                        (gamestatus.enrage ? 1.8 : 1) * (1 * (advEffects === "bash" ? 1/Calculator.BashBoost(raidMode, useDefaultRaidSettings) : 1))
                     ))
                 ])
 
                 gamestatus.enemyDamageValuesReduced.push([
-                    Math.floor(this.getDamage(
+                    Math.floor(getRaidDamage(
                         defender,
                         attackers[i],
                         defenderQuickMove,
@@ -6492,9 +6552,9 @@ export class PoGoAPI {
                         [weather, this.isShadow(attackers[i].pokemonId), false, 0],
                         "normal",
                         1,
-                        (0.25 * (advEffects === "bash" ? 1/Calculator.BashBoost(raidMode) : 1))
+                        (0.25 * (advEffects === "bash" ? 1/Calculator.BashBoost(raidMode, useDefaultRaidSettings) : 1))
                     )),
-                    Math.floor(this.getDamage(
+                    Math.floor(getRaidDamage(
                         defender,
                         attackers[i],
                         defenderCinematicMove,
@@ -6505,12 +6565,12 @@ export class PoGoAPI {
                         [weather, this.isShadow(attackers[i].pokemonId), false, 0],
                         "normal",
                         1,
-                        (0.25 * (advEffects === "bash" ? 1/Calculator.BashBoost(raidMode) : 1))
+                        (0.25 * (advEffects === "bash" ? 1/Calculator.BashBoost(raidMode, useDefaultRaidSettings) : 1))
                     ))
                 ])
 
                 gamestatus.enemyDamageValuesEnraged.push([
-                    Math.floor(this.getDamageEnraged(
+                    Math.floor(getRaidDamageEnraged(
                         defender,
                         attackers[i],
                         defenderQuickMove,
@@ -6521,9 +6581,9 @@ export class PoGoAPI {
                         [weather, this.isShadow(attackers[i].pokemonId), false, 0],
                         "normal",
                         true,
-                        ((advEffects === "bash" ? 1/Calculator.BashBoost(raidMode) : 1))
+                        ((advEffects === "bash" ? 1/Calculator.BashBoost(raidMode, useDefaultRaidSettings) : 1))
                     )),
-                    Math.floor(this.getDamageEnraged(
+                    Math.floor(getRaidDamageEnraged(
                         defender,
                         attackers[i],
                         defenderCinematicMove,
@@ -6534,12 +6594,12 @@ export class PoGoAPI {
                         [weather, this.isShadow(attackers[i].pokemonId), false, 0],
                         "normal",
                         true,
-                        ((advEffects === "bash" ? 1/Calculator.BashBoost(raidMode) : 1))
+                        ((advEffects === "bash" ? 1/Calculator.BashBoost(raidMode, useDefaultRaidSettings) : 1))
                     ))
                 ])
 
                 gamestatus.enemyDamageValuesEnragedReduced.push([
-                    Math.floor(this.getDamageEnraged(
+                    Math.floor(getRaidDamageEnraged(
                         defender,
                         attackers[i],
                         defenderQuickMove,
@@ -6550,9 +6610,9 @@ export class PoGoAPI {
                         [weather, this.isShadow(attackers[i].pokemonId), false, 0],
                         "normal",
                         true,
-                        (0.25 * (advEffects === "bash" ? 1/Calculator.BashBoost(raidMode) : 1))
+                        (0.25 * (advEffects === "bash" ? 1/Calculator.BashBoost(raidMode, useDefaultRaidSettings) : 1))
                     )),
-                    Math.floor(this.getDamageEnraged(
+                    Math.floor(getRaidDamageEnraged(
                         defender,
                         attackers[i],
                         defenderCinematicMove,
@@ -6563,7 +6623,7 @@ export class PoGoAPI {
                         [weather, this.isShadow(attackers[i].pokemonId), false, 0],
                         "normal",
                         true,
-                        (0.25 * (advEffects === "bash" ? 1/Calculator.BashBoost(raidMode) : 1))
+                        (0.25 * (advEffects === "bash" ? 1/Calculator.BashBoost(raidMode, useDefaultRaidSettings) : 1))
                     ))
                 ])
 
@@ -6744,7 +6804,7 @@ export class PoGoAPI {
                 // Switch to pokémon slot 0
                 case "switch0":
                     gamestatus.allyActiveMove = null;
-                    gamestatus.allyCooldown = localStorage.getItem("slowerSwaps") === "true" ? 1 : 0.5;
+                    gamestatus.allyCooldown = !useDefaultRaidSettings && localStorage.getItem("slowerSwaps") === "true" ? 1 : 0.5;
                     gamestatus.chargedMoveCooldown = (gamestatus.allyEnergy[gamestatus.activeAllyIndex] >= -attackersCinematicMove[gamestatus.activeAllyIndex].energyDelta) ? 0 : 1;
                     if (gamestatus.activeAllyIndex != 0 && gamestatus.allyPokemonMaxHealth && gamestatus.allyPokemonDamage[0] < gamestatus.allyPokemonMaxHealth[0]) {
                         gamestatus.activeAllyIndex = 0;
@@ -6762,7 +6822,7 @@ export class PoGoAPI {
                 // Switch to pokémon slot 1
                 case "switch1":
                     gamestatus.allyActiveMove = null;
-                    gamestatus.allyCooldown = localStorage.getItem("slowerSwaps") === "true" ? 1 : 0.5;
+                    gamestatus.allyCooldown = !useDefaultRaidSettings && localStorage.getItem("slowerSwaps") === "true" ? 1 : 0.5;
                     gamestatus.chargedMoveCooldown = (gamestatus.allyEnergy[gamestatus.activeAllyIndex] >= -attackersCinematicMove[gamestatus.activeAllyIndex].energyDelta) ? 0 : 1;
                     if (gamestatus.activeAllyIndex != 1 && gamestatus.allyPokemonMaxHealth && gamestatus.allyPokemonDamage[1] < gamestatus.allyPokemonMaxHealth[1]) {
                         gamestatus.activeAllyIndex = 1;
@@ -6780,7 +6840,7 @@ export class PoGoAPI {
                 // Switch to pokémon slot 2
                 case "switch2":
                     gamestatus.allyActiveMove = null;
-                    gamestatus.allyCooldown = localStorage.getItem("slowerSwaps") === "true" ? 1 : 0.5;
+                    gamestatus.allyCooldown = !useDefaultRaidSettings && localStorage.getItem("slowerSwaps") === "true" ? 1 : 0.5;
                     gamestatus.chargedMoveCooldown = (gamestatus.allyEnergy[gamestatus.activeAllyIndex] >= -attackersCinematicMove[gamestatus.activeAllyIndex].energyDelta) ? 0 : 1;
                     if (gamestatus.activeAllyIndex != 2 && gamestatus.allyPokemonMaxHealth && gamestatus.allyPokemonDamage[2] < gamestatus.allyPokemonMaxHealth[2]) {
                         gamestatus.activeAllyIndex = 2;
@@ -6797,7 +6857,7 @@ export class PoGoAPI {
 
                 case "switch3":
                     gamestatus.allyActiveMove = null;
-                    gamestatus.allyCooldown = localStorage.getItem("slowerSwaps") === "true" ? 1 : 0.5;
+                    gamestatus.allyCooldown = !useDefaultRaidSettings && localStorage.getItem("slowerSwaps") === "true" ? 1 : 0.5;
                     gamestatus.chargedMoveCooldown = (gamestatus.allyEnergy[gamestatus.activeAllyIndex] >= -attackersCinematicMove[gamestatus.activeAllyIndex].energyDelta) ? 0 : 1;
                         if (gamestatus.activeAllyIndex != 3 && gamestatus.allyPokemonMaxHealth && gamestatus.allyPokemonDamage[3] < gamestatus.allyPokemonMaxHealth[3]) {
                             gamestatus.activeAllyIndex = 3;
@@ -6813,7 +6873,7 @@ export class PoGoAPI {
 
                 case "switch4":
                     gamestatus.allyActiveMove = null;
-                    gamestatus.allyCooldown = localStorage.getItem("slowerSwaps") === "true" ? 1 : 0.5;
+                    gamestatus.allyCooldown = !useDefaultRaidSettings && localStorage.getItem("slowerSwaps") === "true" ? 1 : 0.5;
                     gamestatus.chargedMoveCooldown = (gamestatus.allyEnergy[gamestatus.activeAllyIndex] >= -attackersCinematicMove[gamestatus.activeAllyIndex].energyDelta) ? 0 : 1;
                         if (gamestatus.activeAllyIndex != 4 && gamestatus.allyPokemonMaxHealth && gamestatus.allyPokemonDamage[4] < gamestatus.allyPokemonMaxHealth[4]) {
                             gamestatus.activeAllyIndex = 4;
@@ -6831,7 +6891,7 @@ export class PoGoAPI {
 
                 case "switch5":
                     gamestatus.allyActiveMove = null;
-                    gamestatus.allyCooldown = localStorage.getItem("slowerSwaps") === "true" ? 1 : 0.5;
+                    gamestatus.allyCooldown = !useDefaultRaidSettings && localStorage.getItem("slowerSwaps") === "true" ? 1 : 0.5;
                     gamestatus.chargedMoveCooldown = (gamestatus.allyEnergy[gamestatus.activeAllyIndex] >= -attackersCinematicMove[gamestatus.activeAllyIndex].energyDelta) ? 0 : 1;
                         if (gamestatus.activeAllyIndex != 5 && gamestatus.allyPokemonMaxHealth && gamestatus.allyPokemonDamage[5] < gamestatus.allyPokemonMaxHealth[5]) {
                             gamestatus.activeAllyIndex = 5;
@@ -6886,7 +6946,7 @@ export class PoGoAPI {
                     gamestatus.isRelobby = 0;
 
                     gamestatus.allyCooldown = !gamestatus.enemyPrepPhase ?
-                    ((localStorage.getItem("freezeRejoin") === "true") ? (gamestatus.dodgeWindowEnd - gamestatus.timer) : 0 ) : 0;
+                    ((useDefaultRaidSettings || localStorage.getItem("freezeRejoin") === "true") ? (gamestatus.dodgeWindowEnd - gamestatus.timer) : 0 ) : 0;
                 }
 
                 if (gamestatus.allyActiveMove != null) {

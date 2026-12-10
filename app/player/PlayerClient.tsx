@@ -35,6 +35,7 @@ type PlayerConfig = {
   advEffect: string;
   relobbyTime: number;
   energyResolveBug: boolean;
+  useDefaultRaidSettings: boolean;
   types: any;
   allMoves: any;
   allEnglishText: any;
@@ -207,6 +208,7 @@ const runPlayerSimulationAction = (
     config.allMoves,
     config.relobbyTime,
     config.energyResolveBug,
+    config.useDefaultRaidSettings,
   );
 };
 
@@ -425,6 +427,7 @@ export default function PlayerPage() {
           advEffect: searchParams.get("adv_effect") ?? "none",
           relobbyTime: parseInt(searchParams.get("relobby_time") ?? "8"),
           energyResolveBug: searchParams.get("energy_resolve_bug") === "true",
+          useDefaultRaidSettings: isChallengeActive,
           types,
           allMoves,
           allEnglishText,
@@ -522,6 +525,7 @@ export default function PlayerPage() {
       currentConfig.allMoves,
       currentConfig.relobbyTime,
       currentConfig.energyResolveBug,
+      currentConfig.useDefaultRaidSettings,
     );
 
   useEffect(() => {
