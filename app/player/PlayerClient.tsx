@@ -249,6 +249,7 @@ export default function PlayerPage() {
   const [showDamageCounterEnemy, setShowDamageCounterEnemy] = useState(true);
 
   const [eventRef, setEventRef] = useState<string[]>(["","",""]);
+  const challengeDetected = useRef(false);
 
   const [limitedRaidCompletions, setLimitedRaidCompletions] = useState<any[]>([]);
   const [englishText, setEnglishText] = useState<any>(null);
@@ -283,13 +284,27 @@ export default function PlayerPage() {
 
     const loadConfig = async () => {
       try {
+        const reference = searchParams.get("ref");
+        let isChallengeActive = challengeDetected.current || eventRef[0] !== "";
+        if (reference) {
+          const conditionsCorrect = EventData.EventRefText(reference)[2] == window.location.toString() && EventData.EventRefDateLimit(reference) >= new Date();
+          if (conditionsCorrect) {
+            challengeDetected.current = true;
+            setEventRef(EventData.EventRefText(reference));
+            isChallengeActive = true;
+          }
+          const urlSP = new URLSearchParams(window.location.search);
+          urlSP.delete("ref");
+          PoGoAPI.updateSearchParams(urlSP);
+        }
+
         const pokemonList = await PoGoAPI.getAllPokemonPB();
         const allMoves = await PoGoAPI.getAllMovesPB();
         const allEnglishText = await PoGoAPI.getAllEnglishNamesPB();
         const types = await PoGoAPI.getTypes();
         const imageLinks = await PoGoAPI.getAllPokemonImagesPB();
 
-        PoGoAPI.customMoveFixer(pokemonList, allMoves);
+        PoGoAPI.customMoveFixer(pokemonList, allMoves, isChallengeActive);
         setEnglishText(allEnglishText);
 
         const numPokemon = Math.max(1, parseInt(searchParams.get("num_pokemon") ?? "1"));
@@ -300,7 +315,7 @@ export default function PlayerPage() {
           throw new Error("Missing required raid configuration.");
         }
         
-        const defender = PoGoAPI.getPokemonPBByID(defenderId, pokemonList)[0];
+        const defender = PoGoAPI.getPokemonPBByID(defenderId, pokemonList, isChallengeActive)[0];
 
 
         let defenderQuickMoveId = searchParams.get("defender_fast_attack");
@@ -322,8 +337,8 @@ export default function PlayerPage() {
           defenderChargedMoveId = chargedMoves[Math.floor(Math.random() * chargedMoves.length)];
         }
         console.log(`Defender Quick Move: ${defenderQuickMoveId}, Defender Charged Move: ${defenderChargedMoveId}`);
-        const defenderQuickMove = PoGoAPI.getMovePBByID(defenderQuickMoveId!, allMoves);
-        const defenderChargedMove = PoGoAPI.getMovePBByID(defenderChargedMoveId!, allMoves);
+        const defenderQuickMove = PoGoAPI.getMovePBByID(defenderQuickMoveId!, allMoves, isChallengeActive);
+        const defenderChargedMove = PoGoAPI.getMovePBByID(defenderChargedMoveId!, allMoves, isChallengeActive);
 
         if (!defender || !defenderQuickMove || !defenderChargedMove) {
           throw new Error("Missing defender Pokémon or moves.");
@@ -348,13 +363,13 @@ export default function PlayerPage() {
             throw new Error(`Missing Pokémon or moves for slot ${i}.`);
           }
 
-          const attacker = PoGoAPI.getPokemonPBByID(attackerId, pokemonList)[0];
+          const attacker = PoGoAPI.getPokemonPBByID(attackerId, pokemonList, isChallengeActive)[0];
           if (!attacker) throw new Error(`Unknown attacker Pokémon: ${attackerId}`);
 
-          const quickMove = PoGoAPI.getMovePBByID(quickMoveId, allMoves);
-          const chargedMove = PoGoAPI.getMovePBByID(chargedMoveId, allMoves);
+          const quickMove = PoGoAPI.getMovePBByID(quickMoveId, allMoves, isChallengeActive);
+          const chargedMove = PoGoAPI.getMovePBByID(chargedMoveId, allMoves, isChallengeActive);
           const secondChargedMove = secondChargedMoveId
-            ? PoGoAPI.getMovePBByID(secondChargedMoveId, allMoves)
+            ? PoGoAPI.getMovePBByID(secondChargedMoveId, allMoves, isChallengeActive)
             : null;
 
           if (!quickMove || !chargedMove) throw new Error(`Missing move data for slot ${i}.`);
@@ -431,17 +446,6 @@ export default function PlayerPage() {
         setKeybinds(JSON.parse(localStorage.getItem("keybinds") || "{}"));
 
         setLimitedRaidCompletions(JSON.parse(localStorage.getItem("limitedChallengeCompletions") || "[]"));
-
-        const reference = searchParams.get("ref");
-        if (reference) {
-          const conditionsCorrect = EventData.EventRefText(reference)[2] == window.location.toString() && EventData.EventRefDateLimit(reference) >= new Date();
-          if (conditionsCorrect) {
-            setEventRef(EventData.EventRefText(reference));
-          }
-          const urlSP = new URLSearchParams(window.location.search);
-          urlSP.delete("ref");
-          PoGoAPI.updateSearchParams(urlSP);
-        }
 
       } catch (loadError) {
         if (cancelled) return;
@@ -1159,7 +1163,6 @@ export default function PlayerPage() {
                 </Button>
               </div>
             )}
-            
           </CardContent>
           
         </Card>

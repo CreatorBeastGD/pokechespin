@@ -495,7 +495,9 @@ export class PoGoAPI {
         });
     }
 
-    static customMoveFixer(pokemonList: any, moveList: any) {
+    static customMoveFixer(pokemonList: any, moveList: any, ignoreMoveOverrides = false) {
+        if (ignoreMoveOverrides) return;
+
         // This function can be used to fix or update custom moves for each Pokémon
         let overrides = JSON.parse(localStorage.getItem("moveOverrides") || "{}");
         Object.entries(overrides).forEach(([pokemonId, override]: [string, any]) => {
@@ -525,7 +527,7 @@ export class PoGoAPI {
         localStorage.setItem("moveOverrides", JSON.stringify(overrides));
     }
 
-    static getPokemonPBByID(pokemonId: string, pokemonList: any) {
+    static getPokemonPBByID(pokemonId: string, pokemonList: any, ignoreMoveOverrides = false) {
         if (pokemonId === "HO_OH" || pokemonId === "HO-OH") {
             pokemonId = "HO_OH";
         }
@@ -585,28 +587,30 @@ export class PoGoAPI {
         if (pokemon.length !== 0) {
             // Overrides from config
             let overridedPokemon = { ...pokemon[0] }; // CON ESTO CREAS UNA COPIA!!!
-            const overrides = JSON.parse(localStorage.getItem("moveOverrides") || "{}");
-            let customQuickMoves = overrides[pokemonId]?.fast || [];
-            let customCinematicMoves = overrides[pokemonId]?.charged || [];
+            if (!ignoreMoveOverrides) {
+                const overrides = JSON.parse(localStorage.getItem("moveOverrides") || "{}");
+                let customQuickMoves = overrides[pokemonId]?.fast || [];
+                let customCinematicMoves = overrides[pokemonId]?.charged || [];
 
-            overridedPokemon.quickMoves.forEach((element: any) => {
-                if (customQuickMoves.includes(element)) {
-                    customQuickMoves = customQuickMoves.filter((move: any) => move !== element);
+                overridedPokemon.quickMoves.forEach((element: any) => {
+                    if (customQuickMoves.includes(element)) {
+                        customQuickMoves = customQuickMoves.filter((move: any) => move !== element);
+                    }
+                });
+
+                overridedPokemon.cinematicMoves.forEach((element: any) => {
+                    if (customCinematicMoves.includes(element)) {
+                        customCinematicMoves = customCinematicMoves.filter((move: any) => move !== element);
+                    }
+                });
+
+                if (overrides[pokemonId]) {
+                    //console.log("Applying custom moves for " + pokemonId, overrides[pokemonId], customQuickMoves, customCinematicMoves);
+                    overridedPokemon.customQuickMoves = customQuickMoves;
+                    overridedPokemon.quickMoves = overrides[pokemonId].fast;
+                    overridedPokemon.customCinematicMoves = customCinematicMoves;
+                    overridedPokemon.cinematicMoves = overrides[pokemonId].charged;
                 }
-            });
-
-            overridedPokemon.cinematicMoves.forEach((element: any) => {
-                if (customCinematicMoves.includes(element)) {
-                    customCinematicMoves = customCinematicMoves.filter((move: any) => move !== element);
-                }
-            });
-
-            if (overrides[pokemonId]) {
-                //console.log("Applying custom moves for " + pokemonId, overrides[pokemonId], customQuickMoves, customCinematicMoves);
-                overridedPokemon.customQuickMoves = customQuickMoves;
-                overridedPokemon.quickMoves = overrides[pokemonId].fast;
-                overridedPokemon.customCinematicMoves = customCinematicMoves;
-                overridedPokemon.cinematicMoves = overrides[pokemonId].charged;
             }
 
             //console.log(this.filterUniqueById([overridedPokemon]));
@@ -767,8 +771,8 @@ export class PoGoAPI {
     }
 
 
-    static getMovePBByID(moveId: string, moveList: any[]) {
-        const myOverrides = this.getAllCustomMoves() || [];
+    static getMovePBByID(moveId: string, moveList: any[], ignoreMoveOverrides = false) {
+        const myOverrides = ignoreMoveOverrides ? [] : this.getAllCustomMoves() || [];
         const megaMultiplier = [1, 1.1 , 1.2, 1.3];
         moveList = moveList || [];
         const move = myOverrides.find((move: any) => move.moveId === moveId) 
@@ -776,7 +780,7 @@ export class PoGoAPI {
             ?? null;
         
         // Mega moves
-        const megaMoveOverrides = this.getAllCustomMegaMoveValues() || [];
+        const megaMoveOverrides = ignoreMoveOverrides ? [] : this.getAllCustomMegaMoveValues() || [];
         const megaMove = megaMoveOverrides.find((move: any) => moveId.startsWith(move.moveId.slice(0, -1)))
             ?? null;
 
@@ -1142,15 +1146,17 @@ export class PoGoAPI {
 
         // Move overrides
         let overridenMove = { ...move };
-        const overrides = JSON.parse(localStorage.getItem("customMoveOverrides") || "{}");
-        if (overrides[moveId]) {
-            //console.log("Applying custom values for move " + moveId, overrides[moveId]);
-            overridenMove.power = overrides[moveId].power;
-            overridenMove.energyDelta = overrides[moveId].energyDelta;
-            overridenMove.durationMs = overrides[moveId].durationMs;
-            overridenMove.damageWindowStartMs = overrides[moveId].durationMs-2;
-            overridenMove.damageWindowEndMs = overrides[moveId].durationMs;
-            overridenMove.type = overrides[moveId].type;
+        if (!ignoreMoveOverrides) {
+            const overrides = JSON.parse(localStorage.getItem("customMoveOverrides") || "{}");
+            if (overrides[moveId]) {
+                //console.log("Applying custom values for move " + moveId, overrides[moveId]);
+                overridenMove.power = overrides[moveId].power;
+                overridenMove.energyDelta = overrides[moveId].energyDelta;
+                overridenMove.durationMs = overrides[moveId].durationMs;
+                overridenMove.damageWindowStartMs = overrides[moveId].durationMs-2;
+                overridenMove.damageWindowEndMs = overrides[moveId].durationMs;
+                overridenMove.type = overrides[moveId].type;
+            }
         }
 
         return overridenMove;
