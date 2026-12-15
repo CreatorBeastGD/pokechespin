@@ -624,6 +624,7 @@ export default function CalculateButtonSimulateTurnBased({
                 <div>
                   <p className="text-sm font-medium">{PoGoAPI.getPokemonNamePB(pokemon?.pokemonId, allEnglishText)} <span className="text-xs text-muted-foreground">(Lv. {attackerStats[index][0]} - {attackerStats[index][1]}/{attackerStats[index][2]}/{attackerStats[index][3]})</span></p>
                   <p className="text-xs text-muted-foreground">{PoGoAPI.formatMoveName(quickMove[index]?.moveId)} | {PoGoAPI.formatMoveName(chargedMove[index]?.moveId)} {secondChargedMove[index] && `| ${PoGoAPI.formatMoveName(secondChargedMove[index].moveId)}`}</p>
+                  <p className="text-xs text-muted-foreground">DPS: {(gameStatus?.allyTDO[index] ? gameStatus?.allyTDO[index] / (gameStatus?.allyActiveTurns[index] ? gameStatus?.allyActiveTurns[index] : 1) : 0).toFixed(2)}</p>
                 </div>
               </div>
             ))}

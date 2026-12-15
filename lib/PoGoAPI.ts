@@ -31,7 +31,7 @@ export class PoGoAPI {
     
     
     static getVersion() {
-        return "1.49.4";
+        return "1.49.4.1";
     }
 
     static async getAllPokemon() {
@@ -6125,7 +6125,7 @@ export class PoGoAPI {
         );
 
         gamestatus.timer += 0.5;
-        gamestatus.allyActiveTurns[gamestatus.activeAllyIndex] += 0.5;
+        gamestatus.allyActiveTurns[gamestatus.activeAllyIndex] += gamestatus.isRelobby === 0 ? 0.5 : 0;
 
         if (gamestatus.timer >= (gamestatus.lastHitTime > PoGoAPI.getRaidTime(raidMode) ? gamestatus.lastHitTime : PoGoAPI.getRaidTime(raidMode))) {
             gamestatus.globalCurrentMessage = {
@@ -7053,7 +7053,7 @@ export class PoGoAPI {
         );
 
         gamestatus.timer += 0.5;
-        gamestatus.allyActiveTurns[gamestatus.activeAllyIndex] += 0.5;
+        gamestatus.allyActiveTurns[gamestatus.activeAllyIndex] += gamestatus.isRelobby === 0 ? 0.5 : 0;
 
         if (gamestatus.timer >= (gamestatus.lastHitTime > PoGoAPI.getRaidTime(raidMode) ? gamestatus.lastHitTime : PoGoAPI.getRaidTime(raidMode))) {
             gamestatus.globalCurrentMessage = {

@@ -9,6 +9,11 @@ import Image from "next/image";
 
 const novedades = [
     {
+        title: "v1.49.4.1",
+        desc: "+ Separated DPS data now shows on the Turn by Turn raid simulator's graphic.\n",
+        date: "2026-12-15",
+    },
+    {
         title: "v1.49.4",
         desc: "+ Added a new section, /rtrp-events (Realtime Raid Player Events), accessible from the main menu.\n"+
             ">>>>>> This new section allows you to see all the current and past events of the Realtime Raid Player, and check your completions on them!",
