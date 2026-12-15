@@ -29,6 +29,8 @@ export class GameStatus {
 
     allyCurrentMessage: {message: string, duration: number, color: string, damage: number} | null = null;
     enemyCurrentMessage: {message: string, duration: number, color: string, damage: number} | null = null;
+    allyDamageEventId: number = 0;
+    enemyDamageEventId: number = 0;
     globalCurrentMessage: {message: string, duration: number, color: string} | null = null;
     enrageCurrentMessage: {message: string, duration: number, color: string} | null = null;
 
@@ -65,6 +67,8 @@ export class GameStatus {
         this.maxPhaseCounter = 0;
         this.allyCurrentMessage = null;
         this.enemyCurrentMessage = null;
+        this.allyDamageEventId = 0;
+        this.enemyDamageEventId = 0;
         this.allyDodgeTurn = 0;
         this.damageReduction = 1;
         this.enrage = false;

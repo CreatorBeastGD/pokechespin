@@ -2078,11 +2078,11 @@ export class PoGoAPI {
 
     static getDynamaxDodgeWindow (raidMode: any, defenderId?: any) {
         if (raidMode === "raid-t6-gmax" || raidMode === "raid-t6-gmax-standard") {
-            return 4000;
+            return 3500;
         } else if (raidMode === "raid-custom-dmax") {
             return 2000;
         } else if (raidMode === "raid-custom-gmax") {
-            return 4000;
+            return 3500;
         } else {
             return 2000;
         }
@@ -7292,7 +7292,9 @@ export class PoGoAPI {
         gamestatus: GameStatus | null,
         types: any,
         allMoves: any,
-        attackersSecondCinematicMove: any[] = []
+        attackersSecondCinematicMove: any[] = [],
+        realTimeMode: boolean = false,
+        deferEnemyAndClock: boolean = false
     ) {
         //console.log(attackerMaxMoves)
         // Setup gamestatus if first turn
@@ -7423,11 +7425,11 @@ export class PoGoAPI {
                 // Switch to pokémon slot 0
                 case "switch0":
                     gamestatus.allyActiveMove = null;
-                    gamestatus.allyCooldown = (gamestatus.maxPhaseCounter == 4) ? 0 : localStorage.getItem("slowerSwaps") === "true" ? 1 : 0.5
+                    gamestatus.allyCooldown = (realTimeMode && gamestatus.maxPhaseCounter > 0) || gamestatus.maxPhaseCounter == 4 ? 0 : localStorage.getItem("slowerSwaps") === "true" ? 1 : 0.5
                     
                     if (gamestatus.maxPhaseCounter == 4) {
                         gamestatus.maxPhaseCounter = 3;
-                        if (gamestatus.activeAllyIndex == 0) {
+                        if (!realTimeMode && gamestatus.activeAllyIndex == 0) {
                             gamestatus.timer = gamestatus.timer + 4;
                         }
                     }
@@ -7449,11 +7451,11 @@ export class PoGoAPI {
                 // Switch to pokémon slot 1
                 case "switch1":
                     gamestatus.allyActiveMove = null;
-                    gamestatus.allyCooldown = (gamestatus.maxPhaseCounter == 4) ? 0 : localStorage.getItem("slowerSwaps") === "true" ? 1 : 0.5;
+                    gamestatus.allyCooldown = (realTimeMode && gamestatus.maxPhaseCounter > 0) || gamestatus.maxPhaseCounter == 4 ? 0 : localStorage.getItem("slowerSwaps") === "true" ? 1 : 0.5;
                     
                     if (gamestatus.maxPhaseCounter == 4) {
                         gamestatus.maxPhaseCounter = 3;
-                        if (gamestatus.activeAllyIndex == 1) {
+                        if (!realTimeMode && gamestatus.activeAllyIndex == 1) {
                             gamestatus.timer = gamestatus.timer + 4;
                         }
                     }
@@ -7474,12 +7476,12 @@ export class PoGoAPI {
                 // Switch to pokémon slot 2
                 case "switch2":
                     gamestatus.allyActiveMove = null;
-                    gamestatus.allyCooldown = (gamestatus.maxPhaseCounter == 4) ? 0 : localStorage.getItem("slowerSwaps") === "true" ? 1 : 0.5;
+                    gamestatus.allyCooldown = (realTimeMode && gamestatus.maxPhaseCounter > 0) || gamestatus.maxPhaseCounter == 4 ? 0 : localStorage.getItem("slowerSwaps") === "true" ? 1 : 0.5;
                     
 
                     if (gamestatus.maxPhaseCounter == 4) {
                         gamestatus.maxPhaseCounter = 3;
-                        if (gamestatus.activeAllyIndex == 2) {
+                        if (!realTimeMode && gamestatus.activeAllyIndex == 2) {
                             gamestatus.timer = gamestatus.timer + 4;
                         }
                     }
@@ -7533,13 +7535,15 @@ export class PoGoAPI {
                             duration: 0,
                             color: "#fa8585"
                         }
-
+                        gamestatus.allyDamageEventId += 1;
                         gamestatus.enemyPokemonDamage += projectedDamage;
                         gamestatus.allyActiveMove = null;
                         gamestatus.maxPhaseCounter -= 1;
                         if (gamestatus.maxPhaseCounter==0) {
                             gamestatus.maxEnergy = 0;
-                            gamestatus.timer = gamestatus.timer + 4.5;
+                            if (!realTimeMode) {
+                                gamestatus.timer = gamestatus.timer + 4.5;
+                            }
                         }
                     }
 
@@ -7569,7 +7573,9 @@ export class PoGoAPI {
 
                         if (gamestatus.maxPhaseCounter==0) {
                             gamestatus.maxEnergy = 0;
-                            gamestatus.timer = gamestatus.timer + 4.5;
+                            if (!realTimeMode) {
+                                gamestatus.timer = gamestatus.timer + 4.5;
+                            }
                         }
 
                         gamestatus.allyCurrentMessage = {
@@ -7600,7 +7606,9 @@ export class PoGoAPI {
 
                         if (gamestatus.maxPhaseCounter==0) {
                             gamestatus.maxEnergy = 0;
-                            gamestatus.timer = gamestatus.timer + 4.5;
+                            if (!realTimeMode) {
+                                gamestatus.timer = gamestatus.timer + 4.5;
+                            }
                         }
 
                         gamestatus.allyCurrentMessage = {
@@ -7676,6 +7684,7 @@ export class PoGoAPI {
                         duration: 0,
                         color: "#a2fa85"
                     }
+                    gamestatus.allyDamageEventId += 1;
                     gamestatus.allyActiveMove = null;
                 }
             }
@@ -7698,171 +7707,195 @@ export class PoGoAPI {
             }
         }
 
-        this.TurnBasedSimulatorEnemyTurn(
-            attackers, 
-            defender, 
-            attackersQuickMove, 
-            attackersCinematicMove, 
-            attackersStats, 
-            defenderLargeAttack, 
-            defenderTargetAttack, 
-            raidMode, 
-            attackerMaxMoves,
-            shroom, 
-            weather, 
-            helperBonus, 
-            advEffects, 
-            customBossHP, 
-            customBossCPM,
-            customBossAtkMult, 
-            gamestatus, 
-            types, 
-            allMoves
-        );
-        
+        if (!deferEnemyAndClock) {
+            this.TurnBasedSimulatorEnemyTurn(
+                attackers,
+                defender,
+                attackersQuickMove,
+                attackersCinematicMove,
+                attackersStats,
+                defenderLargeAttack,
+                defenderTargetAttack,
+                raidMode,
+                attackerMaxMoves,
+                shroom,
+                weather,
+                helperBonus,
+                advEffects,
+                customBossHP,
+                customBossCPM,
+                customBossAtkMult,
+                gamestatus,
+                types,
+                allMoves
+            );
+            this.AdvanceDynamaxSimulationTime(gamestatus, raidMode, defenderHealth);
+        }
 
 
+        const next = {...gamestatus} as GameStatus;
+
+        //console.log(next);
+        return next;
+    }
+
+    static AdvanceDynamaxSimulationTime(gamestatus: GameStatus, raidMode: string, defenderHealth: number) {
         gamestatus.timer += 0.5;
 
         if (gamestatus.spawnedOrb.timeLeft > 0) {
             gamestatus.spawnedOrb.timeLeft -= 0.5;
-            if ((gamestatus.spawnedOrb.timeLeft == 0 && gamestatus.spawnedOrb.location != "none") || gamestatus.maxPhaseCounter == 4) {
-                gamestatus.spawnedOrb = {
-                    location: "none",
-                    timeLeft: 0
-                }
-
+            if ((gamestatus.spawnedOrb.timeLeft === 0 && gamestatus.spawnedOrb.location !== "none") || gamestatus.maxPhaseCounter === 4) {
+                gamestatus.spawnedOrb = {location: "none", timeLeft: 0};
                 gamestatus.globalCurrentMessage = {
                     message: "The orb has disappeared...",
                     duration: 0,
                     color: "#fa8585"
-                }
+                };
             }
         }
 
         if (gamestatus.timer % 15 === 0 && gamestatus.timer > 0) {
-            // Spawn orb
             const dodgeDirection = this.nextRandom(gamestatus, 10) > 0.5 ? "left" : "right";
-            gamestatus.spawnedOrb = {
-                location: dodgeDirection,
-                timeLeft: 10
-            }
-
+            gamestatus.spawnedOrb = {location: dodgeDirection, timeLeft: 10};
             gamestatus.globalCurrentMessage = {
                 message: "An orb has spawned on the " + dodgeDirection + " side!",
                 duration: 10,
                 color: "#85d2fa"
-            }
+            };
         }
 
-        // Custom DMAX
-            if (raidMode === "raid-custom-dmax") {
-                if ((gamestatus.timer >= 480)) {
-                    gamestatus.globalCurrentMessage = {
-                        message: "Timeout reached.",
-                        duration: 0,
-                        color: "#fa8585"
-                    }
-                    gamestatus.timeout = true;
-                }
-
-                // Defender is getting desperate
-                if (!gamestatus.enrage && (gamestatus.timer >= 270)) {
-                    gamestatus.enrageCurrentMessage = {
-                        message: "The Max Battle Boss is getting desperate!",
-                        duration: 0,
-                        color: "#fa8585"
-                    }
-                }
-
-                // Defender' attacks are getting stronger
-                if ((gamestatus.bossCastedMove) && (gamestatus.timer >= 300)) {
-                    gamestatus.enrageCurrentMessage = {
-                        message: "The Max Battle Boss' attacks are getting stronger!",
-                        duration: 0,
-                        color: "#fa8585"
-                    }
-                    gamestatus.enrage = true;
-                }
-            } else if (raidMode === "raid-custom-gmax") {
-                if ((gamestatus.timer >= 600)) {
-                    gamestatus.globalCurrentMessage = {
-                        message: "Timeout reached.",
-                        duration: 0,
-                        color: "#fa8585"
-                    }
-                    gamestatus.timeout = true;
-                }
-
-                // Defender is getting desperate
-                if (!gamestatus.enrage && (gamestatus.timer >= 190)) {
-                    gamestatus.enrageCurrentMessage = {
-                        message: "The Max Battle Boss is getting desperate!",
-                        duration: 0,
-                        color: "#fa8585"
-                    }
-                }
-
-                // Defender' attacks are getting stronger
-                if ((gamestatus.bossCastedMove) && (gamestatus.timer >= 220)) {
-                    gamestatus.enrageCurrentMessage = {
-                        message: "The Max Battle Boss' attacks are getting stronger!",
-                        duration: 0,
-                        color: "#fa8585"
-                    }
-                    gamestatus.enrage = true;
-                }
-            } 
-            
-            else {
-                if (((raidMode.endsWith("gmax") || raidMode.endsWith("standard")) && gamestatus.timer >= 600) || 
-                    (raidMode == "raid-t5-dmax" && gamestatus.timer >= 400) ||
-                    (raidMode.endsWith("dmax") && gamestatus.timer >= 480)) {
-                    gamestatus.globalCurrentMessage = {
-                        message: "Timeout reached.",
-                        duration: 0,
-                        color: "#fa8585"
-                    }
-                    gamestatus.timeout = true;
-                }
-
-                // Defender is getting desperate
-                if (!gamestatus.enrage && ((raidMode.endsWith("gmax") || raidMode.endsWith("standard")) && gamestatus.timer >= 190) || 
-                    (raidMode.endsWith("dmax") && gamestatus.timer >= 270)) {
-                    gamestatus.enrageCurrentMessage = {
-                        message: "The Max Battle Boss is getting desperate!",
-                        duration: 0,
-                        color: "#fa8585"
-                    }
-                }
-
-                // Defender' attacks are getting stronger
-                if ((gamestatus.bossCastedMove) && ((raidMode.endsWith("gmax") || raidMode.endsWith("standard")) && gamestatus.timer >= 220) || 
-                    (raidMode.endsWith("dmax") && gamestatus.timer >= 300)) {
-                    gamestatus.enrageCurrentMessage = {
-                        message: "The Max Battle Boss' attacks are getting stronger!",
-                        duration: 0,
-                        color: "#fa8585"
-                    }
-                    gamestatus.enrage = true;
-                } 
+        if (raidMode === "raid-custom-dmax") {
+            if (gamestatus.timer >= 480) {
+                gamestatus.globalCurrentMessage = {message: "Timeout reached.", duration: 0, color: "#fa8585"};
+                gamestatus.timeout = true;
             }
+            if (!gamestatus.enrage && gamestatus.timer >= 270) {
+                gamestatus.enrageCurrentMessage = {message: "The Max Battle Boss is getting desperate!", duration: 0, color: "#fa8585"};
+            }
+            if (gamestatus.bossCastedMove && gamestatus.timer >= 300) {
+                gamestatus.enrageCurrentMessage = {message: "The Max Battle Boss' attacks are getting stronger!", duration: 0, color: "#fa8585"};
+                gamestatus.enrage = true;
+            }
+        } else if (raidMode === "raid-custom-gmax") {
+            if (gamestatus.timer >= 600) {
+                gamestatus.globalCurrentMessage = {message: "Timeout reached.", duration: 0, color: "#fa8585"};
+                gamestatus.timeout = true;
+            }
+            if (!gamestatus.enrage && gamestatus.timer >= 190) {
+                gamestatus.enrageCurrentMessage = {message: "The Max Battle Boss is getting desperate!", duration: 0, color: "#fa8585"};
+            }
+            if (gamestatus.bossCastedMove && gamestatus.timer >= 220) {
+                gamestatus.enrageCurrentMessage = {message: "The Max Battle Boss' attacks are getting stronger!", duration: 0, color: "#fa8585"};
+                gamestatus.enrage = true;
+            }
+        } else {
+            if (((raidMode.endsWith("gmax") || raidMode.endsWith("standard")) && gamestatus.timer >= 600) ||
+                (raidMode === "raid-t5-dmax" && gamestatus.timer >= 400) ||
+                (raidMode.endsWith("dmax") && gamestatus.timer >= 480)) {
+                gamestatus.globalCurrentMessage = {message: "Timeout reached.", duration: 0, color: "#fa8585"};
+                gamestatus.timeout = true;
+            }
+            if ((!gamestatus.enrage && (raidMode.endsWith("gmax") || raidMode.endsWith("standard")) && gamestatus.timer >= 190) ||
+                (raidMode.endsWith("dmax") && gamestatus.timer >= 270)) {
+                gamestatus.enrageCurrentMessage = {message: "The Max Battle Boss is getting desperate!", duration: 0, color: "#fa8585"};
+            }
+            if ((gamestatus.bossCastedMove && (raidMode.endsWith("gmax") || raidMode.endsWith("standard")) && gamestatus.timer >= 220) ||
+                (raidMode.endsWith("dmax") && gamestatus.timer >= 300)) {
+                gamestatus.enrageCurrentMessage = {message: "The Max Battle Boss' attacks are getting stronger!", duration: 0, color: "#fa8585"};
+                gamestatus.enrage = true;
+            }
+        }
 
         if (gamestatus.enemyPokemonDamage >= defenderHealth) {
             gamestatus.globalCurrentMessage = {
                 message: "The Max Battle Boss has been defeated!",
                 duration: 0,
                 color: "#a2fa85"
-            }
+            };
         }
-
         gamestatus.bossCastedMove = false;
+    }
 
+    static RealTimeSimulatorAllyTurnDynamax(
+        attackers: any[],
+        defender: any,
+        attackersQuickMove: any[],
+        attackersCinematicMove: any[],
+        defenderTargetAttack: any,
+        defenderLargeAttack: any,
+        attackersStats: any[][],
+        raidMode: string,
+        attackerMaxMoves: any[][],
+        shroom: string,
+        weather: string,
+        helperBonus: number,
+        advEffects: string,
+        customBossHP: number,
+        customBossCPM: number,
+        customBossAtkMult: number,
+        customEnergyGainMult: number,
+        order: string,
+        gamestatus: GameStatus | null,
+        types: any,
+        allMoves: any,
+        attackersSecondCinematicMove: any[] = []
+    ) {
+        return this.TurnBasedSimulatorAllyTurn(
+            attackers, defender, attackersQuickMove, attackersCinematicMove,
+            defenderTargetAttack, defenderLargeAttack, attackersStats, raidMode,
+            attackerMaxMoves, shroom, weather, helperBonus, advEffects,
+            customBossHP, customBossCPM, customBossAtkMult, customEnergyGainMult,
+            order, gamestatus, types, allMoves, attackersSecondCinematicMove, true, true
+        );
+    }
 
-        const next = {...gamestatus} as GameStatus;
-        
-        //console.log(next);
-        return next;
+    static RealTimeSimulatorEnemyTurnDynamax(
+        attackers: any[],
+        defender: any,
+        attackersQuickMove: any[],
+        attackersCinematicMove: any[],
+        attackersStats: any[][],
+        defenderLargeAttack: any,
+        defenderTargetAttack: any,
+        raidMode: string,
+        attackerMaxMoves: any[][],
+        shroom: string,
+        weather: string,
+        helperBonus: number,
+        advEffects: string,
+        customBossHP: number,
+        customBossCPM: number,
+        customBossAtkMult: number,
+        gamestatus: GameStatus,
+        types: any,
+        allMoves: any,
+        ignoreIncomingDamage: boolean = false,
+        freezeEnemy: boolean = false
+    ) {
+        const isCustomDmax = raidMode === "raid-custom-dmax" || raidMode === "raid-custom-gmax";
+        const hasWeakness = this.hasDoubleWeaknesses(defender.type, defender.type2, types);
+        const defenderHealth = isCustomDmax
+            ? customBossHP
+            : Calculator.getEffectiveStaminaForRaid(
+                defender.stats.baseStamina,
+                defender.stats.raidCP,
+                defender.stats.raidBossCP,
+                raidMode,
+                defender.pokemonId,
+                hasWeakness
+            );
+
+        if (!freezeEnemy) {
+            this.TurnBasedSimulatorEnemyTurn(
+                attackers, defender, attackersQuickMove, attackersCinematicMove,
+                attackersStats, defenderLargeAttack, defenderTargetAttack, raidMode,
+                attackerMaxMoves, shroom, weather, helperBonus, advEffects,
+                customBossHP, customBossCPM, customBossAtkMult, gamestatus, types, allMoves,
+                true, ignoreIncomingDamage
+            );
+        }
+        this.AdvanceDynamaxSimulationTime(gamestatus, raidMode, defenderHealth);
+        return {...gamestatus} as GameStatus;
     }
 
     static TurnBasedSimulatorEnemyTurn(
@@ -7885,6 +7918,8 @@ export class PoGoAPI {
         gamestatus: GameStatus,
         types: any = null,
         allMoves: any = null,
+        realTimeMode: boolean = false,
+        ignoreIncomingDamage: boolean = false,
     ) {        
         let defenderStats = this.convertStats([40,15,15,15], raidMode, defender.pokemonId);
         
@@ -7903,7 +7938,7 @@ export class PoGoAPI {
         const largeAfterCooldown = this.getDynamaxDelayAfterMove(raidMode, defender.pokemonId)[0];
         const targetAfterCooldown = this.getDynamaxDelayAfterMove(raidMode, defender.pokemonId)[1];
 
-        if (gamestatus.maxPhaseCounter == 4) {
+        if (!realTimeMode && gamestatus.maxPhaseCounter == 4) {
             gamestatus.enemyCooldown = 0;
             gamestatus.enemyActiveMove = null;
             gamestatus.enemyPrepPhase = false;
@@ -7927,21 +7962,14 @@ export class PoGoAPI {
                 gamestatus.enemyCooldown = Math.ceil((gamestatus.enemyActiveMove.move.durationMs) * 2 / 1000) / 2;
                 if (gamestatus.enemyActiveMove.isTarget) {
                     const dodgeWindowEnd = gamestatus.timer;
-                    const dodgeWindowStart = dodgeWindowEnd - this.getDynamaxDodgeWindow(raidMode, defender.pokemonId) / 1000;
+                    const dodgeWindow = this.getDynamaxDodgeWindow(raidMode, defender.pokemonId);
+                    const dodgeWindowStart = dodgeWindowEnd - dodgeWindow / 1000;
                     if (gamestatus.allyDodgeTurn >= dodgeWindowStart && gamestatus.allyDodgeTurn <= dodgeWindowEnd) {
                         let redux = gamestatus.allyDodgeTurn - dodgeWindowStart;
-                        gamestatus.damageReduction = ((this.getDynamaxDodgeWindow(raidMode, defender.pokemonId) == 2000) ? 
-                        (0.6 - (redux) * 0.2) :
-                        (0.65 - (redux) * 0.1));
-
-                        if (this.getDynamaxDodgeWindow(raidMode, defender.pokemonId) == 2000 && gamestatus.damageReduction < 0.3) {
-                            gamestatus.damageReduction = 0.3;
-                        } 
-
-                        if (this.getDynamaxDodgeWindow(raidMode, defender.pokemonId) == 4000 && gamestatus.damageReduction < 0.3) {
-                            gamestatus.damageReduction = 0.3;
-                        }
-
+                        gamestatus.damageReduction = dodgeWindow === 2000
+                        ? (0.6 - redux * 0.2)
+                        : (0.65 - redux * 0.1);
+                        gamestatus.damageReduction = Math.max(0.3, gamestatus.damageReduction);
                     }
                 } else {
                     gamestatus.damageReduction = 1;
@@ -7954,6 +7982,7 @@ export class PoGoAPI {
                 gamestatus.enemyCooldown = 0;
                 if (gamestatus.enemyPrepPhase === true) {
                     gamestatus.enemyPrepPhase = false;
+                    gamestatus.targetDodgeWindow = false;
                 } else {
                     // Enemy deals damage
                     let projectedDamage = Math.floor(this.getDamage(
@@ -7970,13 +7999,17 @@ export class PoGoAPI {
                         (gamestatus.damageReduction * (gamestatus.enemyActiveMove?.isTarget ? 2 : 1)) * this.getDamageMultiplier(raidMode, defender.pokemonId) * ((raidMode == "raid-custom-dmax" || raidMode == "raid-custom-gmax") ? customBossAtkMult : 1) * (advEffects === "bash" ? 1/Calculator.BashBoost(raidMode) : 1),
                         isCustomDmax
                     ));
-                    let proDamageReal = projectedDamage;
-                    if (gamestatus.allyPokemonShields[gamestatus.activeAllyIndex] >= projectedDamage) {
-                        gamestatus.allyPokemonShields[gamestatus.activeAllyIndex] -= projectedDamage;
-                        proDamageReal = 0;
-                    } else {
-                        proDamageReal -= gamestatus.allyPokemonShields[gamestatus.activeAllyIndex];
-                        gamestatus.allyPokemonShields[gamestatus.activeAllyIndex] = 0;
+                    const incomingDamageIgnored = realTimeMode &&
+                        (ignoreIncomingDamage || gamestatus.maxEnergy >= 100);
+                    let proDamageReal = incomingDamageIgnored ? 0 : projectedDamage;
+                    if (!incomingDamageIgnored) {
+                        if (gamestatus.allyPokemonShields[gamestatus.activeAllyIndex] >= projectedDamage) {
+                            gamestatus.allyPokemonShields[gamestatus.activeAllyIndex] -= projectedDamage;
+                            proDamageReal = 0;
+                        } else {
+                            proDamageReal -= gamestatus.allyPokemonShields[gamestatus.activeAllyIndex];
+                            gamestatus.allyPokemonShields[gamestatus.activeAllyIndex] = 0;
+                        }
                     }
 
                     gamestatus.enemyCooldown = Math.ceil((gamestatus.enemyActiveMove?.isTarget ? targetAfterCooldown : largeAfterCooldown) * 2 / 1000) / 2;
@@ -8006,11 +8039,12 @@ export class PoGoAPI {
                         }
                     }
                     gamestatus.enemyCurrentMessage = {
-                        message: "The Max Battle Boss uses " + PoGoAPI.formatMoveName(gamestatus.enemyActiveMove?.move.moveId) + " for " + projectedDamage + " damage!",
-                        damage: projectedDamage,
+                        message: "The Max Battle Boss uses " + PoGoAPI.formatMoveName(gamestatus.enemyActiveMove?.move.moveId) + " for " + proDamageReal + " damage!",
+                        damage: proDamageReal,
                         duration: 0,
                         color: "#fa8585"
                     }
+                    gamestatus.enemyDamageEventId += 1;
                     gamestatus.damageReduction = 1;
                     gamestatus.enemyActiveMove = null;
                     gamestatus.enemyPrepPhase = true;

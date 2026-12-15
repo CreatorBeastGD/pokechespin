@@ -1043,6 +1043,17 @@ const handleLoadImportFromLink = (member: any, slot: any) => {
             ) : (
               <></>
             )}
+              {numMembers == 1 && (
+                <CardContent>
+                  <CardDescription>Play real-time Max Battle Simulation (One player only)</CardDescription>
+                  <Button
+                    onClick={() => router.push(`/dynamax/player?${searchParams.toString()}`)}
+                    className="w-full"
+                  >
+                    Open real-time Max Battle
+                  </Button>
+                </CardContent>
+              )}
               </>
             ) : (
               <CardContent>
