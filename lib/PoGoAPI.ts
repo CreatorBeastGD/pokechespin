@@ -1026,6 +1026,17 @@ export class PoGoAPI {
                 damageWindowEndMs: 3500,
                 animationId: "ICE_BEAM",
             };
+        } if (moveId.startsWith("WEATHER_BALL_ICE_PLUS")) {
+            return {
+                moveId: "WEATHER_BALL_ICE_PLUS_"+(parseInt(moveId.slice(-1)) || 1),
+                power: ((megaMove && megaMove.moveId.startsWith("WEATHER_BALL_ICE_PLUS_") ? megaMove.power : 125) * megaMultiplier[(parseInt(moveId.slice(-1)) || 1) - 1]),
+                durationMs: 1500,
+                energyDelta: -100,
+                type: "POKEMON_TYPE_ICE",
+                damageWindowStartMs: 1498,
+                damageWindowEndMs: 1500,
+                animationId: "WEATHER_BALL_ICE",
+            }
         }
         if (moveId.endsWith("_PLUS_1") || moveId.endsWith("_PLUS_2") || moveId.endsWith("_PLUS_3") || moveId.endsWith("_PLUS_4")) {
             let baseMove = moveId.replace(/_PLUS_[1-4]$/, "");
