@@ -5518,6 +5518,35 @@ export class PoGoAPI {
         return value / 4294967296;
     }
 
+    private static raidMoveCooldown(raidMode: string): number[] {
+        if (raidMode === "raid-t1") {
+            return [2, 2.5];
+        } else if (raidMode === "raid-t3") {
+            return [2, 2.5];
+        } else if (raidMode === "raid-t4") {
+            return [2, 2.5];
+        } else if (raidMode === "raid-mega") {
+            return [1.5, 2, 2.5];
+        } else if (raidMode === "raid-t5") {
+            return [2, 2.5];
+        } else if (raidMode === "raid-elite") {
+            return [2, 2.5];
+        } else if (raidMode === "raid-primal") {
+            return [1.5, 2, 2.5];
+        } else if (raidMode === "raid-mega-leg") {
+            return [1.5, 2, 2.5];
+        } else if (raidMode === "raid-t7-supermega") {
+            return [1.5, 2, 2.5];
+        } else if (raidMode === "raid-t1-shadow") {
+            return [2, 2.5];
+        } else if (raidMode === "raid-t3-shadow") {
+            return [2, 2.5];
+        } else if (raidMode === "raid-t5-shadow") {
+            return [2, 2.5];
+        } else {
+            return [2, 2.5];
+        }
+    }
     
 
     static TurnBasedSimulatorAllyTurnRaid(
@@ -6208,12 +6237,21 @@ export class PoGoAPI {
                 gamestatus.dodgeWindowStart = gamestatus.timer;
                 gamestatus.enemyPrepPhase = true;
                 //console.log(gamestatus.chargedMoveChance);
+                const cooldowns = this.raidMoveCooldown(raidMode);
                 if (gamestatus.enemyEnergy >= -defenderCinematicAttack.energyDelta && this.nextRandom(gamestatus, 0) < gamestatus.chargedMoveChance) {
                     gamestatus.enemyActiveMove = {move: defenderCinematicAttack, isCharged: true};
-                    gamestatus.enemyCooldown = gamestatus.prevWasCharged ? (defenderCinematicAttack.durationMs <= 2000 ? (Math.floor(this.nextRandom(gamestatus, 2)*2))*0.5+0.5 : 0.5) : (Math.floor(this.nextRandom(gamestatus, 1)*2))*0.5+2;
+                    if (gamestatus.timer != 0) {
+                        gamestatus.enemyCooldown = gamestatus.prevWasCharged ? (defenderCinematicAttack.durationMs <= 2000 ? (Math.floor(this.nextRandom(gamestatus, 2)*2))*0.5+0.5 : 0.5) : cooldowns[Math.floor(this.nextRandom(gamestatus, 1)*cooldowns.length)];
+                    } else {
+                        gamestatus.enemyCooldown = 0.5;
+                    }
                 } else {
                     gamestatus.enemyActiveMove = {move: defenderQuickAttack, isCharged: false};
-                    gamestatus.enemyCooldown = gamestatus.prevWasCharged ? (defenderCinematicAttack.durationMs <= 2000 ? (Math.floor(this.nextRandom(gamestatus, 2)*2))*0.5+0.5 : 0.5) : (Math.floor(this.nextRandom(gamestatus, 1)*2))*0.5+2;
+                    if (gamestatus.timer != 0) {
+                        gamestatus.enemyCooldown = gamestatus.prevWasCharged ? (defenderCinematicAttack.durationMs <= 2000 ? (Math.floor(this.nextRandom(gamestatus, 2)*2))*0.5+0.5 : 0.5) : cooldowns[Math.floor(this.nextRandom(gamestatus, 1)*cooldowns.length)];
+                    } else {
+                        gamestatus.enemyCooldown = 0.5;
+                    }
                 }
 
                 gamestatus.targetDodgeWindow = true;
@@ -7141,13 +7179,21 @@ export class PoGoAPI {
                 gamestatus.enemyMoveHitAt = null;
                 gamestatus.enemyMoveHitAtRealTime = 0;
                 gamestatus.enemyMovePendingHit = false;
+                const cooldowns = this.raidMoveCooldown(raidMode);
                 if (gamestatus.enemyEnergy >= -defenderCinematicAttack.energyDelta && this.nextRandom(gamestatus, 0) < gamestatus.chargedMoveChance) {
                     gamestatus.enemyActiveMove = {move: defenderCinematicAttack, isCharged: true};
-                    gamestatus.enemyCooldown = gamestatus.prevWasCharged ? (defenderCinematicAttack.durationMs <= 2000 ? (Math.floor(this.nextRandom(gamestatus, 2)*2))*0.5+0.5 : 0.5) : (Math.floor(this.nextRandom(gamestatus, 1)*2))*0.5+2;
-                    gamestatus.enemyMoveHitAtRealTime = PoGoAPI.getTimeSeconds() + gamestatus.enemyCooldown + Math.ceil((gamestatus.enemyActiveMove.move.durationMs) * 2 / 1000) / 2;
+                    if (gamestatus.timer != 0) {
+                        gamestatus.enemyCooldown = gamestatus.prevWasCharged ? (defenderCinematicAttack.durationMs <= 2000 ? (Math.floor(this.nextRandom(gamestatus, 2)*2))*0.5+0.5 : 0.5) : cooldowns[Math.floor(this.nextRandom(gamestatus, 1)*cooldowns.length)];
+                    } else {
+                        gamestatus.enemyCooldown = 0.5;
+                    }                    gamestatus.enemyMoveHitAtRealTime = PoGoAPI.getTimeSeconds() + gamestatus.enemyCooldown + Math.ceil((gamestatus.enemyActiveMove.move.durationMs) * 2 / 1000) / 2;
                 } else {
                     gamestatus.enemyActiveMove = {move: defenderQuickAttack, isCharged: false};
-                    gamestatus.enemyCooldown = gamestatus.prevWasCharged ? (defenderCinematicAttack.durationMs <= 2000 ? (Math.floor(this.nextRandom(gamestatus, 2)*2))*0.5+0.5 : 0.5) : (Math.floor(this.nextRandom(gamestatus, 1)*2))*0.5+2;
+                    if (gamestatus.timer != 0) {
+                        gamestatus.enemyCooldown = gamestatus.prevWasCharged ? (defenderQuickAttack.durationMs <= 2000 ? (Math.floor(this.nextRandom(gamestatus, 2)*2))*0.5+0.5 : 0.5) : cooldowns[Math.floor(this.nextRandom(gamestatus, 1)*cooldowns.length)];
+                    } else {
+                        gamestatus.enemyCooldown = 0.5;
+                    }
                     gamestatus.enemyMoveHitAtRealTime = PoGoAPI.getTimeSeconds() + gamestatus.enemyCooldown + Math.ceil((gamestatus.enemyActiveMove.move.durationMs) * 2 / 1000) / 2;
                 }
 
