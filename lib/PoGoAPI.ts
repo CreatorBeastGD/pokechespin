@@ -5903,13 +5903,15 @@ export class PoGoAPI {
                         color: "#a2fa85"
                     }
 
-
-                    if ((gamestatus.hasDodged != true) && gamestatus.allyDodgeTurn >= gamestatus.dodgeWindowStart && gamestatus.allyDodgeTurn <= (gamestatus.dodgeWindowEnd-1)) {
-                        gamestatus.damageReduction = 0.25;
-                        gamestatus.hasDodged = true;
-                    } else {
-                        gamestatus.damageReduction = 1;
+                    if (gamestatus.hasDodged != true) {
+                        if (gamestatus.allyDodgeTurn >= gamestatus.dodgeWindowStart && gamestatus.allyDodgeTurn <= (gamestatus.dodgeWindowEnd)) {
+                            gamestatus.damageReduction = 0.25;
+                            gamestatus.hasDodged = true;
+                        } else {
+                            gamestatus.damageReduction = 1;
+                        }
                     }
+                    
 
                     landedmove = "d";
                     landedMoveIndex = gamestatus.activeAllyIndex;
@@ -6241,7 +6243,15 @@ export class PoGoAPI {
                 if (gamestatus.enemyEnergy >= -defenderCinematicAttack.energyDelta && this.nextRandom(gamestatus, 0) < gamestatus.chargedMoveChance) {
                     gamestatus.enemyActiveMove = {move: defenderCinematicAttack, isCharged: true};
                     if (gamestatus.timer != 0) {
-                        gamestatus.enemyCooldown = gamestatus.prevWasCharged ? (defenderCinematicAttack.durationMs <= 2000 ? (Math.floor(this.nextRandom(gamestatus, 2)*2))*0.5+0.5 : 0.5) : cooldowns[Math.floor(this.nextRandom(gamestatus, 1)*cooldowns.length)];
+                        gamestatus.enemyCooldown = gamestatus.prevWasCharged 
+                        ? 
+                            (defenderCinematicAttack.durationMs <= 2000 
+                            ? 
+                                (Math.floor(this.nextRandom(gamestatus, 2)*2))*0.5+0.5 
+                                : 
+                                0.5) 
+                            : 
+                            cooldowns[Math.floor(this.nextRandom(gamestatus, 1)*cooldowns.length)];
                     } else {
                         gamestatus.enemyCooldown = 0.5;
                     }
@@ -6262,7 +6272,7 @@ export class PoGoAPI {
                     damage: 0,
                     color: "#575757"
                 }
-                gamestatus.dodgeWindowEnd = gamestatus.timer + gamestatus.enemyCooldown + Math.ceil((gamestatus.enemyActiveMove.move.durationMs) * 2 / 1000) / 2;
+                gamestatus.dodgeWindowEnd = gamestatus.timer + gamestatus.enemyCooldown + (Math.ceil((gamestatus.enemyActiveMove.move.durationMs) * 2 / 1000) / 2);
             } else {
                 // Enemy starts to cast move
                 gamestatus.enemyCooldown = Math.ceil((gamestatus.enemyActiveMove.move.durationMs) * 2 / 1000) / 2;
@@ -6758,13 +6768,15 @@ export class PoGoAPI {
                         duration: 0,
                         color: "#a2fa85"
                     };
-
-                    if (gamestatus.hasDodged != true && gamestatus.allyDodgeTurn >= gamestatus.dodgeWindowStart && gamestatus.allyDodgeTurn <= (gamestatus.dodgeWindowEnd - 1)) {
-                        gamestatus.damageReduction = 0.25;
-                        gamestatus.hasDodged = true;
-                    } else {
-                        gamestatus.damageReduction = 1;
+                    if (gamestatus.hasDodged != true) {
+                        if (gamestatus.allyDodgeTurn >= gamestatus.dodgeWindowStart && gamestatus.allyDodgeTurn <= (gamestatus.dodgeWindowEnd)) {
+                            gamestatus.damageReduction = 0.25;
+                            gamestatus.hasDodged = true;
+                        } else {
+                            gamestatus.damageReduction = 1;
+                        }
                     }
+                    
                     return {...gamestatus} as RaidStatus;
                 // Fast Move
                 case "fast":
@@ -6836,12 +6848,13 @@ export class PoGoAPI {
                         color: "#a2fa85"
                     }
 
-
-                    if ((gamestatus.hasDodged != true) && gamestatus.allyDodgeTurn >= gamestatus.dodgeWindowStart && gamestatus.allyDodgeTurn <= (gamestatus.dodgeWindowEnd-1)) {
-                        gamestatus.damageReduction = 0.25;
-                        gamestatus.hasDodged = true;
-                    } else {
-                        gamestatus.damageReduction = 1;
+                    if (gamestatus.hasDodged != true) {
+                        if (gamestatus.allyDodgeTurn >= gamestatus.dodgeWindowStart && gamestatus.allyDodgeTurn <= (gamestatus.dodgeWindowEnd+1)) {
+                            gamestatus.damageReduction = 0.25;
+                            gamestatus.hasDodged = true;
+                        } else {
+                            gamestatus.damageReduction = 1;
+                        }
                     }
 
                     landedmove = "d";
@@ -7183,14 +7196,31 @@ export class PoGoAPI {
                 if (gamestatus.enemyEnergy >= -defenderCinematicAttack.energyDelta && this.nextRandom(gamestatus, 0) < gamestatus.chargedMoveChance) {
                     gamestatus.enemyActiveMove = {move: defenderCinematicAttack, isCharged: true};
                     if (gamestatus.timer != 0) {
-                        gamestatus.enemyCooldown = gamestatus.prevWasCharged ? (defenderCinematicAttack.durationMs <= 2000 ? (Math.floor(this.nextRandom(gamestatus, 2)*2))*0.5+0.5 : 0.5) : cooldowns[Math.floor(this.nextRandom(gamestatus, 1)*cooldowns.length)];
+                        gamestatus.enemyCooldown = gamestatus.prevWasCharged 
+                        ? 
+                            (defenderCinematicAttack.durationMs <= 2000 
+                                ? 
+                                (Math.floor(this.nextRandom(gamestatus, 2)*2))*0.5+0.5 
+                                : 
+                                0.5) 
+                            : 
+                            cooldowns[Math.floor(this.nextRandom(gamestatus, 1)*cooldowns.length)];
                     } else {
                         gamestatus.enemyCooldown = 0.5;
-                    }                    gamestatus.enemyMoveHitAtRealTime = PoGoAPI.getTimeSeconds() + gamestatus.enemyCooldown + Math.ceil((gamestatus.enemyActiveMove.move.durationMs) * 2 / 1000) / 2;
+                    }                    
+                    gamestatus.enemyMoveHitAtRealTime = PoGoAPI.getTimeSeconds() + gamestatus.enemyCooldown + Math.ceil((gamestatus.enemyActiveMove.move.durationMs) * 2 / 1000) / 2;
                 } else {
                     gamestatus.enemyActiveMove = {move: defenderQuickAttack, isCharged: false};
                     if (gamestatus.timer != 0) {
-                        gamestatus.enemyCooldown = gamestatus.prevWasCharged ? (defenderQuickAttack.durationMs <= 2000 ? (Math.floor(this.nextRandom(gamestatus, 2)*2))*0.5+0.5 : 0.5) : cooldowns[Math.floor(this.nextRandom(gamestatus, 1)*cooldowns.length)];
+                        gamestatus.enemyCooldown = gamestatus.prevWasCharged 
+                        ? 
+                            (defenderCinematicAttack.durationMs <= 2000 
+                                ? 
+                                (Math.floor(this.nextRandom(gamestatus, 2)*2))*0.5+0.5 
+                                : 
+                                0.5) 
+                            : 
+                            cooldowns[Math.floor(this.nextRandom(gamestatus, 1)*cooldowns.length)];
                     } else {
                         gamestatus.enemyCooldown = 0.5;
                     }
