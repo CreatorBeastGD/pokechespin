@@ -5526,17 +5526,17 @@ export class PoGoAPI {
         } else if (raidMode === "raid-t4") {
             return [2, 2.5];
         } else if (raidMode === "raid-mega") {
-            return [1.5, 2, 2.5];
+            return [2, 2.5];
         } else if (raidMode === "raid-t5") {
             return [2, 2.5];
         } else if (raidMode === "raid-elite") {
             return [2, 2.5];
         } else if (raidMode === "raid-primal") {
-            return [1.5, 2, 2.5];
+            return [2, 2.5];
         } else if (raidMode === "raid-mega-leg") {
-            return [1.5, 2, 2.5];
+            return [2, 2.5];
         } else if (raidMode === "raid-t7-supermega") {
-            return [1.5, 2, 2.5];
+            return [2, 2.5];
         } else if (raidMode === "raid-t1-shadow") {
             return [2, 2.5];
         } else if (raidMode === "raid-t3-shadow") {
