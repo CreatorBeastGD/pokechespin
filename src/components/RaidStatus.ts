@@ -93,6 +93,8 @@ export class RaidStatus {
 
     rngSeed: number = 0;
 
+    enemyAttackAmount: number = 0;
+
 
     constructor(pokemonCount: number, relobbyTimer: number) {
         this.timer = 0;

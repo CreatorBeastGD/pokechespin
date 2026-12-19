@@ -6243,22 +6243,24 @@ export class PoGoAPI {
                 if (gamestatus.enemyEnergy >= -defenderCinematicAttack.energyDelta && this.nextRandom(gamestatus, 0) < gamestatus.chargedMoveChance) {
                     gamestatus.enemyActiveMove = {move: defenderCinematicAttack, isCharged: true};
                     if (gamestatus.timer != 0) {
-                        gamestatus.enemyCooldown = gamestatus.prevWasCharged 
-                        ? 
-                            (defenderCinematicAttack.durationMs <= 2000 
-                            ? 
-                                (Math.floor(this.nextRandom(gamestatus, 2)*2))*0.5+0.5 
-                                : 
-                                0.5) 
-                            : 
-                            cooldowns[Math.floor(this.nextRandom(gamestatus, 1)*cooldowns.length)];
+                        if (gamestatus.enemyAttackAmount == 1) {
+                            // The cooldown of the second move of the boss is a random value of original values, minus the fast attack duration, and minimum of 0.5s.
+                            gamestatus.enemyCooldown = Math.max(0.5, cooldowns[Math.floor(this.nextRandom(gamestatus, 1)*cooldowns.length)] - (defenderQuickAttack.durationMs / 1000));
+                        } else {
+                            gamestatus.enemyCooldown = gamestatus.prevWasCharged ? (defenderCinematicAttack.durationMs <= 2000 ? (Math.floor(this.nextRandom(gamestatus, 2)*2))*0.5+0.5 : 0.5) : cooldowns[Math.floor(this.nextRandom(gamestatus, 1)*cooldowns.length)];
+                        }
                     } else {
                         gamestatus.enemyCooldown = 0.5;
                     }
                 } else {
                     gamestatus.enemyActiveMove = {move: defenderQuickAttack, isCharged: false};
                     if (gamestatus.timer != 0) {
-                        gamestatus.enemyCooldown = gamestatus.prevWasCharged ? (defenderCinematicAttack.durationMs <= 2000 ? (Math.floor(this.nextRandom(gamestatus, 2)*2))*0.5+0.5 : 0.5) : cooldowns[Math.floor(this.nextRandom(gamestatus, 1)*cooldowns.length)];
+                        if (gamestatus.enemyAttackAmount == 1) {
+                            // The cooldown of the second move of the boss is a random value of original values, minus the fast attack duration, and minimum of 0.5s.
+                            gamestatus.enemyCooldown = Math.max(0.5, cooldowns[Math.floor(this.nextRandom(gamestatus, 1)*cooldowns.length)] - (defenderQuickAttack.durationMs / 1000));
+                        } else {
+                            gamestatus.enemyCooldown = gamestatus.prevWasCharged ? (defenderCinematicAttack.durationMs <= 2000 ? (Math.floor(this.nextRandom(gamestatus, 2)*2))*0.5+0.5 : 0.5) : cooldowns[Math.floor(this.nextRandom(gamestatus, 1)*cooldowns.length)];
+                        }
                     } else {
                         gamestatus.enemyCooldown = 0.5;
                     }
@@ -6297,7 +6299,7 @@ export class PoGoAPI {
 
                     gamestatus.lastEnemyDamageReceived = proDamageReal;
                     gamestatus.enemyAttackWasDodged = gamestatus.damageReduction < 1 ? true : false;
-
+                    gamestatus.enemyAttackAmount = gamestatus.enemyAttackAmount + 1;
                     gamestatus.allyDodgeTurn = 0;
                     if (!gamestatus.enemyActiveMove?.isCharged) {
                         gamestatus.enemyEnergy += gamestatus.enemyActiveMove?.move.energyDelta || 0;
@@ -7196,15 +7198,12 @@ export class PoGoAPI {
                 if (gamestatus.enemyEnergy >= -defenderCinematicAttack.energyDelta && this.nextRandom(gamestatus, 0) < gamestatus.chargedMoveChance) {
                     gamestatus.enemyActiveMove = {move: defenderCinematicAttack, isCharged: true};
                     if (gamestatus.timer != 0) {
-                        gamestatus.enemyCooldown = gamestatus.prevWasCharged 
-                        ? 
-                            (defenderCinematicAttack.durationMs <= 2000 
-                                ? 
-                                (Math.floor(this.nextRandom(gamestatus, 2)*2))*0.5+0.5 
-                                : 
-                                0.5) 
-                            : 
-                            cooldowns[Math.floor(this.nextRandom(gamestatus, 1)*cooldowns.length)];
+                        if (gamestatus.enemyAttackAmount == 1) {
+                            // The cooldown of the second move of the boss is a random value of original values, minus the fast attack duration, and minimum of 0.5s.
+                            gamestatus.enemyCooldown = Math.max(0.5, cooldowns[Math.floor(this.nextRandom(gamestatus, 1)*cooldowns.length)] - (defenderQuickAttack.durationMs / 1000));
+                        } else {
+                            gamestatus.enemyCooldown = gamestatus.prevWasCharged ? (defenderCinematicAttack.durationMs <= 2000 ? (Math.floor(this.nextRandom(gamestatus, 2)*2))*0.5+0.5 : 0.5) : cooldowns[Math.floor(this.nextRandom(gamestatus, 1)*cooldowns.length)];
+                        }
                     } else {
                         gamestatus.enemyCooldown = 0.5;
                     }                    
@@ -7212,15 +7211,12 @@ export class PoGoAPI {
                 } else {
                     gamestatus.enemyActiveMove = {move: defenderQuickAttack, isCharged: false};
                     if (gamestatus.timer != 0) {
-                        gamestatus.enemyCooldown = gamestatus.prevWasCharged 
-                        ? 
-                            (defenderCinematicAttack.durationMs <= 2000 
-                                ? 
-                                (Math.floor(this.nextRandom(gamestatus, 2)*2))*0.5+0.5 
-                                : 
-                                0.5) 
-                            : 
-                            cooldowns[Math.floor(this.nextRandom(gamestatus, 1)*cooldowns.length)];
+                        if (gamestatus.enemyAttackAmount == 1) {
+                            // The cooldown of the second move of the boss is a random value of original values, minus the fast attack duration, and minimum of 0.5s.
+                            gamestatus.enemyCooldown = Math.max(0.5, cooldowns[Math.floor(this.nextRandom(gamestatus, 1)*cooldowns.length)] - (defenderQuickAttack.durationMs / 1000));
+                        } else {
+                            gamestatus.enemyCooldown = gamestatus.prevWasCharged ? (defenderCinematicAttack.durationMs <= 2000 ? (Math.floor(this.nextRandom(gamestatus, 2)*2))*0.5+0.5 : 0.5) : cooldowns[Math.floor(this.nextRandom(gamestatus, 1)*cooldowns.length)];
+                        }
                     } else {
                         gamestatus.enemyCooldown = 0.5;
                     }
@@ -7292,6 +7288,7 @@ export class PoGoAPI {
 
                     gamestatus.lastEnemyDamageReceived = projectedDamage;
                     gamestatus.enemyAttackWasDodged = gamestatus.damageReduction < 1;
+                    gamestatus.enemyAttackAmount = gamestatus.enemyAttackAmount + 1;
 
                     gamestatus.allyDodgeTurn = 0;
                     if (!gamestatus.enemyActiveMove?.isCharged) {
