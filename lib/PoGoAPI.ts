@@ -31,7 +31,7 @@ export class PoGoAPI {
     
     
     static getVersion() {
-        return "1.49.4.1";
+        return "1.49.4.2";
     }
 
     static async getAllPokemon() {
@@ -1172,6 +1172,8 @@ export class PoGoAPI {
 
         return overridenMove;
     }
+
+   
 
     static filterUniquePokemon(pokemonList: any[]) {
         const seenIds = new Set();
@@ -4404,6 +4406,72 @@ export class PoGoAPI {
         }
             
         );
+    }
+
+     static async getRaidDPSChart(
+        pokemonList: any[],
+        allMoves: any[],
+        types: any[],
+        objectiveType: string,
+        objectiveType2: string | null = null,
+        metrics: string = "dps"
+    ) {
+        const attackerStat = [50, 15, 15, 15];
+        const defenderStat = this.convertStats([50, 15, 15, 15], "raid-t5");
+
+        let dpsChart: { pokemon: any; quickMove: any; chargedMove: any | null; result: number }[] = [];
+        let dummyBoss = {
+            pokemonId: "DUMMY",
+            type: objectiveType,
+            type2: objectiveType2,
+            stats: {
+                baseAttack: 180,
+                baseDefense: 180,
+                baseStamina: 180,
+            }
+        }
+        pokemonList.forEach((attacker: any) => {
+            const pokemonData = this.getPokemonPBByID(attacker.pokemonId, pokemonList)[0];
+            let bestResult = 0;
+            let bestQuickMove: any = null;
+            let bestChargedMove: any = null;
+            const quickMoves = pokemonData.quickMoves
+            let chargedMoves = pokemonData.cinematicMoves
+            let megaMove = this.HasMegaChargedMove(pokemonData.pokemonId, 4)
+            if (megaMove && !this.getMovePBByID(megaMove, allMoves).unreleased) {
+                chargedMoves.push(megaMove)
+            }
+            pokemonData.quickMoves.forEach((quickMoveId: string) => {
+                const quickMove = this.getMovePBByID(quickMoveId, allMoves);
+                const fDmg = this.getDamage(pokemonData, dummyBoss, quickMove, types, attackerStat, defenderStat, ["EXTREME", false, false, 0], ["EXTREME", false, false, 0], "normal", 0, this.getDamageMultiplier("raid-t5",false), false);
+                pokemonData.cinematicMoves.forEach((chargedMoveId: string) => {
+                    const chargedMove = this.getMovePBByID(chargedMoveId, allMoves);
+                    const fastMoveUsesForChargedMove = Math.ceil(100 / quickMove.energyDelta);
+                    const chargedMoveUses = Math.floor(100 / -chargedMove.energyDelta);
+                    const totalTime = (fastMoveUsesForChargedMove * quickMove.durationMs) + (chargedMove.durationMs * chargedMoveUses);
+                    const cDmg = this.getDamage(pokemonData, dummyBoss, chargedMove, types, attackerStat, defenderStat, ["EXTREME", false, false, 0], ["EXTREME", false, false, 0], "normal", 0, this.getDamageMultiplier("raid-t5",false), false);
+                    const totalDamage = (fastMoveUsesForChargedMove * fDmg) + (chargedMoveUses * cDmg);
+                    if (metrics === "dps") {
+                        const result = totalDamage / (totalTime / 1000);
+                        if (result > bestResult) {
+                            bestResult = result;
+                            bestQuickMove = quickMove;
+                            bestChargedMove = chargedMove;
+                        }
+                    } else if (metrics === "cdps") {
+                        const dps = totalDamage / (totalTime / 1000);
+                        const result = dps * (0.5 - 900/15000)*(1340/180);
+                        if (result > bestResult) {
+                            bestResult = result;
+                            bestQuickMove = quickMove;
+                            bestChargedMove = chargedMove;
+                        }
+                    }
+                });
+            });
+            dpsChart.push({pokemon: pokemonData, quickMove: bestQuickMove, chargedMove: bestChargedMove, result: bestResult});
+        });
+        return dpsChart;
     }
     
     static GetBestAttackersDynamax(

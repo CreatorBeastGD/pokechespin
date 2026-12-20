@@ -12,6 +12,12 @@ const novedades = [
         title: "v1.49.4.1",
         desc: "+ Separated DPS data now shows on the Turn by Turn raid simulator's graphic.\n",
         date: "2026-12-15",
+    },{
+        title: "v1.49.4.2",
+        desc: "+ Added new Pokémon to Max Rankings\n"+
+            ">>>>>> Espurr, Meowstic, Sandshrew (Alolan), Sandslash (Alolan).\n"+
+            "I... Completely forgot about Espurr family, not gonna lie 🤣",
+        date: "2026-12-15",
     },
     {
         title: "v1.49.4",
