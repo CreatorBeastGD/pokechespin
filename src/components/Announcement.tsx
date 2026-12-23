@@ -9,7 +9,7 @@ import { EventData } from "../../lib/EventData";
 
 export function Announcement()
 {
-    const currentChallenge = "hooh-solo-raid-1"; // The challenge code for the Mega Metagross Solo Raid
+    const currentChallenge = "skarmory-solo-raid-1"; // The challenge code for the Mega Metagross Solo Raid
     const [announcement, setAnnouncement] = useState<boolean>(false);
     const [completions, setCompletions] = useState<number>(0);
     const promoLink = EventData.EventRefText(currentChallenge)[2]; // Get the promo link from the EventRefText function
@@ -46,20 +46,20 @@ export function Announcement()
     }, []);
     return (
         announcement && (
-            <div className="mx-4 bg-red-800  p-4 rounded-lg mb-4 border border-grass border-4 flex flex-row space-x-2">
+            <div className="mx-4 bg-gray-800  p-4 rounded-lg mb-4 border border-yellow-400 border-4 flex flex-row space-x-2">
                 <Image
                     unoptimized
                     className={"  mb-4 mt-4  "}
-                    src={"https://static.pokebattler.com/assets/pokemon/256/pokemon_icon_250_00.png"}
-                    alt={"Ho-Oh" + " | Pokémon GO Damage Calculator"}
+                    src={"https://static.pokebattler.com/assets/pokemon/256/pm/pm227.fMEGA.icon.png"}
+                    alt={"Skarmory" + " | Pokémon GO Damage Calculator"}
                     width={80}
                     height={80}
                     style={{ objectFit: 'scale-down', width: '80px', height: '80px' }}
                 />
                 <div className="flex flex-col justify-center">
-                    <h2 className="font-bold">Ready to face Ho-Oh?</h2>
+                    <h2 className="font-bold">Ready to face Mega Skarmory?</h2>
                     <p className="text-sm">
-                        Defeat Ho-Oh in a Solo Raid using the Realtime Raid Player!
+                        Defeat Mega Skarmory in a Solo Raid using the Realtime Raid Player!
                     </p>
                     <p className="text-sm">
                         <a href={promoLink} className="underline font-bold text-yellow-200">Click here</a> to accept the challenge!
