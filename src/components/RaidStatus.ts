@@ -75,6 +75,8 @@ export class RaidStatus {
 
     chargedMoveChance = 0.3;
 
+    relobbyWasPerformed: boolean = false;
+
     simulationLog: {
         turn: number;
         activeAllyIndex: number;

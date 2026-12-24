@@ -31,7 +31,7 @@ export class PoGoAPI {
     
     
     static getVersion() {
-        return "1.49.5";
+        return "1.49.6";
     }
 
     static async getAllPokemon() {
@@ -5637,6 +5637,7 @@ export class PoGoAPI {
         allMoves: any,
         relobbyTimer: number = 8,
         enableEnergyResolveBug: boolean = true,
+        enableSubstitute: boolean = false,
     ) {
         //console.log(attackerMaxMoves)
         // Setup gamestatus if first turn
@@ -6096,7 +6097,7 @@ export class PoGoAPI {
                     gamestatus.allyActiveMove = null;
                     gamestatus.allyCooldown = gamestatus.relobbyTimer;
                     gamestatus.chargedMoveCooldown = 0;
-                    gamestatus.activeAllyIndex = 0;
+                    gamestatus.activeAllyIndex = attackers.length > 1 ? enableSubstitute ? 1 : 0 : 0;
                     gamestatus.allyEnergy = Array(attackers.length).fill(0);
                     gamestatus.allyPokemonDamage = Array(attackers.length).fill(0);
                     gamestatus.allyCurrentMessage = {
@@ -6109,6 +6110,8 @@ export class PoGoAPI {
 
                     gamestatus.simulationLog[gamestatus.simulationLog.length - 1].landedMove += "r";
 
+                    gamestatus.relobbyWasPerformed = true;
+                    
                     return {...gamestatus} as RaidStatus;
 
             }
@@ -6466,6 +6469,7 @@ export class PoGoAPI {
         relobbyTimer: number = 8,
         enableEnergyResolveBug: boolean = true,
         useDefaultRaidSettings = false,
+        enableSubstitute: boolean = false,
     ) {
         const getRaidDamage = (
             attacker: any,
@@ -7044,7 +7048,7 @@ export class PoGoAPI {
                     gamestatus.allyActiveMove = null;
                     gamestatus.allyCooldown = gamestatus.relobbyTimer;
                     gamestatus.chargedMoveCooldown = 0;
-                    gamestatus.activeAllyIndex = 0;
+                    gamestatus.activeAllyIndex = attackers.length > 1 ? enableSubstitute ? 1 : 0 : 0;
                     gamestatus.allyEnergy = Array(attackers.length).fill(0);
                     gamestatus.allyPokemonDamage = Array(attackers.length).fill(0);
                     gamestatus.allyCurrentMessage = {
@@ -7059,6 +7063,8 @@ export class PoGoAPI {
                     if (lastLogEntry?.landedMove) {
                         lastLogEntry.landedMove += "r";
                     }
+
+                    gamestatus.relobbyWasPerformed = true;
 
                     return {...gamestatus} as RaidStatus;
 

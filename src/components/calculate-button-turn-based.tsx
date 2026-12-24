@@ -79,6 +79,7 @@ export default function CalculateButtonSimulateTurnBased({
   const [customChargedMoveChance, setCustomChargedMoveChance] = useState<boolean>(false);
 
   const [energyResolveBug, setEnergyResolveBug] = useState<boolean>(searchParams.get("energy_resolve_bug") === "true");
+  const [enableSubstitute, setEnableSubstitute] = useState<boolean>(searchParams.get("enable_substitute") === "true");
   const [relobbyTime, setRelobbyTime] = useState<number>(parseInt(searchParams.get("relobby_time") ?? "8"));
 
   const [relobbyConfirmation, setRelobbyConfirmation] = useState<boolean>(false);
@@ -123,10 +124,11 @@ export default function CalculateButtonSimulateTurnBased({
 
     //console.log("Changed dependencies")
 
-  }, [relobbyTime, energyResolveBug, attacker, defender, quickMove, chargedMove, bonusAttacker, bonusDefender, attackerStats, defenderStats, raidMode, defenderQuickMove, defenderChargedMove, advenEffect]);
+  }, [relobbyTime, energyResolveBug, enableSubstitute, attacker, defender, quickMove, chargedMove, bonusAttacker, bonusDefender, attackerStats, defenderStats, raidMode, defenderQuickMove, defenderChargedMove, advenEffect]);
 
   useEffect(() => {
     setEnergyResolveBug(searchParams.get("energy_resolve_bug") === "true");
+    setEnableSubstitute(searchParams.get("enable_substitute") === "true");
     if (typeof window === "undefined") return;
     setShowSparks(window.localStorage.getItem("showSparkOnClickSimulation") === "true");
     setDarkMode(window.localStorage.getItem("darkMode") === "true");
@@ -218,7 +220,8 @@ export default function CalculateButtonSimulateTurnBased({
         types,
         allMoves,
         relobbyTime,
-        energyResolveBug
+        energyResolveBug,
+        enableSubstitute
       )
 
       setPreviousSteps((prev) => [...prev, prevGameStatus].slice(-20));
@@ -226,15 +229,15 @@ export default function CalculateButtonSimulateTurnBased({
       setGameStatus(newState);
   }
 
-  const handleSwitch = (checked: boolean, handle: any) => {
+  const handleSwitch = (checked: boolean, handle: any, paramName: string) => {
     handle(checked);
     if (checked) {
       const newSearchParams = new URLSearchParams(window.location.search);
-      newSearchParams.set("energy_resolve_bug", "true");
+      newSearchParams.set(paramName, "true");
       PoGoAPI.updateSearchParams(newSearchParams);
     } else {
       const newSearchParams = new URLSearchParams(window.location.search);
-      newSearchParams.set("energy_resolve_bug", "false");
+      newSearchParams.set(paramName, "false");
       PoGoAPI.updateSearchParams(newSearchParams);
     }
   }
@@ -356,7 +359,10 @@ export default function CalculateButtonSimulateTurnBased({
         Play
       </Button>
       <p className="text-sm italic text-muted-foreground mt-2">
-        <Switch onCheckedChange={(checked) => handleSwitch(checked, setEnergyResolveBug)} checked={energyResolveBug}/> Energy Resolve Bug
+        <Switch onCheckedChange={(checked) => handleSwitch(checked, setEnergyResolveBug, "energy_resolve_bug")} checked={energyResolveBug}/> Energy Resolve Bug
+      </p>
+      <p className="text-sm italic text-muted-foreground mt-2">
+        <Switch onCheckedChange={(checked) => handleSwitch(checked, setEnableSubstitute, "enable_substitute")} checked={enableSubstitute}/> Substitute (Swap 1st and 2nd Pokémon after relobby)
       </p>
       <p className="text-sm italic text-muted-foreground my-2">Set custom relobby time ({relobbyTime} seconds):</p>
         <Slider onValueChange={(value) => handleRelobbyTime(value[0])} value={[relobbyTime]} max={10} step={1} min={1} className="w-[60%] mb-1" color="bg-blue-700"/>

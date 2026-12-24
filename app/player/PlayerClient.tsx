@@ -35,6 +35,7 @@ type PlayerConfig = {
   advEffect: string;
   relobbyTime: number;
   energyResolveBug: boolean;
+  enableSubstitute: boolean;
   useDefaultRaidSettings: boolean;
   types: any;
   allMoves: any;
@@ -209,6 +210,7 @@ const runPlayerSimulationAction = (
     config.relobbyTime,
     config.energyResolveBug,
     config.useDefaultRaidSettings,
+    config.enableSubstitute,
   );
 };
 
@@ -434,6 +436,7 @@ export default function PlayerPage() {
           advEffect: searchParams.get("adv_effect") ?? "none",
           relobbyTime: parseInt(searchParams.get("relobby_time") ?? "8"),
           energyResolveBug: searchParams.get("energy_resolve_bug") === "true",
+          enableSubstitute: searchParams.get("enable_substitute") === "true",
           useDefaultRaidSettings: isChallengeActive,
           types,
           allMoves,
@@ -533,6 +536,7 @@ export default function PlayerPage() {
       currentConfig.relobbyTime,
       currentConfig.energyResolveBug,
       currentConfig.useDefaultRaidSettings,
+      currentConfig.enableSubstitute,
     );
 
   useEffect(() => {
@@ -810,7 +814,7 @@ export default function PlayerPage() {
   const bossBackHealthPercent = gameStatus && gameStatus.enemyPokemonMaxHealth > 0
     ? Math.max(
         0,
-        Math.ceil((((parseInt(gameStatus.simulationLog[gameStatus.simulationLog.length - 2]?.enemyHP) ?? 0)) /
+        Math.ceil((((parseInt(gameStatus.simulationLog[gameStatus.simulationLog.length - 2]?.enemyHP) || 0)) /
           gameStatus.enemyPokemonMaxHealth) *
           100),
       )
@@ -1000,13 +1004,13 @@ export default function PlayerPage() {
     }],
     [keybinds?.swapPokemonSlot1 || "U", () => {
       if (gameStatus?.allyCooldown === 0 && (showPokemonWindow || !gameStyle)) {
-        sendAction("switch0");
+        sendAction(gameStatus?.relobbyWasPerformed && config?.enableSubstitute ? "switch1" : "switch0");
         closePokemonWindow();
       }
     }],
     [keybinds?.swapPokemonSlot2 || "I", () => {
       if (gameStatus?.allyCooldown === 0 && (showPokemonWindow || !gameStyle) && config?.attackers &&config?.attackers.length > 1) {
-        sendAction("switch1");
+        sendAction(gameStatus?.relobbyWasPerformed && config?.enableSubstitute ? "switch0" : "switch1");
         closePokemonWindow();
       }
     }],
@@ -1049,6 +1053,11 @@ export default function PlayerPage() {
     }
   }, [config, englishText]);
 
+  const order = config?.attackers?.map((_, i) => i) || [];
+
+  if (config?.enableSubstitute && gameStatus?.relobbyWasPerformed && order.length > 1) {
+      [order[0], order[1]] = [order[1], order[0]];
+  }
 
   return (
     <>
@@ -1608,7 +1617,10 @@ export default function PlayerPage() {
                           <strong>Battle Party</strong>
                         </div>
                         <div className="grid grid-cols-3 gap-2">
-                          {config.attackers.map((attacker, index) => (
+                          {order.map((index) => 
+                          {
+                            const attacker = config.attackers[index];
+                            return (
                             <Button
                               key={`${attacker.pokemonId}-${index}`}
                               variant="outline"
@@ -1658,7 +1670,7 @@ export default function PlayerPage() {
                                 </span>
                               )}
                             </Button>
-                          ))}
+                          )})}
                         </div>
                         <Button
                           className="mx-auto mt-3 flex min-w-28 bg-amber-50 px-4 py-2 text-sm font-semibold text-stone-900 hover:bg-amber-100 hover:text-black"
@@ -1885,7 +1897,10 @@ export default function PlayerPage() {
                     style={{ gridTemplateColumns: "repeat(3, minmax(0, 1fr))" }}
                     data-no-fast
                   >
-                  {config.attackers.map((attacker, index) => (
+                  {order.map((index) => 
+                  {
+                    const attacker = config.attackers[index];
+                    return (
                     <Button
                       key={`${attacker.pokemonId}-${index}`}
                       variant={index === activeIndex ? "default" : "outline"}
@@ -1929,7 +1944,9 @@ export default function PlayerPage() {
                         </div>
                       </div>
                     </Button>
-                  ))}
+                  )}
+                  )
+                  }
                   </div>
                 </div>
 

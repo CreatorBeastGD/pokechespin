@@ -9,9 +9,14 @@ import Image from "next/image";
 
 const novedades = [
     {
+        title: "v1.49.6",
+        desc: "+ Added a new option for Turn by Turn and Realtime Raid Players, 'Subtitute', where the first and the second Pokémon of your battle party will swap places after the first relobby.\n",
+        date: "2026-12-24",
+    },
+    {
         title: "v1.49.5",
         desc: "+ Past events from the RTRP events page can now be completed for a badge. Let's go complete them!\n",
-        date: "2026-12-15",
+        date: "2026-12-23",
     },{
         title: "v1.49.4.1",
         desc: "+ Separated DPS data now shows on the Turn by Turn raid simulator's graphic.\n",
