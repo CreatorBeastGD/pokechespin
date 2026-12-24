@@ -170,7 +170,7 @@ export default function Page() {
             )}
             
             <div>
-                <p className="italic p-4">Thanks <a className="link" href="https://www.reddit.com/user/soraliink/">u/soraliink</a>, Gerkenator, Someone, Jeff L Perritt and Matthew Bauman for you donations! ♥️</p>
+                <p className="italic p-4">Thanks <a className="link" href="https://www.reddit.com/user/soraliink/">u/soraliink</a>, Gerkenator, Someone, Jeff L Perritt, Matthew Bauman and Dracux for you donations! ♥️</p>
             </div>
             <div>
                 <p className="italic p-4">The development of this website wouldn't have been possible without the help of PoGoRaids, r/TheSilphRoad and the NFL Research Group. Thanks for all your help during all this time! ♥️</p>

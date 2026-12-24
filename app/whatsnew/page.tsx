@@ -9,6 +9,10 @@ import Image from "next/image";
 
 const novedades = [
     {
+        title: "v1.49.5",
+        desc: "+ Past events from the RTRP events page can now be completed for a badge. Let's go complete them!\n",
+        date: "2026-12-15",
+    },{
         title: "v1.49.4.1",
         desc: "+ Separated DPS data now shows on the Turn by Turn raid simulator's graphic.\n",
         date: "2026-12-15",

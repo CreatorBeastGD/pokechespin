@@ -31,7 +31,7 @@ export class PoGoAPI {
     
     
     static getVersion() {
-        return "1.49.4.2";
+        return "1.49.5";
     }
 
     static async getAllPokemon() {
