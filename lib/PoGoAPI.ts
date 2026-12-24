@@ -6121,6 +6121,7 @@ export class PoGoAPI {
         }
         if (gamestatus.allyCooldown > 0) {
             gamestatus.allyCooldown -= 0.5;
+            gamestatus.frozenTime = gamestatus.frozenTime > 0 ? gamestatus.frozenTime - 0.5 : 0;
 
             if (gamestatus.allyCooldown <= 0) {
                 gamestatus.allyCooldown = 0;
@@ -6130,6 +6131,7 @@ export class PoGoAPI {
 
                     gamestatus.allyCooldown = !gamestatus.enemyPrepPhase ?
                     ((localStorage.getItem("freezeRejoin") === "true") ? (gamestatus.dodgeWindowEnd - gamestatus.timer) : 0 ) : 0;
+                    gamestatus.frozenTime = gamestatus.allyCooldown;
                 }
 
                 if (gamestatus.allyActiveMove != null) {
@@ -6235,7 +6237,7 @@ export class PoGoAPI {
         );
 
         gamestatus.timer += 0.5;
-        gamestatus.allyActiveTurns[gamestatus.activeAllyIndex] += gamestatus.isRelobby === 0 ? 0.5 : 0;
+        gamestatus.allyActiveTurns[gamestatus.activeAllyIndex] += gamestatus.isRelobby === 0 ? (gamestatus.frozenTime > 0 ? 0 : 0.5) : 0;
 
         if (gamestatus.timer >= (gamestatus.lastHitTime > PoGoAPI.getRaidTime(raidMode) ? gamestatus.lastHitTime : PoGoAPI.getRaidTime(raidMode))) {
             gamestatus.globalCurrentMessage = {
@@ -7070,6 +7072,7 @@ export class PoGoAPI {
         }
         if (gamestatus.allyCooldown > 0) {
             gamestatus.allyCooldown -= 0.5;
+            gamestatus.frozenTime = gamestatus.frozenTime > 0 ? gamestatus.frozenTime - 0.5 : 0;
 
             if (gamestatus.allyCooldown <= 0) {
                 gamestatus.allyCooldown = 0;
@@ -7079,6 +7082,7 @@ export class PoGoAPI {
 
                     gamestatus.allyCooldown = !gamestatus.enemyPrepPhase ?
                     ((useDefaultRaidSettings || localStorage.getItem("freezeRejoin") === "true") ? (gamestatus.dodgeWindowEnd - gamestatus.timer) : 0 ) : 0;
+                    gamestatus.frozenTime = gamestatus.allyCooldown;
                 }
 
                 if (gamestatus.allyActiveMove != null) {
@@ -7185,7 +7189,7 @@ export class PoGoAPI {
         );
 
         gamestatus.timer += 0.5;
-        gamestatus.allyActiveTurns[gamestatus.activeAllyIndex] += gamestatus.isRelobby === 0 ? 0.5 : 0;
+        gamestatus.allyActiveTurns[gamestatus.activeAllyIndex] += gamestatus.isRelobby === 0 ? (gamestatus.frozenTime > 0 ? 0 : 0.5) : 0;
 
         if (gamestatus.timer >= (gamestatus.lastHitTime > PoGoAPI.getRaidTime(raidMode) ? gamestatus.lastHitTime : PoGoAPI.getRaidTime(raidMode))) {
             gamestatus.globalCurrentMessage = {

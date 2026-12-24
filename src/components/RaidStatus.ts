@@ -38,6 +38,7 @@ export class RaidStatus {
     targetDodgeWindow: boolean = false;
 
     isRelobby: number = 0;
+    frozenTime: number = 0;
 
     dodgeWindowStart: number = 0;
     dodgeWindowEnd: number = 0;
