@@ -11,6 +11,11 @@ const ChallengeSchema = new mongoose.Schema(
             required: true,
             default: 1,
         },
+        legacyCompletions: {
+            type: Number,
+            required: true,
+            default: 0,
+        },
     },
     {
         versionKey: false,

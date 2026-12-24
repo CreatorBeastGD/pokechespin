@@ -236,6 +236,10 @@ export default function PlayerPage() {
   const [showEnemyAnimationProgress, setShowEnemyAnimationProgress] = useState(false);
   const [showHPPopups, setShowHPPopups] = useState(true);
 
+  const [isLegacyChallenge, setIsLegacyChallenge] = useState(false);
+
+  const [multiPostBlocker, setMultiPostBlocker] = useState(false);
+
   const openPokemonWindow = () => {
     setShowPokemonWindow(true);
     setRenderPokemonWindow(true);
@@ -289,11 +293,14 @@ export default function PlayerPage() {
         const reference = searchParams.get("ref");
         let isChallengeActive = challengeDetected.current || eventRef[0] !== "";
         if (reference) {
-          const conditionsCorrect = EventData.EventRefText(reference)[2] == window.location.toString() && EventData.EventRefDateLimit(reference) >= new Date();
+          const conditionsCorrect = EventData.EventRefText(reference)[2] == window.location.toString();
           if (conditionsCorrect) {
             challengeDetected.current = true;
             setEventRef(EventData.EventRefText(reference));
             isChallengeActive = true;
+            if (new Date() > EventData.EventRefDateLimit(reference)) {
+              setIsLegacyChallenge(true);
+            }
           }
           const urlSP = new URLSearchParams(window.location.search);
           urlSP.delete("ref");
@@ -584,66 +591,70 @@ export default function PlayerPage() {
 
   }, [running])
 
+  const winHandledRef = useRef(false);
+
+  // 1. El intervalo solo avanza la simulación
   useEffect(() => {
-    if (!running || !config || !gameStatus) return;
-    const interval = window.setInterval(() => {
-      setShowDamageCounterEnemy(true);
-      setGameStatus((current) => {
-        if (!current || !config) return current;
-        const tickResult = runPlayerSimulationAction(config, "tick", current);
-        const next = tickResult.isRelobby === 2 &&
-          !tickResult.timeout &&
-          tickResult.enemyPokemonDamage < tickResult.enemyPokemonMaxHealth
-          ? runPlayerSimulationAction(config, "relobby", tickResult)
-          : tickResult;
+      if (!running || !config || !gameStatus) return;
 
-        if (
-          next.timeout ||
-          next.enemyPokemonDamage >= next.enemyPokemonMaxHealth
-        ) {
-          setRunning(false);
-          if (next.enemyPokemonDamage >= next.enemyPokemonMaxHealth) {
-            // This is a win.
-            if (eventRef[0] !== "") {
-              const newCompletion = {
-                eventCode: eventRef[1],
-                dateRecorded: new Date().toISOString(),
-                raidPokemonId: config.defender.pokemonId,
-                raidWeather: config.weather,
-                raidAdventureEffect: config.advEffect,
-                raidFastMove: config.defenderQuickMove.moveId,
-                raidCinematicMove: config.defenderChargedMove.moveId,
-              }
-              let challengeCompletions = localStorage.getItem("limitedChallengeCompletions");
-              const parsedCompletions = challengeCompletions ? JSON.parse(challengeCompletions) : [];
-              if (!parsedCompletions.some((completion: any) => completion.eventCode === newCompletion.eventCode)) {
-                parsedCompletions.push(newCompletion);
-                localStorage.setItem("limitedChallengeCompletions", JSON.stringify(parsedCompletions));
-              }
-              postChallengeEntry(newCompletion.eventCode);
-              setLimitedRaidCompletions((current) => {
-                if (!current) return [newCompletion];
-                if (current.some((completion) => completion.eventCode === newCompletion.eventCode)) {
-                  return current;
-                } else {
-                  return [...current, newCompletion];
-                }
-              });
-            }
-          }
-        }
-        setTimeout(() => {
-          setShowDamageCounterEnemy(false);
-        }, 450);
-        
-        return next;
-      });
-    }, 500);
+      const interval = window.setInterval(() => {
+          setShowDamageCounterEnemy(true);
+          window.setTimeout(() => setShowDamageCounterEnemy(false), 450);
 
-    return () => {
-      window.clearInterval(interval);
-    };
+          setGameStatus((current) => {
+              if (!current) return current;
+              const tickResult = runPlayerSimulationAction(config, "tick", current);
+              return tickResult.isRelobby === 2 &&
+                  !tickResult.timeout &&
+                  tickResult.enemyPokemonDamage < tickResult.enemyPokemonMaxHealth
+                  ? runPlayerSimulationAction(config, "relobby", tickResult)
+                  : tickResult;
+          });
+      }, 500);
+
+      return () => window.clearInterval(interval);
   }, [running, config]);
+
+  // 2. Reacciona al final del combate
+  useEffect(() => {
+      if (!gameStatus || !config) return;
+
+      const won = gameStatus.enemyPokemonDamage >= gameStatus.enemyPokemonMaxHealth;
+      if (won || gameStatus.timeout) setRunning(false);
+
+      if (!won) {
+          winHandledRef.current = false; // listo para el siguiente combate
+          return;
+      }
+      if (winHandledRef.current || eventRef[0] === "") return;
+      winHandledRef.current = true; // cambia al instante
+
+      const newCompletion = {
+          eventCode: eventRef[1],
+          dateRecorded: new Date().toISOString(),
+          raidPokemonId: config.defender.pokemonId,
+          raidWeather: config.weather,
+          raidAdventureEffect: config.advEffect,
+          raidFastMove: config.defenderQuickMove.moveId,
+          raidCinematicMove: config.defenderChargedMove.moveId,
+      };
+
+      const saved = localStorage.getItem("limitedChallengeCompletions");
+      const completions = saved ? JSON.parse(saved) : [];
+      if (!completions.some((c: any) => c.eventCode === newCompletion.eventCode)) {
+          completions.push(newCompletion);
+          localStorage.setItem("limitedChallengeCompletions", JSON.stringify(completions));
+      }
+
+      setLimitedRaidCompletions((current) => {
+          if (!current) return [newCompletion];
+          return current.some((c) => c.eventCode === newCompletion.eventCode)
+              ? current
+              : [...current, newCompletion];
+      });
+
+      postChallengeEntry(newCompletion.eventCode);
+  }, [gameStatus]);
 
   const sendAction = (action: string) => {
     if (!running || !config || !gameStatus) return;
@@ -1445,7 +1456,7 @@ export default function PlayerPage() {
                       }}
                     />
                     
-                    <p className="text-xxs text-slate-400 px-4">{eventRef[0]}</p>
+                    <p className="text-xxs text-slate-400 px-4">{eventRef[0]} {isLegacyChallenge && <span className="text-xxs italic">(Legacy)</span>}</p>
                     {showKeybinds && (
                       <>
                       <p className="text-xs text-slate-400 px-4 pt-2">

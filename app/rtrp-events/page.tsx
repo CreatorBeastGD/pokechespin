@@ -31,6 +31,11 @@ export default function WhatsNewPage() {
         return entry ? entry.completions : 0;
     }
 
+    function GetLegacyCompletionAmountForEvent(eventCode: string): number {
+        const entry = dbCompletions.find((entry: any) => entry.challengeCode === eventCode);
+        return entry ? entry.legacyCompletions ? entry.legacyCompletions : 0 : 0;
+    }
+
     function IsEventCompleted(eventCode: string): boolean {
         const entryInStorage = limitedRaidCompletions.find((entry: any) => entry.eventCode === eventCode);
         return entryInStorage !== undefined;
@@ -176,9 +181,15 @@ export default function WhatsNewPage() {
                                     <div>
                                         {event[0]}
                                         {event[1] === "darkrai-solo-raid" ? (
-                                            <p className="text-sm">Untracked</p>
+                                            <>
+                                                <p className="text-sm">Untracked</p>
+                                            <p className="text-xs italic">Completions after deadline: {GetLegacyCompletionAmountForEvent(event[1])}</p>
+                                            </>
                                             ) : (
-                                            <p className="text-sm">Completed by {GetCompletionAmountForEvent(event[1])} trainers</p>
+                                                <>
+                                                    <p className="text-sm">Completed by {GetCompletionAmountForEvent(event[1])} trainers</p>
+                                                    <p className="text-xs italic">Completions after deadline: {GetLegacyCompletionAmountForEvent(event[1])}</p>
+                                                </>
                                             )}
                                         <p className="text-xs">From {EventData.EventRefDateStart(event[1]).getDate()}/{EventData.EventRefDateStart(event[1]).getMonth() + 1}/{EventData.EventRefDateStart(event[1]).getFullYear()} to {EventData.EventRefDateLimit(event[1]).getDate()}/{EventData.EventRefDateLimit(event[1]).getMonth() + 1}/{EventData.EventRefDateLimit(event[1]).getFullYear()}</p>
                                     </div>

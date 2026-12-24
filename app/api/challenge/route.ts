@@ -12,9 +12,7 @@ export async function GET(
         await connectDB();
 
         const url = new URL(request.url);
-        // Calculate date from 2 weeks ago
 
-        // Aggregate counts per pokemon within last 2 weeks
         const entries = await Challenge.find({}).sort({ createdAt: -1 });
         
         return NextResponse.json({ entries }, { status: 200 });
