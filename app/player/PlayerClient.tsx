@@ -637,6 +637,7 @@ export default function PlayerPage() {
           raidAdventureEffect: config.advEffect,
           raidFastMove: config.defenderQuickMove.moveId,
           raidCinematicMove: config.defenderChargedMove.moveId,
+          legacyCompletion: isLegacyChallenge,
       };
 
       const saved = localStorage.getItem("limitedChallengeCompletions");
