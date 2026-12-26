@@ -182,7 +182,7 @@ export default function SearchBarAttacker({
 
       }
 
-      const megaChargedMove = PoGoAPI.HasMegaChargedMove(response?.pokemonId, megaLevel);
+      const megaChargedMove = PoGoAPI.HasMegaChargedMove(response?.pokemonId, megaLevel ?? 1);
         if (megaChargedMove) {
           setMegaChargedMove(megaChargedMove);
         } else {

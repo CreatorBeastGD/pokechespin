@@ -1151,7 +1151,7 @@ export class PoGoAPI {
             move.energyDelta = -33;
         }
 
-        if (!move.energyDelta) {
+        if (move && !move.energyDelta) {
             move.energyDelta = 0;
         }
 
