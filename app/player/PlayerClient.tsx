@@ -1435,8 +1435,8 @@ export default function PlayerPage() {
                       </p>
                     )}
                     <SpriteWithFallback
-                      src={showPokebattlerSprites ? "https://static.pokebattler.com/assets/pokemon/128/" + enemySprite : PoGoAPI.getShowdownSprite(config.defender.pokemonId)}
-                      fallbackSrc={"https://static.pokebattler.com/assets/pokemon/128/" + enemySprite}
+                      src={showPokebattlerSprites ? enemySprite : PoGoAPI.getShowdownSprite(config.defender.pokemonId)}
+                      fallbackSrc={enemySprite}
                       alt={PoGoAPI.getPokemonNamePB(config.defender.pokemonId, config.allEnglishText)}
                       draggable={false}
                       className={"pointer-events-none absolute right-[8%] top-[2%] h-36 w-36 select-none object-contain drop-shadow-lg sm:h-44 sm:w-44 " + enemySpriteMovement}
@@ -1454,8 +1454,8 @@ export default function PlayerPage() {
                     
                     <PokemonSwapSprite
                       swapKey={activeIndex}
-                      src={showPokebattlerSprites ? "https://static.pokebattler.com/assets/pokemon/128/" + allySprite : PoGoAPI.getShowdownSprite(config.attackers[activeIndex].pokemonId, true)}
-                      fallbackSrc={"https://static.pokebattler.com/assets/pokemon/128/" + allySprite}
+                      src={showPokebattlerSprites ? allySprite : PoGoAPI.getShowdownSprite(config.attackers[activeIndex].pokemonId, true)}
+                      fallbackSrc={allySprite}
                       alt={PoGoAPI.getPokemonNamePB(config.attackers[activeIndex].pokemonId, config.allEnglishText)}
                       className={"pointer-events-none absolute bottom-[12%] left-[7%] h-40 w-40 sm:h-48 sm:w-48 " + allySpriteMovement}
                       spriteClassName="absolute inset-0 h-full w-full select-none object-contain drop-shadow-xl"
@@ -1638,8 +1638,8 @@ export default function PlayerPage() {
                               }}
                             >
                               <SpriteWithFallback
-                                src={showPokebattlerSprites ? "https://static.pokebattler.com/assets/pokemon/128/" + PoGoAPI.getPokemonImageByID(attacker.pokemonId, config.imageLinks) : PoGoAPI.getShowdownSprite(attacker.pokemonId)}
-                                fallbackSrc={"https://static.pokebattler.com/assets/pokemon/128/" + PoGoAPI.getPokemonImageByID(attacker.pokemonId, config.imageLinks)}
+                                src={showPokebattlerSprites ? PoGoAPI.getPokemonImageByID(attacker.pokemonId, config.imageLinks) : PoGoAPI.getShowdownSprite(attacker.pokemonId)}
+                                fallbackSrc={PoGoAPI.getPokemonImageByID(attacker.pokemonId, config.imageLinks)}
                                 alt=""
                                 draggable={false}
                                 className="h-12 w-12 select-none object-contain"
@@ -1763,8 +1763,8 @@ export default function PlayerPage() {
                   <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden" aria-hidden="true">
                     <PokemonSwapSprite
                       swapKey={activeIndex}
-                      src={showPokebattlerSprites ? "https://static.pokebattler.com/assets/pokemon/128/" + allySprite : PoGoAPI.getShowdownSprite(config.attackers[activeIndex].pokemonId)}
-                      fallbackSrc={"https://static.pokebattler.com/assets/pokemon/128/" + allySprite}
+                      src={showPokebattlerSprites ? allySprite : PoGoAPI.getShowdownSprite(config.attackers[activeIndex].pokemonId)}
+                      fallbackSrc={allySprite}
                       alt=""
                       className={"absolute right-1/4 top-1/3 h-20 w-20 -translate-y-1/2 " + allySpriteMovement}
                       spriteClassName="absolute inset-0 h-full w-full select-none object-contain opacity-40"
@@ -1775,8 +1775,8 @@ export default function PlayerPage() {
                       }}
                     />
                     <SpriteWithFallback
-                      src={showPokebattlerSprites ? "https://static.pokebattler.com/assets/pokemon/128/" + enemySprite : PoGoAPI.getShowdownSprite(config.defender.pokemonId)}
-                      fallbackSrc={"https://static.pokebattler.com/assets/pokemon/128/" + enemySprite}
+                      src={showPokebattlerSprites ? enemySprite : PoGoAPI.getShowdownSprite(config.defender.pokemonId)}
+                      fallbackSrc={enemySprite}
                       alt=""
                       draggable={false}
                       className={"absolute right-1 top-1/3 h-20 w-20 -translate-y-1/2 select-none object-contain opacity-40 transition-transform duration-300 ease-out " + enemySpriteMovement}
@@ -1917,8 +1917,8 @@ export default function PlayerPage() {
                       <div className="flex w-full flex-col items-center">
                         {/* Pokemon sprite (Battle Party) */}
                         <SpriteWithFallback
-                          src={showPokebattlerSprites ? "https://static.pokebattler.com/assets/pokemon/128/" + PoGoAPI.getPokemonImageByID(attacker.pokemonId, config.imageLinks) : PoGoAPI.getShowdownSprite(attacker.pokemonId)}
-                          fallbackSrc={"https://static.pokebattler.com/assets/pokemon/128/" + PoGoAPI.getPokemonImageByID(attacker.pokemonId, config.imageLinks)}
+                          src={showPokebattlerSprites ? PoGoAPI.getPokemonImageByID(attacker.pokemonId, config.imageLinks) : PoGoAPI.getShowdownSprite(attacker.pokemonId)}
+                          fallbackSrc={PoGoAPI.getPokemonImageByID(attacker.pokemonId, config.imageLinks)}
                           alt=""
                           draggable={false}
                           className="h-12 w-12 select-none object-contain sm:h-16 sm:w-16"

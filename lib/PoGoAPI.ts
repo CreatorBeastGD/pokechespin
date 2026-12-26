@@ -480,10 +480,10 @@ export class PoGoAPI {
         }
 
         if (storage?.getItem("showAllPokemonAsShiny") === "true" || shiny) {
-            return pokemonImage.shiny;
+            return "https://static.pokebattler.com/assets/pokemon/256/"+ pokemonImage.shiny;
         }
 
-        return (Math.random() < 1/4096) ? pokemonImage.shiny : pokemonImage.base;
+        return  "https://static.pokebattler.com/assets/pokemon/256/"+((Math.random() < 1/4096) ? pokemonImage.shiny : pokemonImage.base);
     }
 
     static filterUniqueById(list: any[]) {

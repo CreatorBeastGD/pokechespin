@@ -517,7 +517,7 @@ export default function rankingsPage() {
                                                 <Image
                                                     unoptimized
                                                     className={"rounded-lg shadow-lg mb-4 mt-4 border "}
-                                                    src={"https://static.pokebattler.com/assets/pokemon/256/" + PoGoAPI.getPokemonImageByID(attacker?.pokemon.pokemonId, imageLinks)}
+                                                    src={ PoGoAPI.getPokemonImageByID(attacker?.pokemon.pokemonId, imageLinks)}
                                                     alt={attacker?.pokemon.pokemonId + " | Pokémon GO Damage Calculator"}
                                                     width={80}
                                                     height={80}
@@ -597,7 +597,7 @@ export default function rankingsPage() {
                                                 <Image
                                                     unoptimized
                                                     className={"rounded-lg shadow-lg mb-4 mt-4 border "}
-                                                    src={"https://static.pokebattler.com/assets/pokemon/256/" + PoGoAPI.getPokemonImageByID(defender?.pokemon.pokemonId, imageLinks )}
+                                                    src={ PoGoAPI.getPokemonImageByID(defender?.pokemon.pokemonId, imageLinks )}
                                                     alt={defender?.pokemon.pokemonId + " | Pokémon GO Damage Calculator"}
                                                     width={50}
                                                     height={50}

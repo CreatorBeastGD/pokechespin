@@ -651,7 +651,7 @@ export default function rankingsPage() {
                         <Image
                             unoptimized
                             className={"rounded-lg shadow-lg mb-4  border  p-2 "}
-                            src={"https://static.pokebattler.com/assets/pokemon/256/" + PoGoAPI.getPokemonImageByID(pokemonInfo?.pokemonId, imageLinks )}
+                            src={ PoGoAPI.getPokemonImageByID(pokemonInfo?.pokemonId, imageLinks )}
                             alt={pokemonInfo?.pokemonId + " | Pokémon GO Damage Calculator"}
                             width={150}
                             height={150}
@@ -811,7 +811,7 @@ export default function rankingsPage() {
                                                 <Image
                                                     unoptimized
                                                     className={"rounded-lg shadow-lg mb-4 mt-4 border "}
-                                                    src={"https://static.pokebattler.com/assets/pokemon/256/" + PoGoAPI.getPokemonImageByID(attacker?.pokemon.pokemonId, imageLinks, (attacker.pbID ? PoGoAPI.FromID(pokebox, attacker.pbID).isShiny : false))}
+                                                    src={ PoGoAPI.getPokemonImageByID(attacker?.pokemon.pokemonId, imageLinks, (attacker.pbID ? PoGoAPI.FromID(pokebox, attacker.pbID).isShiny : false))}
                                                     alt={attacker?.pokemon.pokemonId + " | Pokémon GO Damage Calculator"}
                                                     width={80}
                                                     height={80}
@@ -891,7 +891,7 @@ export default function rankingsPage() {
                                                 <Image
                                                     unoptimized
                                                     className={"rounded-lg shadow-lg mb-4 mt-4 border"}
-                                                    src={"https://static.pokebattler.com/assets/pokemon/256/" + PoGoAPI.getPokemonImageByID(defender?.pokemon.pokemonId, imageLinks, (defender.pbID ? PoGoAPI.FromID(pokebox, defender.pbID).isShiny : false))}
+                                                    src={ PoGoAPI.getPokemonImageByID(defender?.pokemon.pokemonId, imageLinks, (defender.pbID ? PoGoAPI.FromID(pokebox, defender.pbID).isShiny : false))}
                                                     alt={defender?.pokemon.pokemonId + " | Pokémon GO Damage Calculator"}
                                                     width={50}
                                                     height={50}

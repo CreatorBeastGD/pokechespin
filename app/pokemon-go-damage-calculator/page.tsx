@@ -147,7 +147,7 @@ export default function Page() {
                                         <Image
                                             unoptimized
                                             className={"rounded-lg shadow-lg mb-4 mt-4 border border-gray-200 bg-white"}
-                                            src={"https://static.pokebattler.com/assets/pokemon/256/" + PoGoAPI.getPokemonImageByID(entry._id, imageLinks )}
+                                            src={ PoGoAPI.getPokemonImageByID(entry._id, imageLinks )}
                                             alt={entry._id + " | Pokémon GO Damage Calculator"}
                                             width={50}
                                             height={50}
