@@ -6,6 +6,8 @@ import { GameStatus } from "../src/components/GameStatus";
 import { RaidStatus } from "@/components/RaidStatus";
 import { PBPokemonData } from "@/components/PokemonData";
 
+import { UraniumData } from "./UraniumData";
+
 const API = (nextConfig as any).API_URL;
 const API_PB = (nextConfig as any).API_PB_URL;
 
@@ -122,7 +124,7 @@ export class PoGoAPI {
                     "pokemonNum": 998
                 },
             }]
-        );
+        ).concat(UraniumData.UPokemonList.pokemon);
     }
 
     static getAllPokemonPB_ID(pokemonList: any, onlyBaseForms: boolean = true) {
@@ -169,12 +171,14 @@ export class PoGoAPI {
 
     static async getAllPokemonImagesPB() {
         const response = await fetch('/api/pokemonImages');
-        return (await response.json()).pokemon;
+        return {...(await response.json()).pokemon, ...UraniumData.UPokemonImages};
     }
 
     static async getAllEnglishNamesPB() {
-        const response = await fetch('/api/pokemonNames');;
-        return (await response.json());
+        const response = await fetch('/api/pokemonNames');
+        let result = await response.json();
+        result.pokemon = { ...result.pokemon, ...UraniumData.UPokemonNames };
+        return result;
     }
     
 
@@ -462,7 +466,7 @@ export class PoGoAPI {
         const today = Date.now();
         let objImage = pokemonId;
 
-
+        
         // April fools!
         if (today > new Date("2027-4-1").getTime() && today < new Date("2027-4-2").getTime()) {
             objImage = "CHESPIN";
@@ -474,6 +478,12 @@ export class PoGoAPI {
 
         const storage = typeof window !== "undefined" ? window.localStorage : null;
         const pokemonImage = pokemonList?.[objImage] ?? pokemonList?.["UNOWN_" + objImage.charAt(0) + "_FORM"];
+
+        const isUraniumPokemon = UraniumData.UPokemonImages.hasOwnProperty(pokemonId);
+
+        if (isUraniumPokemon) {
+            return pokemonImage?.shiny ?? pokemonImage?.base ?? "";
+        }
 
         if (!pokemonImage) {
             return "";
@@ -772,6 +782,7 @@ export class PoGoAPI {
 
 
     static getMovePBByID(moveId: string, moveList: any[], ignoreMoveOverrides = false) {
+        console.log(moveId);
         const myOverrides = ignoreMoveOverrides ? [] : this.getAllCustomMoves() || [];
         const megaMultiplier = [1, 1.1 , 1.2, 1.3];
         moveList = moveList || [];
@@ -1210,7 +1221,7 @@ export class PoGoAPI {
 
     static async getAllPokemonNames() {
         const response = await this.getAllPokemon();
-        return response.map((pokemon: any) => ({id: pokemon.id, name: pokemon.names.English}));
+        return response.map((pokemon: any) => ({id: pokemon.id, name: pokemon.names.English})).concat(UraniumData.UPokeAPINames);
     }
 
     static getName(key?: string, list?: any): string {
