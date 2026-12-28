@@ -1,5 +1,81 @@
 
 export class UraniumData {
+
+    static UMoves = [
+        {
+            moveId: "VITAL_THROW",
+            power: 70,
+            durationMs: 1500,
+            energyDelta: -50,
+            type: "POKEMON_TYPE_FIGHTING",
+            damageWindowStartMs: 1498,
+            damageWindowEndMs: 1500,
+        },
+        {
+            moveId: "VENOM_DRENCH",
+            power: 105,
+            durationMs: 2500,
+            energyDelta: -50,
+            type: "POKEMON_TYPE_POISON",
+            damageWindowStartMs: 2498,
+            damageWindowEndMs: 2500,
+        },
+        {
+            moveId: "LASER_PULSE_FIRE",
+            power: 150,
+            durationMs: 2000,
+            energyDelta: -100,
+            type: "POKEMON_TYPE_FIRE",
+            damageWindowStartMs: 1998,
+            damageWindowEndMs: 2000,
+        },
+        {
+            moveId: "LASER_PULSE_ELECTRIC",
+            power: 150,
+            durationMs: 2000,
+            energyDelta: -100,
+            type: "POKEMON_TYPE_ELECTRIC",
+            damageWindowStartMs: 1998,
+            damageWindowEndMs: 2000,
+        },
+        {
+            moveId: "LASER_PULSE_ICE",
+            power: 150,
+            durationMs: 2000,
+            energyDelta: -100,
+            type: "POKEMON_TYPE_ICE",
+            damageWindowStartMs: 1998,
+            damageWindowEndMs: 2000,
+        },
+        {
+            moveId: "GOLDEN_FIST",
+            power: 100,
+            durationMs: 2500,
+            energyDelta: -50,
+            type: "POKEMON_TYPE_FIGHTING",
+            damageWindowStartMs: 2498,
+            damageWindowEndMs: 2500,
+        },
+        {
+            moveId: "DIVINE_LIGHT",
+            power: 155,
+            durationMs: 2000,
+            energyDelta: -100,
+            type: "POKEMON_TYPE_FIRE",
+            damageWindowStartMs: 1998,
+            damageWindowEndMs: 2000,
+        },
+        {
+            moveId: "SACRED_SHADE",
+            power: 125,
+            durationMs: 1500,
+            energyDelta: -50,
+            type: "POKEMON_TYPE_GHOST",
+            damageWindowStartMs: 1498,
+            damageWindowEndMs: 1500,
+        },
+    ]
+    
     static UPokeAPINames = [
         {
             "id": "METALYNX",
@@ -86,6 +162,10 @@ export class UraniumData {
             "name": "S51-A"
         },
         {
+            "id": "S51A_SHADOW_FORM",
+            "name": "Shadow S51-A"
+        },
+        {
             "id": "S51A_MEGA",
             "name": "Mega S51-A"
         },
@@ -160,7 +240,40 @@ export class UraniumData {
         {
             "id": "MAJUNGOLD_MEGA",
             "name": "Mega Majungold"
+        },
+        {
+            "id": "KIRICORN",
+            "name": "Kiricorn"
+        },
+        {
+            "id": "KIRICORN_MEGA",
+            "name": "Mega Kiricorn"
+        },
+        {
+            "id": "OBLIVICORN",
+            "name": "Oblivicorn"
+        },
+        {
+            "id": "OBLIVICORN_MEGA",
+            "name": "Mega Oblivicorn"
+        },
+        {
+            "id": "GARLIKID",
+            "name": "Garlikid"
+        },
+        {
+            "id": "GARLIKID_MEGA",
+            "name": "Mega Garlikid"
+        },
+        {
+            "id": "AOTIUS",
+            "name": "Aotius"
+        },
+        {
+            "id": "MUTIOS",
+            "name": "Mutios"
         }
+        
     ]
     static UPokemonImages = {
         "METALYNX": {
@@ -247,6 +360,10 @@ export class UraniumData {
             "base": "https://static.wikia.nocookie.net/pokemon-uranium/images/3/37/098.png/",
             "shiny": "https://static.wikia.nocookie.net/pokemon-uranium/images/3/37/098.png/"
         },
+        "S51A_SHADOW_FORM": {
+            "base": "https://static.wikia.nocookie.net/pokemon-uranium/images/3/37/098.png/",
+            "shiny": "https://static.wikia.nocookie.net/pokemon-uranium/images/3/37/098.png/"
+        },
         "S51A_MEGA": {
             "base": "https://static.wikia.nocookie.net/pokemon-uranium/images/9/99/098_1.png/",
             "shiny": "https://static.wikia.nocookie.net/pokemon-uranium/images/9/99/098_1.png/"
@@ -323,6 +440,38 @@ export class UraniumData {
             "base": "https://static.wikia.nocookie.net/pokemon-uranium/images/7/7c/165_1.png/",
             "shiny": "https://static.wikia.nocookie.net/pokemon-uranium/images/7/7c/165_1.png/"
         },
+        "KIRICORN": {
+            "base": "https://static.wikia.nocookie.net/pokemon-uranium/images/6/65/174.png/",
+            "shiny": "https://static.wikia.nocookie.net/pokemon-uranium/images/6/65/174.png/"
+        },
+        "KIRICORN_MEGA": {
+            "base": "https://static.wikia.nocookie.net/pokemon-uranium/images/0/04/174_1.png/",
+            "shiny": "https://static.wikia.nocookie.net/pokemon-uranium/images/0/04/174_1.png/"
+        },
+        "OBLIVICORN": {
+            "base": "https://static.wikia.nocookie.net/pokemon-uranium/images/2/24/175.png/",
+            "shiny": "https://static.wikia.nocookie.net/pokemon-uranium/images/2/24/175.png/"
+        },
+        "OBLIVICORN_MEGA": {
+            "base": "https://static.wikia.nocookie.net/pokemon-uranium/images/3/3f/175_1.png/",
+            "shiny": "https://static.wikia.nocookie.net/pokemon-uranium/images/3/3f/175_1.png/"
+        },
+        "GARLIKID": {
+            "base": "https://static.wikia.nocookie.net/pokemon-uranium/images/8/86/191.png/",
+            "shiny": "https://static.wikia.nocookie.net/pokemon-uranium/images/8/86/191.png/"
+        },
+        "GARLIKID_MEGA": {
+            "base": "https://static.wikia.nocookie.net/pokemon-uranium/images/f/f9/191_1.png/",
+            "shiny": "https://static.wikia.nocookie.net/pokemon-uranium/images/f/f9/191_1.png/"
+        },
+        "AOTIUS": {
+            "base": "https://static.wikia.nocookie.net/pokemon-uranium/images/0/08/198.png/",
+            "shiny": "https://static.wikia.nocookie.net/pokemon-uranium/images/0/08/198.png/"
+        },
+        "MUTIOS": {
+            "base": "https://static.wikia.nocookie.net/pokemon-uranium/images/2/25/199.png/",
+            "shiny": "https://static.wikia.nocookie.net/pokemon-uranium/images/2/25/199.png/"
+        }
     }
     static UPokemonNames = {
         ...this.UPokeAPINames.reduce((acc, { id, name }) => {
@@ -646,7 +795,8 @@ export class UraniumData {
                     "HIGH_JUMP_KICK",
                     "SUBMISSION",
                     "SUPER_POWER",
-                    "PAYBACK"
+                    "PAYBACK",
+                    "VITAL_THROW"
                 ],
                 "pokedex": {
                     "pokemonId": "BAARIETTE",
@@ -674,7 +824,8 @@ export class UraniumData {
                     "HIGH_JUMP_KICK",
                     "SUBMISSION",
                     "SUPER_POWER",
-                    "PAYBACK"
+                    "PAYBACK",
+                    "VITAL_THROW"
                 ],
                 "pokedex": {
                     "pokemonId": "BAARIETTE",
@@ -752,6 +903,7 @@ export class UraniumData {
                     "CRUNCH",
                     "SLUDGE_BOMB",
                     "DARK_PULSE",
+                    "VENOM_DRENCH"
                 ],
                 "pokedex": {
                     "pokemonId": "VILUCARD",
@@ -779,6 +931,7 @@ export class UraniumData {
                     "CRUNCH",
                     "SLUDGE_BOMB",
                     "DARK_PULSE",
+                    "VENOM_DRENCH"
                 ],
                 "pokedex": {
                     "pokemonId": "VILUCARD",
@@ -879,6 +1032,47 @@ export class UraniumData {
                     "THUNDERBOLT",
                     "PSYSHOCK",
                     "OVERHEAT",
+                    "LASER_PULSE_FIRE",
+                    "LASER_PULSE_ELECTRIC",
+                    "LASER_PULSE_ICE",
+                ],
+                "eliteCinematicMove": [
+                    "LASER_PULSE_FIRE",
+                    "LASER_PULSE_ELECTRIC",
+                    "LASER_PULSE_ICE",
+                ],
+                "pokedex": {
+                    "pokemonId": "S51A",
+                    "pokemonNum": 2098,
+                },
+            },{
+                "pokemonId": "S51A_SHADOW_FORM",
+                "type": "POKEMON_TYPE_PSYCHIC",
+                "type2": "POKEMON_TYPE_STEEL",
+                "stats": {
+                    "baseStamina": 233,
+                    "baseAttack": 218,
+                    "baseDefense": 180
+                },
+                "quickMoves": [
+                    "CONFUSION_FAST",
+                    "CHARGE_BEAM_FAST",
+                ],
+                "cinematicMoves": [
+                    "PSYCHIC",
+                    "METEOR_MASH",
+                    "MAGNET_BOMB",
+                    "THUNDERBOLT",
+                    "PSYSHOCK",
+                    "OVERHEAT",
+                    "LASER_PULSE_FIRE",
+                    "LASER_PULSE_ELECTRIC",
+                    "LASER_PULSE_ICE",
+                ],
+                "eliteCinematicMove": [
+                    "LASER_PULSE_FIRE",
+                    "LASER_PULSE_ELECTRIC",
+                    "LASER_PULSE_ICE",
                 ],
                 "pokedex": {
                     "pokemonId": "S51A",
@@ -905,6 +1099,13 @@ export class UraniumData {
                     "THUNDERBOLT",
                     "PSYSHOCK",
                     "OVERHEAT",
+                    "LASER_PULSE_FIRE",
+                    "LASER_PULSE_ELECTRIC",
+                    "LASER_PULSE_ICE",
+                ],"eliteCinematicMove": [
+                    "LASER_PULSE_FIRE",
+                    "LASER_PULSE_ELECTRIC",
+                    "LASER_PULSE_ICE",
                 ],
                 "pokedex": {
                     "pokemonId": "S51A",
@@ -931,6 +1132,13 @@ export class UraniumData {
                     "THUNDERBOLT",
                     "PSYSHOCK",
                     "OVERHEAT",
+                    "LASER_PULSE_FIRE",
+                    "LASER_PULSE_ELECTRIC",
+                    "LASER_PULSE_ICE",
+                ],"eliteCinematicMove": [
+                    "LASER_PULSE_FIRE",
+                    "LASER_PULSE_ELECTRIC",
+                    "LASER_PULSE_ICE",
                 ],
                 "pokedex": {
                     "pokemonId": "S51A",
@@ -1351,7 +1559,8 @@ export class UraniumData {
                     "ROCK_SLIDE",
                     "EARTHQUAKE",
                     "SUPER_POWER",
-                    "ROCK_TOMB"
+                    "ROCK_TOMB",
+                    "GOLDEN_FIST"
                 ],
                 "pokedex": {
                     "pokemonId": "MAJUNGOLD",
@@ -1376,11 +1585,214 @@ export class UraniumData {
                     "ROCK_SLIDE",
                     "EARTHQUAKE",
                     "SUPER_POWER",
-                    "ROCK_TOMB"
+                    "ROCK_TOMB",
+                    "GOLDEN_FIST"
                 ],
                 "pokedex": {
                     "pokemonId": "MAJUNGOLD",
                     "pokemonNum": 2165,
+                },
+            },
+            {
+                "pokemonId": "KIRICORN",
+                "type": "POKEMON_TYPE_FAIRY",
+                "type2": "POKEMON_TYPE_NORMAL",
+                "stats": {
+                    "baseStamina": 181,
+                    "baseAttack": 214,
+                    "baseDefense": 161
+                },
+                "quickMoves": [
+                    "FAIRY_WIND_FAST",
+                    "ZEN_HEADBUTT_FAST",
+                    "TAKE_DOWN_FAST"
+                ],
+                "cinematicMoves": [
+                    "DAZZLING_GLEAM",
+                    "PLAY_ROUGH",
+                    "MEGAHORN",
+                    "GIGA_IMPACT",
+                ],
+                "pokedex": {
+                    "pokemonId": "KIRICORN",
+                    "pokemonNum": 2174,
+                },
+            },
+            {
+                "pokemonId": "KIRICORN_MEGA",
+                "type": "POKEMON_TYPE_FAIRY",
+                "type2": "POKEMON_TYPE_NORMAL",
+                "stats": {
+                    "baseStamina": 181,
+                    "baseAttack": 280,
+                    "baseDefense": 164
+                },
+                "quickMoves": [
+                    "FAIRY_WIND_FAST",
+                    "ZEN_HEADBUTT_FAST",
+                    "TAKE_DOWN_FAST"
+                ],
+                "cinematicMoves": [
+                    "DAZZLING_GLEAM",
+                    "PLAY_ROUGH",
+                    "MEGAHORN",
+                    "GIGA_IMPACT",
+                ],
+                "pokedex": {
+                    "pokemonId": "KIRICORN",
+                    "pokemonNum": 2174,
+                },
+            },
+            {
+                "pokemonId": "OBLIVICORN",
+                "type": "POKEMON_TYPE_FAIRY",
+                "type2": "POKEMON_TYPE_DARK",
+                "stats": {
+                    "baseStamina": 181,
+                    "baseAttack": 250,
+                    "baseDefense": 143
+                },
+                "quickMoves": [
+                    "FAIRY_WIND_FAST",
+                    "ZEN_HEADBUTT_FAST",
+                    "FEINT_ATTACK_FAST"
+                ],
+                "cinematicMoves": [
+                    "DARK_PULSE",
+                    "PLAY_ROUGH",
+                    "MEGAHORN",
+                    "FOUL_PLAY",
+                ],
+                "pokedex": {
+                    "pokemonId": "OBLIVICORN",
+                    "pokemonNum": 2175,
+                },
+            },
+            {
+                "pokemonId": "OBLIVICORN_MEGA",
+                "type": "POKEMON_TYPE_FAIRY",
+                "type2": "POKEMON_TYPE_DARK",
+                "stats": {
+                    "baseStamina": 181,
+                    "baseAttack": 293,
+                    "baseDefense": 222
+                },
+                "quickMoves": [
+                    "FAIRY_WIND_FAST",
+                    "ZEN_HEADBUTT_FAST",
+                    "FEINT_ATTACK_FAST"
+                ],
+                "cinematicMoves": [
+                    "DARK_PULSE",
+                    "PLAY_ROUGH",
+                    "MEGAHORN",
+                    "FOUL_PLAY",
+                ],
+                "pokedex": {
+                    "pokemonId": "OBLIVICORN",
+                    "pokemonNum": 2175,
+                },
+            },
+            {
+                "pokemonId": "GARLIKID",
+                "type": "POKEMON_TYPE_GRASS",
+                "type2": "POKEMON_TYPE_FIGHTING",
+                "stats": {
+                    "baseStamina": 207,
+                    "baseAttack": 246,
+                    "baseDefense": 190
+                },
+                "quickMoves": [
+                    "COUNTER_FAST",
+                    "BULLET_SEED_FAST",
+                ],
+                "cinematicMoves": [
+                    "DYNAMIC_PUNCH",
+                    "ENERGY_BALL",
+                    "STONE_EDGE",
+                    "FOCUS_BLAST",
+                    "DRAIN_PUNCH",
+                ],
+                "pokedex": {
+                    "pokemonId": "GARLIKID",
+                    "pokemonNum": 2191,
+                },
+            },
+            {
+                "pokemonId": "GARLIKID_MEGA",
+                "type": "POKEMON_TYPE_GRASS",
+                "type2": "POKEMON_TYPE_FIGHTING",
+                "stats": {
+                    "baseStamina": 207,
+                    "baseAttack": 329,
+                    "baseDefense": 242
+                },
+                "quickMoves": [
+                    "COUNTER_FAST",
+                    "BULLET_SEED_FAST",
+                ],
+                "cinematicMoves": [
+                    "DYNAMIC_PUNCH",
+                    "ENERGY_BALL",
+                    "STONE_EDGE",
+                    "FOCUS_BLAST",
+                    "DRAIN_PUNCH",
+                ],
+                "pokedex": {
+                    "pokemonId": "GARLIKID",
+                    "pokemonNum": 2191,
+                },
+            },
+            {
+                "pokemonId": "AOTIUS",
+                "type": "POKEMON_TYPE_FLYING",
+                "type2": "POKEMON_TYPE_FIRE",
+                "stats": {
+                    "baseStamina": 225,
+                    "baseAttack": 322,
+                    "baseDefense": 242
+                },
+                "quickMoves": [
+                    "INCINERATE_FAST",
+                    "WING_ATTACK_FAST",
+                    "FIRE_SPIN_FAST"
+                ],
+                "cinematicMoves": [
+                    "BRAVE_BIRD",
+                    "SACRED_FIRE",
+                    "FLY",
+                    "OVERHEAT",
+                    "DIVINE_LIGHT"
+                ],
+                "pokedex": {
+                    "pokemonId": "AOTIUS",
+                    "pokemonNum": 2198,
+                },
+            },
+            {
+                "pokemonId": "MUTIOS",
+                "type": "POKEMON_TYPE_GHOST",
+                "type2": "POKEMON_TYPE_WATER",
+                "stats": {
+                    "baseStamina": 277,
+                    "baseAttack": 245,
+                    "baseDefense": 284
+                },
+                "quickMoves": [
+                    "ANTONISH_FAST",
+                    "HEX_FAST",
+                    "WATERFALL_FAST"
+                ],
+                "cinematicMoves": [
+                    "SHADOW_FORCE",
+                    "SACRED_SHADE",
+                    "HYDRO_PUMP",
+                    "SURF",
+                    "PSYCHIC",
+                ],
+                "pokedex": {
+                    "pokemonId": "MUTIOS",
+                    "pokemonNum": 2199,
                 },
             },
         ]

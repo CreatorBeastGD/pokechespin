@@ -166,7 +166,7 @@ export class PoGoAPI {
     
     static async getAllMovesPB() {
         const response = await fetch(API_PB + "moves");
-        return (await response.json()).move;
+        return (await response.json()).move.concat(UraniumData.UMoves);
     }
 
     static async getAllPokemonImagesPB() {
