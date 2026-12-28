@@ -388,7 +388,11 @@ const Navbar = () => {
                 const data = JSON.parse((event.target as FileReader).result as string);
                 localStorage.clear();
                 Object.entries(data).forEach(([key, value]) => {
-                    localStorage.setItem(key, value as string);
+                    if (value instanceof Object) {
+                        localStorage.setItem(key, JSON.stringify(value));
+                    } else {
+                        localStorage.setItem(key, value as string);
+                    }
                 });
                 if (pastCompletions) {
                     const newCompletions = localStorage.getItem("limitedChallengeCompletions");
