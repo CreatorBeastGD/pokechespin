@@ -83,7 +83,7 @@ const Navbar = () => {
 
     let [recordingKeybind, setRecordingKeybind] = useState<[boolean, any, any]>([false, null, null]);
     let [isConfigOpen, setIsConfigOpen] = useState(false);
-
+    let [ignoreCompletions, setIgnoreCompletions] = useState(false);
 
     useEffect(() => {
         const doubleFriendshipBonusStorage = localStorage.getItem("doubleFriendshipBonus");
@@ -108,6 +108,7 @@ const Navbar = () => {
         const usePokeboxOnRankingsStorage = localStorage.getItem("usePokeboxOnRankings");
         const customBladeBoostAffectsMovesStorage = localStorage.getItem("customBladeBoostAffectsMoves");
         const showSparkOnClickSimulationStorage = localStorage.getItem("showSparkOnClickSimulation");
+        const ignoreCompletionsStorage = localStorage.getItem("ignoreCompletions");
 
         // Set default keybinds if none are found in localStorage
         const keybinds = localStorage.getItem("keybinds");
@@ -195,6 +196,12 @@ const Navbar = () => {
             setUsePokeboxOnRankings(usePokeboxOnRankingsStorage === "true");
         } else {
             localStorage.setItem("usePokeboxOnRankings", "false");
+        }
+
+        if (ignoreCompletionsStorage) {
+            setIgnoreCompletions(ignoreCompletionsStorage === "true");
+        } else {
+            localStorage.setItem("ignoreCompletions", "false");
         }
 
         if (pokeboxIDStorage) {
@@ -351,7 +358,69 @@ const Navbar = () => {
         setMaxOrbBoost(option);
     }
 
-    
+    const ExportConfigs = () => {
+        const localStorageBackup = localStorage;
+        if (ignoreCompletions) {
+            localStorageBackup.removeItem("limitedChallengeCompletions");
+        }
+
+        const blob = new Blob([JSON.stringify(localStorageBackup, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `config_backup.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+    }
+
+    const ImportConfigs = async () => {
+        const input = document.createElement("input");
+        input.type = "file";
+        input.accept = ".json";
+        
+        input.onchange = async (e) => {
+            const file = (e.target as HTMLInputElement).files?.[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            const pastCompletions = localStorage.getItem("limitedChallengeCompletions");
+            reader.onload = async (event) => {
+                const data = JSON.parse((event.target as FileReader).result as string);
+                localStorage.clear();
+                Object.entries(data).forEach(([key, value]) => {
+                    localStorage.setItem(key, value as string);
+                });
+                if (pastCompletions) {
+                    const newCompletions = localStorage.getItem("limitedChallengeCompletions");
+                    if (newCompletions && !ignoreCompletions) {
+                        const pastCompletionsObj = JSON.parse(pastCompletions);
+                        const newCompletionsObj = JSON.parse(newCompletions);
+                        console.log(pastCompletionsObj);
+                        console.log(newCompletionsObj);
+                        let mergedCompletions: any = [...pastCompletionsObj];
+                        newCompletionsObj.forEach((newCompletion: any) => {
+                            const existingCompletion = mergedCompletions.find((pastCompletion: any) => pastCompletion.challengeId === newCompletion.challengeId);
+                            if (existingCompletion) {
+                                if (new Date(newCompletion.completionDate) < new Date(existingCompletion.completionDate)) {
+                                    existingCompletion.completionDate = newCompletion.completionDate;
+                                }
+                            } else {
+                                mergedCompletions.push(newCompletion);
+                            }
+                        });
+                        console.log(mergedCompletions);
+                        localStorage.setItem("limitedChallengeCompletions", JSON.stringify(mergedCompletions));
+                    } else {
+                        localStorage.setItem("limitedChallengeCompletions", pastCompletions);
+                    }
+                }
+                window.alert("Configs imported! The page will now reload to apply the new configs.");
+                window.location.reload();
+            }
+            reader.readAsText(file);
+        }
+        input.click();
+    }
     
 
     let ApplyChanges = () => {
@@ -377,6 +446,7 @@ const Navbar = () => {
         localStorage.setItem("maxOrbBoost", maxOrbBoost);
         localStorage.setItem("customBladeBoostAffectsMoves", bladeBoostAffectsMoves.toString());
         localStorage.setItem("showSparkOnClickSimulation", showSparkOnClickSimulation.toString());
+        localStorage.setItem("ignoreCompletions", ignoreCompletions.toString());
 
         localStorage.setItem("keybinds", JSON.stringify({
             fastAttack: fastAttackKey,
@@ -425,6 +495,8 @@ const Navbar = () => {
         setMaxOrbBoost("x1");
         setBladeBoostAffectsMoves(false);
         setShowSparkOnClickSimulation(true);
+        setIgnoreCompletions(false);
+        localStorage.setItem("ignoreCompletions", "false");
         localStorage.setItem("doubleFriendshipBonus", "true");
         localStorage.setItem("customBladeBoostAmount", "0.1");
         localStorage.setItem("showAllPokemonAsShiny", "false");
@@ -620,7 +692,8 @@ const Navbar = () => {
                         <div className="flex flex-col gap-4 mt-4 w-full">
                             <SheetDescription className="text-xs text-muted-foreground mt-2">
                                 Here you can configure some settings for your calculator, such as double friendship bonus, custom AE boosts from Max Finale and more. These settings will be saved in your local storage, so they will be applied every time you use the calculator. Please note that these settings are not saved in the URL, so if you share a link with someone else, they won't see the same settings as you.
-                            </SheetDescription><SheetDescription className="text-xs text-muted-foreground ">
+                            </SheetDescription>
+                            <SheetDescription className="text-xs text-muted-foreground ">
                                 Setting to default will reset all settings to their default values, including custom move data added through the Editor, while preserving limited challenge completions. Applying changes will save the current settings.
                             </SheetDescription>
                             <SheetFooter>
@@ -628,6 +701,22 @@ const Navbar = () => {
                                 <SheetClose className="mt-4 w-full py-2 text-white bg-red-500 rounded-lg" onClick={DefaultChanges}>Set to Default</SheetClose>
                                 <SheetClose className="mt-4 w-full py-2 text-white bg-gray-500 rounded-lg" onClick={() => setIsConfigOpen(false)}>Close</SheetClose>
                             </SheetFooter>
+                            <SheetDescription className="text-xs text-muted-foreground ">
+                                You can also import and export your configs to share them with other devices or to backup your configs. Importing configs will overwrite your current configs, while exporting configs will save your current configs to a file.
+                            </SheetDescription>
+                            <SheetDescription className="text-xs font-bold text-muted-foreground ">
+                                Importing and exporting will affect your challenge completions. Instead of replacing them, they will merge with your current challenge completions, unless you choose to ignore them on the import/export. Think of it like a profile system, but locally stored on your device.
+                            </SheetDescription>
+                            <SheetFooter>
+                                <SheetClose className="mt-4 w-full py-2 text-white bg-green-500 rounded-lg" onClick={ImportConfigs}>Import Storage</SheetClose>
+                                <SheetClose className="mt-4 w-full py-2 text-white bg-red-500 rounded-lg" onClick={ExportConfigs}>Export Storage</SheetClose>
+                            </SheetFooter>
+                            <div className="flex items-center space-x-2">
+                                <input checked={ignoreCompletions} onChange={(e) => setIgnoreCompletions(e.target.checked)} type="checkbox" id="ignoreCompletions" className="w-4 h-4 text-primary bg-gray-100 border-gray-300 rounded focus:ring-primary focus:ring-2" />
+                                <p className="text-xs text-muted-foreground">
+                                    Ignore challenge completions when importing/exporting.
+                                </p>
+                            </div>
                             <Separator className="bg-white bg-opacity-10" />
                             <SheetTitle>Pokebox</SheetTitle>
                             <div className="flex flex-col w-full">

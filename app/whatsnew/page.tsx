@@ -9,6 +9,13 @@ import Image from "next/image";
 
 const novedades = [
     {
+        title: "v1.50 (Config Export/Import!)",
+        desc: "+ Added import/export functionality for your configurations on PokéChespin!\n"+
+            ">>>>>> Now you can export your configurations to a JSON file, and import them back later, allowing you to share your configurations with others or backup them for later use!\n"+
+            ">>>>>> Limited completions of the RTRP will be treated differently, since the 2 lists (local and incoming) will be merged, and the most recent completion will be kept for each event. This can be toggled off and share a configuration with no limited completions.\n",
+        date: "2026-12-28",
+    },
+    {
         title: "v1.49.6",
         desc: "+ Added a new option for Turn by Turn and Realtime Raid Players, 'Subtitute', where the first and the second Pokémon of your battle party will swap places after the first relobby.\n",
         date: "2026-12-24",
