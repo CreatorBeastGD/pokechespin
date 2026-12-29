@@ -6,6 +6,7 @@ import Navbar from "@/components/navbar";
 import Image from "next/image";
 import { EventData } from "../../lib/EventData";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 
 // Simbolo de flechita: →
 
@@ -131,7 +132,10 @@ export default function WhatsNewPage() {
                         {currentEventsToShow.length > 0 ? (
                             <ul className="list-disc list-inside">
                                 {currentEventsToShow.map((event, index) => (    
-                                    <Card key={index} className={"mb-4 flex flex-row p-4 " + EventData.EventRefBgColor(event[1])[0] + " rounded-lg " + EventData.EventRefBgColor(event[1])[1]}>
+                                    <Card key={index} className={"mb-4 flex flex-row relative p-4 " + EventData.EventRefBgColor(event[1])[0] + " rounded-lg " + EventData.EventRefBgColor(event[1])[1]}>
+                                        <Badge variant="secondary" className={"absolute text-xs top-0 right-0 rounded-tr-lg rounded-bl-lg bg-black hover:bg-black px-1"}>
+                                            {EventData.EventDifficulty(event[1])}⭐
+                                        </Badge>
                                         <div>
                                             {event[0]}
                                             <p className="text-sm">Completed by {GetCompletionAmountForEvent(event[1])} trainers</p>
@@ -177,7 +181,10 @@ export default function WhatsNewPage() {
                         {pastEventsToShow.length > 0 ? (
                             <ul className="list-disc list-inside">
                                 {pastEventsToShow.map((event, index) => (
-                                <Card key={index} className={"mb-4 flex flex-row p-4 " + EventData.EventRefBgColor(event[1])[0] + " rounded-lg " + EventData.EventRefBgColor(event[1])[1]}>
+                                <Card key={index} className={"mb-4 flex relative flex-row p-4 " + EventData.EventRefBgColor(event[1])[0] + " rounded-lg " + EventData.EventRefBgColor(event[1])[1]}>
+                                    <Badge variant="secondary" className={"absolute text-xs top-0 right-0 rounded-tr-lg rounded-bl-lg bg-black hover:bg-black px-1"}>
+                                            {EventData.EventDifficulty(event[1])}⭐
+                                        </Badge>
                                     <div>
                                         {event[0]}
                                         {event[1] === "darkrai-solo-raid" ? (

@@ -15,6 +15,29 @@ export class EventData {
         ];
     }
 
+    static EventDifficulty(eventRef: string) {
+        switch (eventRef) {
+            case "darkrai-solo-raid":
+                return "5";
+            case "metagross-solo-raid-1":
+                return "4";
+            case "sra-weekly-puzzle-1":
+                return "5.5";
+            case "sra-weekly-puzzle-2":
+                return "5.5";
+            case "terrakion-solo-raid-1":
+                return "5";
+            case "hooh-solo-raid-1":
+                return "6";
+            case "skarmory-solo-raid-1":
+                return "4";
+            case "landorus-t-solo-raid-1":
+                return "4";
+            default:
+                return "1";
+        }
+    }
+
     static EventRefText(eventRef: string) {
       switch (eventRef) {
         case "darkrai-solo-raid":
