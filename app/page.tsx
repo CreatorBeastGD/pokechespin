@@ -979,6 +979,27 @@ export default function Home() {
                 allTypes={types}
                 />
             </CardContent>
+
+            <CardContent>
+              <CardDescription>Solo Multi-simulator (Advanced strats.)</CardDescription>
+              <CalculateButtonMultiSimulateAdvanced 
+                allEnglishText={allEnglishText}
+                attacker={attackingPokemon} 
+                defender={defendingPokemon} 
+                quickMove={selectedQuickMoveAttacker} 
+                chargedMove={selectedChargedMoveAttacker}
+                secondChargedMove={selectedSecondChargedMoveAttacker}
+                quickMoveDefender={selectedQuickMoveDefender}
+                chargedMoveDefender={selectedChargedMoveDefender}
+                attackerStats={attackerStats}
+                defenderStats={defenderStats}
+                raidMode={raidMode}
+                bonusAttacker={bonusAttacker}
+                bonusDefender={bonusDefender}
+                boost={advEffect}
+                allTypes={types}
+                />
+            </CardContent>
             
             <CardContent>
               <CardDescription> Play Raid simulation (one player only)</CardDescription>

@@ -16,6 +16,7 @@ export default function CalculateButtonMultiSimulateAdvanced({
   defender,
   quickMove,
   chargedMove,
+  secondChargedMove,
   quickMoveDefender,
   chargedMoveDefender,
   attackerStats,
@@ -31,6 +32,7 @@ export default function CalculateButtonMultiSimulateAdvanced({
   defender: any;
   quickMove: any;
   chargedMove: any;
+  secondChargedMove: any;
   quickMoveDefender: any;
   chargedMoveDefender: any;
   attackerStats: any;
@@ -64,6 +66,8 @@ export default function CalculateButtonMultiSimulateAdvanced({
   const [partyPower, setPartyPower] = useState<boolean>(searchParams.get("party_power") === "true");
   const [energyResolveBug, setEnergyResolveBug] = useState<boolean>(searchParams.get("energy_resolve_bug") === "true");
   
+  const [roles, setRoles] = useState<string[]>(Array(attacker.length).fill("dps")); // Default role is "dps" for all attackers
+
   const [simHasWon, setSimHasWon] = useState<number>(0);
 
   const [simAmount, setSimAmount] = useState<number>(0);
@@ -73,7 +77,23 @@ export default function CalculateButtonMultiSimulateAdvanced({
   const [bestDPS, setBestDPS] = useState<number[]>(Array(6).fill(0));
   const [worstDPS, setWorstDPS] = useState<number[]>(Array(6).fill(9999999999));
 
+  const [bestLog, setBestLog] = useState<any | null>(null);
+
+  const [showLog, setShowLog] = useState<boolean>(false);
+
   const runIdRef = useRef(0);
+
+  const [dataShow, setDataShow] = useState<string|null>(null);
+  
+  const colors = ["from-red-500", "from-blue-500", "from-green-500", "from-yellow-500", "from-purple-500", "from-pink-500"];
+  
+  const basiccolors = ["bg-red-500", "bg-blue-500", "bg-green-500", "bg-yellow-500", "bg-purple-500", "bg-pink-500"];
+
+  const opaqueColors = ["bg-red-500/20", "bg-blue-500/20", "bg-green-500/20", "bg-yellow-500/20", "bg-purple-500/20", "bg-pink-500/20"];
+
+  const slotColor = (index: number) => {
+    return colors[index];
+  }
 
   useEffect(() => {
     const loadParams = () => {
@@ -116,6 +136,51 @@ export default function CalculateButtonMultiSimulateAdvanced({
 
   }, [attacker, defender, quickMove, chargedMove, bonusAttacker, bonusDefender, attackerStats, defenderStats, raidMode, quickMoveDefender, chargedMoveDefender, boost]);
 
+const typeColors: { [key: string]: string } = {
+          normal: "text-normal",
+          fighting: "text-fighting",
+          flying: "text-flying",
+          poison: "text-poison",
+          ground: "text-ground",
+          rock: "text-rock",
+          bug: "text-bug",
+          ghost: "text-ghost",
+          steel: "text-steel",
+          fire: "text-fire",
+          water: "text-water",
+          grass: "text-grass",
+          electric: "text-electric",
+          psychic: "text-psychic",
+          ice: "text-ice",
+          dragon: "text-dragon",
+          dark: "text-dark",
+          fairy: "text-fairy",
+        };
+
+      const textTypeColor = (type: string) => {
+        return typeColors[type] || "text-gray-500"; // Default to gray if type not found
+      }
+
+      const hpColor = (hpPercentage: number) => {
+        if (hpPercentage > 0.5) {
+          return "bg-green-500";
+        } else if (hpPercentage > 0.2) {
+          return "bg-yellow-500";
+        } else {
+          return "bg-red-500";
+        }
+      }
+      
+      const enemyHpColor = (hpPercentage: number) => {
+        if (hpPercentage > 0.5) {
+          return "bg-green-500";
+        } else if (hpPercentage > 0.25) {
+          return "bg-yellow-500";
+        } else {
+          return "bg-red-500";
+        }
+      }
+
   const calculateDamage = async () => {
     if (!attacker || !defender || !quickMove || !chargedMove || !quickMoveDefender || !chargedMoveDefender) return;
     for (let i = 0; i < attacker.length; i++) {
@@ -141,6 +206,7 @@ export default function CalculateButtonMultiSimulateAdvanced({
     const currentRunId = runIdRef.current;
 
     setLoading(true);
+    setBestLog(null);
     setSimAmount(0);
     setWinAmount(0);
     setSimHasWon(0);
@@ -151,6 +217,7 @@ export default function CalculateButtonMultiSimulateAdvanced({
 
     let avgTDO = Array(attacker.length).fill(0);
     let avgTurns = Array(attacker.length).fill(0);
+    let bestTurnCount = Number.MAX_SAFE_INTEGER;
     
     for (let i = 0; i < TOTAL_SIM_AMOUNT; i++) {
       // check for cancellation
@@ -159,10 +226,16 @@ export default function CalculateButtonMultiSimulateAdvanced({
         break;
       }
 
-      const { success, totalTDO, turns } = await PoGoAPI.RaidSimulatorSTATUS(attacker, defender, quickMove, chargedMove, quickMoveDefender, chargedMoveDefender, attackerStats, defenderStats, raidMode, bonusAttacker, defenderBonusesMod, teamCount, allTypes, avoidCharged, relobbyTime, raidMode.endsWith("shadow"), peopleCount, partyPower, boost, energyResolveBug);
+      console.log(roles);
+
+      const { success, totalTDO, turns, log } = await PoGoAPI.RaidSimulatorSTATUS(attacker, defender, quickMove, chargedMove, secondChargedMove, quickMoveDefender, chargedMoveDefender, attackerStats, defenderStats, raidMode, bonusAttacker, defenderBonusesMod, teamCount, allTypes, false, relobbyTime, raidMode.endsWith("shadow"), peopleCount, partyPower, boost, false, null ,roles);
       completedSimulations += 1;
       if (success) {
         completedWins += 1;
+        if (log.length < bestTurnCount) {
+          bestTurnCount = log.length;
+          setBestLog(log);
+        }
       }
       for (let j = 0; j < totalTDO.length; j++) {
         let dps = totalTDO[j] / turns[j];
@@ -263,7 +336,9 @@ export default function CalculateButtonMultiSimulateAdvanced({
     cancelSimulation();
   } , [raidMode]);
 
- 
+ useEffect(() => {
+    setRoles(Array(attacker.length).fill("dps")); // Default role is "dps" for all attackers
+  }, [attacker]);
 
   const getRequiredPeople = (raidMode: string) => {
     
@@ -288,16 +363,32 @@ export default function CalculateButtonMultiSimulateAdvanced({
         Simulate
       </Button>
       <div className="italic  text-sm my-2 space-y-2 flex flex-col">
-        <p><Switch onCheckedChange={(checked) => handleSwitch(checked, setAvoidCharged)} checked={avoidCharged} /> Try to dodge charged attacks if attacker doesn't faint. (75% damage reduction)</p>
-        <p><Switch onCheckedChange={(checked) => handleSwitch(checked, setEnergyResolveBug)} checked={energyResolveBug}/> Energy Resolve Bug</p>
         <p>Set custom relobby time ({relobbyTime} seconds):</p>
         <Slider onValueChange={(value) => handleRelobbyTime(value)} value={[relobbyTime]} max={10} step={1} min={1} className="w-[60%] mb-1" color="bg-blue-700"/>
+        {attacker.map((attackerPokemon: any, index: number) => (
+          <div key={index} className="flex flex-col space-y-1">
+          <p>Role for #{index + 1}</p>
+          <select
+            value={roles[index] || ""}
+            onChange={(e) => {
+              const newRoles = [...roles];
+              newRoles[index] = e.target.value;
+              setRoles(newRoles);
+            }}
+            className="w-[60%] mb-1 rounded-lg border border-gray-300 p-2 bg-gray-50 text-gray-900 focus:border-blue-500 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:placeholder-gray-400 dark:focus:border-blue-500 dark:focus:ring-blue-500"
+          >
+            <option value="dps">DPS</option>
+            <option value="ct">Catch Tank</option>
+            <option value="dpsd">DPS (Charged Move Dodging)</option>
+          </select>
+          </div>
+        ))}
       </div>
       {loading && (
         <div className="flex flex-col items-center justify-center space-y-2 mt-4">
           <Image unoptimized src="https://i.imgur.com/aIGLQP3.png" alt="Favicon" className="inline-block mr-2 favicon" width={32} height={32} />
           <p className=" text-lg">Loading...</p>
-          <Progress value={100 * simAmount / TOTAL_SIM_AMOUNT} className="w-full" />
+          <Progress value={100 * simAmount / TOTAL_SIM_AMOUNT} className="w-full" color="bg-grass" />
         </div>
       )}
       {!loading && (
@@ -314,7 +405,7 @@ export default function CalculateButtonMultiSimulateAdvanced({
               <div key={index} className="p-4 border rounded-lg">
                 <div className="flex flex-row items-center justify-between mb-2">
                   <h3 className="text-lg font-semibold">{PoGoAPI.getPokemonNamePB(attacker[index]?.pokemonId, allEnglishText)}</h3>                  
-                  
+                  <Badge className={""+basiccolors[index % colors.length]+" text-white"}></Badge>
                 </div> 
                 
                 <div className="grid grid-cols-2 gap-4">
@@ -336,6 +427,42 @@ export default function CalculateButtonMultiSimulateAdvanced({
                 </div>
               </div>
             ))}
+            {bestLog && (
+              <div className="p-2 border rounded-lg">
+                <h3 className="text-lg font-semibold">Best Simulation Log</h3>
+                <Button onClick={() => setShowLog(!showLog)} className="w-full py-2 mb-2 text-white bg-red-600 rounded-lg mt-2">
+                  {showLog ? "Hide Log" : "Show Log"}
+                </Button>
+                {showLog && bestLog.map((entry: any, index: number) => (
+                  <div key={index} className={"flex space-y-1 " + (index % 2 === 0 ? " bg-gray-500/10" : " ") + (dataShow === entry.turn ? " flex-col" : "")}>
+                    <button className="z-index-2 relative w-full flex" onClick={() => setDataShow(dataShow === entry.turn ? null : entry.turn)} >
+                      <p className="ml-1 text-left"><strong>{entry.turn}s:</strong> {entry.allyMessage && <span className="text-xs">{(entry.allyMessage == bestLog[index-1]?.allyMessage && !(entry.allyMessage.startsWith("Your Pokémon used") && bestLog[index].enemyHP !== bestLog[index-1].enemyHP)) ? "..." : entry.allyMessage}</span>}</p>
+                      <p className={"text-sm absolute "+(entry.enemyMessage.startsWith("The Raid Boss prepares") ? "text-gray-500 absolute right-0 top-0" : textTypeColor(entry.currentEnemySelectedType)+" absolute right-0 top-0 font-bold")}>{(entry.enemyMessage == "Move being prepared...") ? "" : (entry.enemyMessage.startsWith("The Raid Boss prepares")  ? "|" : "O")}</p>
+                      {entry.allyMessage != "Relobbying..." && (
+                        <div className={" rounded-l absolute left-0 top-0 w-[50%] h-full bg-gradient-to-r "+colors[entry.activeAllyIndex % colors.length]+" to-transparent opacity-30"}/>
+                      )}
+                    </button>
+                    {dataShow === entry.turn && (
+                      <div className={"p-2 " + opaqueColors[entry.activeAllyIndex % colors.length] + " text-white"}>
+                        <p className="text-sm">Current Pokémon: {PoGoAPI.getPokemonNamePB(attacker[entry.activeAllyIndex].pokemonId, allEnglishText)}</p>
+                        <p className="text-sm"><strong>Ally HP:</strong> {entry.allyHP} {entry.lastDamageReceivedFromEnemy != 0 && <span className="text-xs">(-{entry.lastDamageReceivedFromEnemy})</span>}</p>
+                        <div className="w-full relative h-2 rounded-full bg-gray-500">
+                          <Progress value={parseFloat(entry.allyHP)/parseFloat(entry.allyHP.split("/")[1]) * 100} className="w-full absolute top-0 left-0 z-10 bg-transparent dark:bg-transparent" color={hpColor(parseFloat(entry.allyHP)/parseFloat(entry.allyHP.split("/")[1]))} />
+                          <Progress value={(parseFloat(entry.allyHP)+entry.lastDamageReceivedFromEnemy)/parseFloat(entry.allyHP.split("/")[1]) * 100} className="w-full absolute top-0 left-0" color={"bg-orange-500"} />
+                        </div>
+                        <p className="text-xs">Ally Energy: {entry.allyEnergy}</p>
+                        <p className="text-sm"><strong>Enemy HP:</strong> {entry.enemyHP}</p>
+                        <div className="w-full relative h-2 rounded-full bg-gray-500">
+                          <Progress value={parseFloat((parseFloat(entry.enemyHP)/parseFloat(entry.enemyHP.split("/")[1])).toFixed(2)) * 100} className="w-full absolute top-0 left-0 z-10 bg-transparent dark:bg-transparent" color={hpColor(parseFloat(entry.enemyHP)/parseFloat(entry.enemyHP.split("/")[1]))} />
+                          <Progress value={parseFloat(((parseFloat(entry.enemyHP)+entry.lastDamageDoneToEnemy)/parseFloat(entry.enemyHP.split("/")[1])).toFixed(2)) * 100} className="w-full absolute top-0 left-0" color={"bg-orange-500"} />
+                        </div>
+                        <p className="text-xs pt-2">DPS: {(((parseFloat(entry.enemyHP.split("/")[1]))-parseFloat(entry.enemyHP))/ entry.turn).toFixed(2)}</p>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
           </>
           ) : (
           <p>

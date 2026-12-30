@@ -31,7 +31,7 @@ export class PoGoAPI {
     
     
     static getVersion() {
-        return "1.50";
+        return "1.51";
     }
 
     static async getAllPokemon() {
@@ -5436,18 +5436,18 @@ export class PoGoAPI {
     }
 
     static async RaidSimulatorSTATUS(
-        attackers: any, 
+        attackers: any,
         defender: any,
-        attackersQuickMove: any, 
-        attackersCinematicMove: any, 
+        attackersQuickMove: any,
+        attackersCinematicMove: any,
         attackersSecondCinematicMove: any,
-        defenderQuickMove: any, 
-        defenderCinematicMove: any, 
-        attackersStats: any, 
+        defenderQuickMove: any,
+        defenderCinematicMove: any,
+        attackersStats: any,
         defenderStats: any,
-        raidMode: any, 
-        attackersBonuses: any, 
-        defenderBonuses: any, 
+        raidMode: any,
+        attackersBonuses: any,
+        defenderBonuses: any,
         teamCount: any,
         allTypes: any,
         avoids?: any,
@@ -5457,12 +5457,12 @@ export class PoGoAPI {
         partyPower?: any,
         advEffects: string = "none",
         enableEnergyResolveBug: boolean = true,
-        allMoves?: any
+        allMoves?: any,
+        roles?: string[]
     ) {
         let gamestatus: RaidStatus | null = null;
 
         const ExecuteAction = (action: string) => {
-            //console.log("Executing action: " + action);
             gamestatus = this.TurnBasedSimulatorAllyTurnRaid(
                 attackers,
                 defender,
@@ -5485,59 +5485,240 @@ export class PoGoAPI {
                 enableEnergyResolveBug
             )
         }
-        
+
         //Se inicializa el GS
         ExecuteAction("init");
 
+        // Estado del catch tank
+        let volverA: number | null = null;   // atacante que estaba antes de meter el CT
+        let golpeAtrapado = false;           // ya hemos decidido quién recibe este cargado
+
+        let ctHaLanzado = false;             // el CT activo ya ha devuelto su cargado
+        const DEBUG_CT = false;
+
+        const SEG_POR_TURNO = 0.5;
+        const TURNOS_CAMBIO = 1;
+        // El daño se aplica cuando enemyCooldown llega a 0
+        const AJUSTE_IMPACTO = 0;
+
+        // isAnnounced dice cuándo lo vemos; cargadoEmpezado, cuánto falta para el daño
+        let cargadoEmpezado = false;
+        let cooldownAnterior = 0;
+        const duracionCargadoRival = defenderCinematicMove.durationMs / 1000;
+
+        // Turnos completos que nos quedan antes del turno del impacto (enemyCooldown en segundos)
+        const turnosLibres = () =>
+            Math.max(0, Math.round((gamestatus!.enemyCooldown + (cargadoEmpezado ? 0 : duracionCargadoRival))
+                / SEG_POR_TURNO) - AJUSTE_IMPACTO);
+        const turnosMovimiento = (move: any) =>
+            Math.ceil(move.durationMs / (SEG_POR_TURNO * 1000));
+
+        const vida = (i: number) =>
+            gamestatus!.allyPokemonMaxHealth[i] - gamestatus!.allyPokemonDamage[i];
+        const sobreviveCargado = (i: number) =>
+            vida(i) > gamestatus!.enemyDamageValues[i][1];
+        const esCT = (i: number) => roles?.[i] === "ct";
+        // "dpsd": un DPS que además esquiva los cargados
+        const esquiva = (i: number) => !!avoids || roles?.[i] === "dpsd";
+        const tieneEnergia = (i: number) =>
+            gamestatus!.allyEnergy[i] >= -attackersCinematicMove[i].energyDelta;
+
+        // Nombre de la acción del segundo cargado en TurnBasedSimulatorAllyTurnRaid
+        const ACCION_SEGUNDO = "charged2";
+
+        // Cargado con energía suficiente que remata al jefe; si hay varios, el más rápido.
+        // allyDamageValues[i] = [rápido, cargado 1, cargado 2] (daño de cada uno al jefe)
+        const cargadoQueRemata = (i: number) => {
+            const danios = (gamestatus as any).allyDamageValues?.[i];
+            const restante = gamestatus!.enemyPokemonMaxHealth - gamestatus!.enemyPokemonDamage;
+            return [
+                { accion: "charged", move: attackersCinematicMove[i], danio: danios?.[1] },
+                { accion: ACCION_SEGUNDO, move: attackersSecondCinematicMove?.[i], danio: danios?.[2] },
+            ]
+                .filter(c => c.move && c.danio >= restante
+                    && gamestatus!.allyEnergy[i] >= -c.move.energyDelta)
+                .sort((a, b) => a.move.durationMs - b.move.durationMs)[0];
+        };
+
+        // Ataques rápidos que un CT puede quedarse a dar para llegar a su cargado
+        const MAX_RAPIDOS = 3;
+        const rapidosNecesarios = (i: number, energia: number = gamestatus!.allyEnergy[i]) =>
+            Math.ceil(Math.max(0, -attackersCinematicMove[i].energyDelta - energia) / attackersQuickMove[i].energyDelta);
+
+        // Ataques rápidos que le faltarán al CT después de recibir el golpe
+        const faltanTrasGolpe = (i: number) => {
+            const ganada = Math.ceil(gamestatus!.enemyDamageValues[i][1] / 2);
+            return rapidosNecesarios(i, Math.min(100, gamestatus!.allyEnergy[i] + ganada));
+        };
+
+        // Turnos antes del impacto en los que hay que meter ESTE CT:
+        // el cambio más los ataques rápidos que necesita (el último puede acabar tras el golpe).
+        const margenCT = (i: number) => {
+            const duracion = turnosMovimiento(attackersQuickMove[i]);
+            const caben = Math.max(0, Math.floor((turnosLibres() - TURNOS_CAMBIO) / duracion));
+            const faltan = faltanTrasGolpe(i);
+            // Si ni dando los que caben podrá lanzar pronto, solo absorbe: entra lo más tarde posible
+            const rapidos = faltan - caben > MAX_RAPIDOS ? 0 : faltan;
+            return TURNOS_CAMBIO + rapidos * duracion;
+        };
+
+        // Entre los CT que aguantan el golpe, el que antes podrá lanzar su cargado.
+        // A igualdad, el que más energía tiene acumulada. Devuelve -1 si no hay ninguno.
+        const elegirCT = (excluir: number) => {
+            let mejor = -1;
+            let mejorRapidos = Infinity;
+            attackers.forEach((_: any, i: number) => {
+                if (i === excluir || !esCT(i) || !sobreviveCargado(i)) return;
+                const faltan = faltanTrasGolpe(i);
+                if (faltan < mejorRapidos
+                    || (faltan === mejorRapidos && gamestatus!.allyEnergy[i] > gamestatus!.allyEnergy[mejor])) {
+                    mejor = i;
+                    mejorRapidos = faltan;
+                }
+            });
+            return mejor;
+        };
+
         while ((gamestatus!.enemyPokemonDamage < gamestatus!.enemyPokemonMaxHealth) && !gamestatus!.timeout) {
-            
-            if (gamestatus!.allyCooldown == 0) {
-                if (gamestatus!.chargedMoveEnd == true) {
-                    if ((gamestatus!.allyPokemonMaxHealth[gamestatus!.activeAllyIndex] - gamestatus!.allyPokemonDamage[gamestatus!.activeAllyIndex]) <= (avoids ? (gamestatus!.enemyDamageValuesReduced[gamestatus!.activeAllyIndex][1]) : (gamestatus!.enemyDamageValues[gamestatus!.activeAllyIndex][1]))) {
-                        if (gamestatus!.activeAllyIndex < attackers.length - 1) {
-                            ExecuteAction("switch"+(gamestatus!.activeAllyIndex+1));
-                            continue;
-                        } else {
-                            ExecuteAction("relobby");
-                            continue;
-                        }
-                    }
-                }
-                // Lógica para esquivar
-                if (avoids == true) {
-                    if ((gamestatus!.allyPokemonMaxHealth[gamestatus!.activeAllyIndex] - gamestatus!.allyPokemonDamage[gamestatus!.activeAllyIndex]) > gamestatus!.enemyDamageValuesReduced[gamestatus!.activeAllyIndex][1] && gamestatus!.enemyActiveMove?.isCharged && gamestatus!.damageReduction == 1) {
-                        ExecuteAction("dodge");
-                        continue;
-                    }
-                }
-                
-                if (gamestatus!.isRelobby === 2) 
-                {    
-                    ExecuteAction("relobby");
-                    continue;
-                }
-                else if (gamestatus!.allyEnergy[gamestatus!.activeAllyIndex] >= -attackersCinematicMove[gamestatus!.activeAllyIndex].energyDelta) 
-                {
-                    ExecuteAction("charged");
-                    continue;
-                } 
-                else 
-                {
-                    ExecuteAction("fast");
-                    continue;
-                }
-            } else {
+
+            const esCargado = !!gamestatus!.enemyActiveMove?.isCharged;
+            const cooldownRival = gamestatus!.enemyCooldown;
+            // El golpe acaba de caer: el siguiente cargado es uno nuevo
+            if (cargadoEmpezado && cooldownRival <= 0) golpeAtrapado = false;
+            if (!esCargado || cooldownRival <= 0) {
+                cargadoEmpezado = false;
+            } else if (cooldownRival > cooldownAnterior) {
+                cargadoEmpezado = cooldownRival >= duracionCargadoRival - SEG_POR_TURNO;
+            }
+            cooldownAnterior = cooldownRival;
+
+            // Lo mismo que ve el jugador
+            const cargadoRival = esCargado && gamestatus!.enemyActiveMove?.isAnnounced === true;
+            if (!cargadoRival) golpeAtrapado = false;
+
+            if (gamestatus!.allyCooldown != 0) {
                 ExecuteAction("next");
                 continue;
             }
+
+            if (gamestatus!.isRelobby === 2) {
+                volverA = null;
+                ExecuteAction("relobby");
+                continue;
+            }
+
+            const activo = gamestatus!.activeAllyIndex;
+            if (!esCT(activo)) ctHaLanzado = false;
+
+            if (DEBUG_CT) {
+                console.log(`activo=${activo} energia=${gamestatus!.allyEnergy[activo]} vida=${vida(activo)} ` +
+                    `cargadoRival=${cargadoRival} enemyCooldown=${gamestatus!.enemyCooldown} ` +
+                    `atrapando=${golpeAtrapado} ctHaLanzado=${ctHaLanzado}`);
+            }
+
+            // 0. Si se puede rematar ya, no hay nada más que pensar
+            const remate = cargadoQueRemata(activo);
+            if (remate) {
+                ExecuteAction(remate.accion);
+                continue;
+            }
+
+            // 1. Meter el CT para atrapar el cargado
+            if (cargadoRival && !golpeAtrapado && !esCT(activo) && turnosLibres() >= TURNOS_CAMBIO) {
+                const ct = elegirCT(activo);
+                if (ct !== -1) {
+                    // Turnos que el DPS puede seguir atacando antes de ceder el sitio
+                    const holgura = turnosLibres() - margenCT(ct);
+                    if (tieneEnergia(activo) && turnosMovimiento(attackersCinematicMove[activo]) <= holgura) {
+                        ExecuteAction("charged");
+                        continue;
+                    }
+                    // El DPS puede pasarse un turno: mejor eso que dejar al CT sin atacar
+                    const duracionDPS = turnosMovimiento(attackersQuickMove[activo]);
+                    if (holgura > 0 && duracionDPS <= holgura + 1
+                        && duracionDPS + TURNOS_CAMBIO <= turnosLibres()) {
+                        ExecuteAction("fast");
+                        continue;
+                    }
+                    // Su siguiente ataque no cabe: se cambia ya
+                    volverA = activo;
+                    golpeAtrapado = true;
+                    ExecuteAction("switch" + ct);
+                    continue;
+                }
+            }
+
+            // 2. Con el CT dentro
+            if (esCT(activo)) {
+                // Llega otro cargado: se queda si lo aguanta
+                if (cargadoRival && !golpeAtrapado && sobreviveCargado(activo)) {
+                    golpeAtrapado = true;
+                }
+
+                // No aguanta el nuevo golpe: encadenar con otro CT si lo hay
+                if (cargadoRival && !golpeAtrapado && turnosLibres() >= TURNOS_CAMBIO) {
+                    const relevo = elegirCT(activo);
+                    if (relevo !== -1) {
+                        golpeAtrapado = true;
+                        ExecuteAction("switch" + relevo);
+                        continue;
+                    }
+                }
+
+                // Sale si no aguanta el nuevo golpe, o si le queda demasiado para su cargado.
+                // La energía se conserva, así que puede atrapar varios golpes antes de lanzar.
+                // Tras devolver el cargado sale siempre, aunque el rival siga en su animación
+                // (salvo que lo haya lanzado antes de recibir el golpe que venía a atrapar).
+                const golpePendiente = cargadoRival && golpeAtrapado && turnosLibres() > 0;
+                const debeSalir = (ctHaLanzado && !golpePendiente)
+                    || (cargadoRival ? !golpeAtrapado : rapidosNecesarios(activo) > MAX_RAPIDOS);
+                if (debeSalir) {
+                    const destino: number = volverA !== null && vida(volverA) > 0
+                        ? volverA
+                        : attackers.findIndex((_: any, i: number) => !esCT(i) && vida(i) > 0);
+                    if (destino !== -1) {
+                        volverA = null;
+                        ExecuteAction("switch" + destino);
+                        continue;
+                    }
+                    // Si no queda nadie más, el CT sigue peleando
+                }
+            }
+
+            // 3. Sacar al activo si no aguanta un cargado (los CT se gestionan arriba)
+            if (gamestatus!.chargedMoveEnd == true && !esCT(activo)) {
+                const danio = esquiva(activo)
+                    ? gamestatus!.enemyDamageValuesReduced[activo][1]
+                    : gamestatus!.enemyDamageValues[activo][1];
+                if (vida(activo) <= danio) {
+                    const siguiente = attackers.findIndex((_: any, i: number) => i > activo && !esCT(i) && vida(i) > 0);
+                    ExecuteAction(siguiente !== -1 ? "switch" + siguiente : "relobby");
+                    continue;
+                }
+            }
+
+            // 4. Esquivar (nunca el golpe que hemos decidido atrapar)
+            if (esquiva(activo) && cargadoRival && cargadoEmpezado && !golpeAtrapado && gamestatus!.damageReduction == 1
+                && vida(activo) > gamestatus!.enemyDamageValuesReduced[activo][1]) {
+                ExecuteAction("dodge");
+                continue;
+            }
+
+            // 5. Atacar
+            const lanza = tieneEnergia(activo);
+            if (lanza && esCT(activo)) ctHaLanzado = true;
+            ExecuteAction(lanza ? "charged" : "fast");
         }
 
-        if (!gamestatus!.timeout) {
-            return { success: true , totalTDO: gamestatus!.allyTDO, turns: gamestatus!.allyActiveTurns};
-        } else {
-            return { success: false , totalTDO: gamestatus!.allyTDO, turns: gamestatus!.allyActiveTurns};
-        }
+        return {
+            success: !gamestatus!.timeout,
+            totalTDO: gamestatus!.allyTDO,
+            turns: gamestatus!.allyActiveTurns,
+            log: gamestatus!.simulationLog,
+        };
     }
+
+
 
     static raidSurname = (raidMode: string) => {
         if (raidMode === "raid-t1") {
@@ -5998,7 +6179,7 @@ export class PoGoAPI {
                     }
 
                     gamestatus.allyCurrentMessage = {
-                        message: "Switched Pokémon",
+                        message: "Switched Pokémon (slot 0)",
                         damage: 0,
                         duration: 0,
                         color: "#a2fa85"
@@ -6016,7 +6197,7 @@ export class PoGoAPI {
                     }
 
                     gamestatus.allyCurrentMessage = {
-                        message: "Switched Pokémon",
+                        message: "Switched Pokémon (slot 1)",
                         damage: 0,
                         duration: 0,
                         color: "#a2fa85"
@@ -6034,7 +6215,7 @@ export class PoGoAPI {
                     }
 
                     gamestatus.allyCurrentMessage = {
-                        message: "Switched Pokémon",
+                        message: "Switched Pokémon (slot 2)",
                         damage: 0,
                         duration: 0,
                         color: "#a2fa85"
@@ -6051,7 +6232,7 @@ export class PoGoAPI {
                         }
 
                     gamestatus.allyCurrentMessage = {
-                        message: "Switched Pokémon",
+                        message: "Switched Pokémon (slot 3)",
                         damage: 0,
                         duration: 0,
                         color: "#a2fa85"
@@ -6067,7 +6248,7 @@ export class PoGoAPI {
                         }
 
                     gamestatus.allyCurrentMessage = {
-                        message: "Switched Pokémon",
+                        message: "Switched Pokémon (slot 4)",
                         damage: 0,
                         duration: 0,
                         color: "#a2fa85"
@@ -6085,7 +6266,7 @@ export class PoGoAPI {
                         }
 
                     gamestatus.allyCurrentMessage = {
-                        message: "Switched Pokémon",
+                        message: "Switched Pokémon (slot 5)",
                         damage: 0,
                         duration: 0,
                         color: "#a2fa85"
@@ -6269,6 +6450,8 @@ export class PoGoAPI {
             enemyHP: gamestatus.enemyPokemonMaxHealth - gamestatus.enemyPokemonDamage + "/" + gamestatus.enemyPokemonMaxHealth,
             hasUsedChargedMove: gamestatus.chargedMoveEnd,
             allyMessage: gamestatus.allyCurrentMessage?.message || null,
+            enemyMessage: gamestatus.enemyCurrentMessage?.message || null,
+            currentEnemySelectedType: gamestatus.lastEnemyMoveType?.split("_").pop()?.toLowerCase() || null,
             landedMove: landedmove,
             landedMoveIndex,
             receivedDodgedDamage: false,
@@ -6304,6 +6487,7 @@ export class PoGoAPI {
 
         gamestatus.enemyAttackWasDodged = false;
         gamestatus.lastEnemyDamageReceived = 0;
+        gamestatus.lastEnemyMoveType = null;
 
         // enemy can cast a move
         if (gamestatus.enemyCooldown == 0) {
@@ -6314,7 +6498,7 @@ export class PoGoAPI {
                 //console.log(gamestatus.chargedMoveChance);
                 const cooldowns = this.raidMoveCooldown(raidMode);
                 if (gamestatus.enemyEnergy >= -defenderCinematicAttack.energyDelta && this.nextRandom(gamestatus, 0) < gamestatus.chargedMoveChance) {
-                    gamestatus.enemyActiveMove = {move: defenderCinematicAttack, isCharged: true};
+                    gamestatus.enemyActiveMove = {move: defenderCinematicAttack, isCharged: true, isAnnounced: false};
                     if (gamestatus.timer != 0) {
                         if (gamestatus.enemyAttackAmount == 1) {
                             // The cooldown of the second move of the boss is a random value of original values, minus the fast attack duration, and minimum of 0.5s.
@@ -6326,7 +6510,7 @@ export class PoGoAPI {
                         gamestatus.enemyCooldown = 0.5;
                     }
                 } else {
-                    gamestatus.enemyActiveMove = {move: defenderQuickAttack, isCharged: false};
+                    gamestatus.enemyActiveMove = {move: defenderQuickAttack, isCharged: false, isAnnounced: false};
                     if (gamestatus.timer != 0) {
                         if (gamestatus.enemyAttackAmount == 1) {
                             // The cooldown of the second move of the boss is a random value of original values, minus the fast attack duration, and minimum of 0.5s.
@@ -6357,8 +6541,10 @@ export class PoGoAPI {
             gamestatus.enemyCooldown -= 0.5;
             if (gamestatus.enemyCooldown <= 0) {
                 gamestatus.enemyCooldown = 0;
+                gamestatus.lastEnemyMoveType = gamestatus.enemyActiveMove?.move.type;
                 if (gamestatus.enemyPrepPhase === true) {
                     gamestatus.enemyPrepPhase = false;
+                    gamestatus.enemyActiveMove!.isAnnounced = true;
                     if (gamestatus.enemyActiveMove?.isCharged) {
                         gamestatus.enemyEnergy += defenderCinematicAttack.energyDelta;
                     }
@@ -7224,6 +7410,8 @@ export class PoGoAPI {
             enemyHP: gamestatus.enemyPokemonMaxHealth - gamestatus.enemyPokemonDamage + "/" + gamestatus.enemyPokemonMaxHealth,
             hasUsedChargedMove: gamestatus.chargedMoveEnd,
             allyMessage: gamestatus.allyCurrentMessage?.message || null,
+            enemyMessage: gamestatus.enemyCurrentMessage?.message || null,
+            currentEnemySelectedType: gamestatus.enemyActiveMove?.move.type || null,
             landedMove: landedmove,
             landedMoveIndex,
             receivedDodgedDamage: gamestatus.enemyAttackWasDodged,
@@ -7599,7 +7787,7 @@ export class PoGoAPI {
                     }
 
                     gamestatus.allyCurrentMessage = {
-                        message: "Switched Pokémon",
+                        message: "Switched Pokémon (slot 0)",
                         damage: 0,
                         duration: 0,
                         color: "#a2fa85"
@@ -7625,7 +7813,7 @@ export class PoGoAPI {
                     }
 
                     gamestatus.allyCurrentMessage = {
-                        message: "Switched Pokémon",
+                        message: "Switched Pokémon (slot 1)",
                         damage: 0,
                         duration: 0,
                         color: "#a2fa85"
@@ -7651,7 +7839,7 @@ export class PoGoAPI {
                     }
 
                     gamestatus.allyCurrentMessage = {
-                        message: "Switched Pokémon",
+                        message: "Switched Pokémon (slot 2)",
                         damage: 0,
                         duration: 0,
                         color: "#a2fa85"

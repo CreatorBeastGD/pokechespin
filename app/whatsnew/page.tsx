@@ -9,6 +9,21 @@ import Image from "next/image";
 
 const novedades = [
     {
+        title: "🎂 Another year of PokéChespin. Thank you all for your support!",
+        desc: "So... Yeah, this is the 2nd anniversary of PokéChespin!\n"+
+            "This was a wild ride of a year for this project. With new additions like turn by turn players on both raids and max battles, move editor and creators, and even a realtime player for raids. There has been a lot of work done on this project, and I hope you all have enjoyed it!\n"+
+            "As I said before, it is incredible to think that some dumb project that started out of curiosity to check how much damage a raid boss dealt to you has become what it is today. Both a reference for Max Battles and for Raids, which was truly amazing and unexpected to me. And of course, this has been thanks to you. r/TheSilphRoad, PoGoRaids, the NFL Research Team, SoloRaidArchive, and a bunch of expert solo raiders (TheJayLife, xRage, DarKnight, SpiritedBloom, Origami777... To name a few) have made all of this possible. Thanks to all of you!\n"+
+            "I want to thank all of you for your support, and for using PokéChespin. I hope you all have enjoyed it, and I hope you all continue to enjoy it in the future! No stopping with the journey yet!\n",
+        date: "2026-12-31 🎂"
+    },
+    {
+        title: "v1.51 (Solo Multi-Simulator!)",
+        desc: "+ Added a new feature to PokéChespin called 'Solo Multi-Simulator'!\n"+
+            ">>>>>> This new feature allows you to simulate multiple battles at once, selecting specific strategies for each Pokémon!\n"+
+            ">>>>>> As of right now, only DPS and Catch Tanking strategies are supported.\n",
+        date: "2026-12-31",
+    },
+    {
         title: "v1.50 (Config Export/Import!)",
         desc: "+ Added import/export functionality for your configurations on PokéChespin!\n"+
             ">>>>>> Now you can export your configurations to a JSON file, and import them back later, allowing you to share your configurations with others or backup them for later use!\n"+
@@ -1438,7 +1453,7 @@ export default function WhatsNewPage() {
 				<div className="w-full">
 					<div className="space-y-4">
 						{novedades.map((item, idx) => (
-							<Card key={idx} className={idx === 0 ? "" : ""}>
+							<Card key={idx} className={idx === 0 ? "bg-pink-900 font-bold border border-pink-500 border-4" : ""}>
 								<CardHeader>
 									<div className="flex justify-between items-center">
 										<h2 className="text-xl font-semibold">{item.title}</h2>

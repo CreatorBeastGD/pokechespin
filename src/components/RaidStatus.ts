@@ -19,7 +19,7 @@ export class RaidStatus {
     enemyEnergy: number = 0;
 
     allyActiveMove: {move: any, isCharged: boolean, isSecondCharged?: boolean} | null = null;
-    enemyActiveMove: {move: any, isCharged: boolean} | null = null;
+    enemyActiveMove: {move: any, isCharged: boolean, isAnnounced?: boolean} | null = null;
 
     activeAllyIndex: number = 0;
 
@@ -72,6 +72,7 @@ export class RaidStatus {
     enemyAttackWasDodged: boolean = false;
     lastEnemyDamageReceived: number = 0;
     lastAllyDamageDone: number = 0;
+    lastEnemyMoveType: string | null = null;
 
     chargedMoveChance = 0.3;
 
@@ -87,6 +88,8 @@ export class RaidStatus {
         enemyHP: string;
         hasUsedChargedMove: boolean;
         allyMessage: string | null;
+        enemyMessage: string | null;
+        currentEnemySelectedType: string | null;
         landedMove: "f" | "c" | "d" | "fr" | "cr" | "dr" | "c2" | "c2r" | null;
         landedMoveIndex: number | null;
         receivedDodgedDamage: boolean;
