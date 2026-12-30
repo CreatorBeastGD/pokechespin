@@ -453,7 +453,7 @@ const typeColors: { [key: string]: string } = {
                         <p className="text-xs">Ally Energy: {entry.allyEnergy}</p>
                         <p className="text-sm"><strong>Enemy HP:</strong> {entry.enemyHP}</p>
                         <div className="w-full relative h-2 rounded-full bg-gray-500">
-                          <Progress value={parseFloat((parseFloat(entry.enemyHP)/parseFloat(entry.enemyHP.split("/")[1])).toFixed(2)) * 100} className="w-full absolute top-0 left-0 z-10 bg-transparent dark:bg-transparent" color={hpColor(parseFloat(entry.enemyHP)/parseFloat(entry.enemyHP.split("/")[1]))} />
+                          <Progress value={parseFloat((parseFloat(entry.enemyHP)/parseFloat(entry.enemyHP.split("/")[1])).toFixed(2)) * 100} className="w-full absolute top-0 left-0 z-10 bg-transparent dark:bg-transparent" color={enemyHpColor(parseFloat(entry.enemyHP)/parseFloat(entry.enemyHP.split("/")[1]))} />
                           <Progress value={parseFloat(((parseFloat(entry.enemyHP)+entry.lastDamageDoneToEnemy)/parseFloat(entry.enemyHP.split("/")[1])).toFixed(2)) * 100} className="w-full absolute top-0 left-0" color={"bg-orange-500"} />
                         </div>
                         <p className="text-xs pt-2">DPS: {(((parseFloat(entry.enemyHP.split("/")[1]))-parseFloat(entry.enemyHP))/ entry.turn).toFixed(2)}</p>
