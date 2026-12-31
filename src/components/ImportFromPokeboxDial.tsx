@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import Image from "next/image";
-import { Package } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { PoGoAPI } from "../../lib/PoGoAPI";
 import { OwnerError, isNumber } from "../../lib/pokebox/box";
@@ -13,12 +13,13 @@ import { useOwner, useBox, type BoxState } from "./use-pokebox";
 const POKEBOX_PAGE = "https://www.pokebattler.com/pokebox";
 const ROWS = 60;
 
-const button = "inline-flex min-h-10 items-center justify-center gap-2 rounded-md px-4 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400 disabled:opacity-50";
-const quiet = `${button} border border-gray-300 bg-white text-gray-900 hover:bg-gray-100 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100 dark:hover:bg-gray-800`;
-const strong = `${button} bg-blue-700 text-white hover:bg-blue-800`;
-const field = "h-11 w-full shrink-0 rounded-md border border-gray-400 bg-white px-3 text-base text-gray-900 placeholder:text-gray-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-600 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100 dark:placeholder:text-gray-400";
-const link = "text-blue-700 underline dark:text-blue-400";
-const small = "text-sm text-gray-600 dark:text-gray-300";
+const focus = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-400";
+const button = `inline-flex min-h-10 items-center justify-center gap-2 rounded-md px-4 text-sm font-medium text-white disabled:opacity-50 ${focus}`;
+const quiet = `${button} bg-gray-800 hover:bg-gray-700`;
+const strong = `${button} bg-blue-700 hover:bg-blue-800`;
+const field = `h-11 w-full shrink-0 rounded bg-gray-800 px-2 text-base text-white placeholder:text-gray-400 ${focus}`;
+const link = "text-blue-400 hover:underline";
+const small = "text-sm text-gray-300";
 
 type PokeboxButtonProps = {
   kind: BattleKind;
@@ -34,7 +35,7 @@ type PokeboxButtonProps = {
   onFill: (picks: SlotPokemon[], first: number) => void;
 };
 
-/** One quiet button; everything about the Pokebox is behind it. Nothing is asked before it is opened. */
+/** One button under the normal search; everything about the Pokebox is behind it. Nothing is asked before it is opened. */
 export function PokeboxButton(props: PokeboxButtonProps) {
   const [open, setOpen] = useState(false);
 
@@ -48,15 +49,17 @@ export function PokeboxButton(props: PokeboxButtonProps) {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <button type="button" data-pokebox-button className={`${quiet} mb-2`}>
-          <Package className="h-4 w-4" aria-hidden />
+        <Button type="button" data-pokebox-button className="mb-2 mr-2 h-10 text-white">
           Import from Pokebox
-        </button>
+          <Image unoptimized src="/pokebattler.ico" alt="" width={20} height={20} />
+        </Button>
       </DialogTrigger>
-      <DialogContent className="flex max-h-[92dvh] w-[calc(100%-1rem)] max-w-xl flex-col gap-3 rounded-lg focus:outline-none border-gray-300 bg-white p-4 text-gray-900 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 sm:p-6">
+      <DialogContent className="flex max-h-[92dvh] w-[calc(100%-1rem)] max-w-2xl flex-col gap-3 rounded-lg border-2 border-white bg-black p-4 text-white focus:outline-none dark:border-white dark:bg-black sm:p-6">
         <DialogHeader className="pr-8 text-left">
           <DialogTitle>Import from Pokebox</DialogTitle>
-          <DialogDescription className={small}>Your own Pokémon from your Pokebox at Pokebattler. No sign-in needed.</DialogDescription>
+          <DialogDescription className={small}>
+            PokéChespin integrates with <a className={link} href="https://pokebattler.com" target="_blank" rel="noopener noreferrer">Pokebattler</a>: import your own Pokémon directly from your Pokebox. No sign-in needed.
+          </DialogDescription>
         </DialogHeader>
         <Pokebox {...props} onFill={fill} />
       </DialogContent>
@@ -106,7 +109,7 @@ function OwnerForm({ owner, onDone, onCancel }: { owner: string; onDone: () => v
         <button type="submit" className={strong} disabled={!cleanOwner(typed)}>Open Pokebox</button>
         {onCancel && <button type="button" className={quiet} onClick={onCancel}>Cancel</button>}
       </div>
-      <p className="text-xs text-gray-600 dark:text-gray-400">
+      <p className="text-xs text-gray-300">
         A Pokebattler <a className={link} href="https://pokebattler.com/user/subscription?promo=POKECHESPIN20" target="_blank" rel="noopener noreferrer">subscription</a> gives more Pokebox slots and supports PokéChespin, with 20% off the first month.
       </p>
     </form>
@@ -150,7 +153,7 @@ function RetryButton({ onRetry, label }: { onRetry: () => void; label: string })
 
 function Note({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div role="alert" className="rounded-md border border-gray-300 p-4 text-sm dark:border-gray-700">
+    <div role="alert" className="rounded-lg border border-gray-200 p-4 text-sm">
       <p className="mb-1 font-semibold">{title}</p>
       <div>{children}</div>
     </div>
@@ -198,14 +201,14 @@ function PokemonPicker({ box, kind, slot, teamSize, pokemonList, allMoves, image
           {several ? "Choose one" : "Choose several"}
         </button>
       </div>
-      <ul ref={list} className="min-h-0 flex-1 divide-y divide-gray-200 overflow-y-auto rounded-md border border-gray-300 dark:divide-gray-700 dark:border-gray-700">
+      <ul ref={list} className="flex min-h-0 flex-1 flex-wrap content-start justify-center gap-3 overflow-y-auto rounded-lg border border-gray-200 p-3">
         {found.slice(0, rows).map(({ pokemon, id, name }) => (
-          <Row key={pokemon.key} pokemon={pokemon} name={name} picture={PoGoAPI.getPokemonImageByID(id, imageLinks, pokemon.shiny)} one={fitOf(pokemon)} kind={kind}
+          <Tile key={pokemon.key} pokemon={pokemon} name={name} id={id} picture={PoGoAPI.getPokemonImageByID(id, imageLinks, pokemon.shiny)} one={fitOf(pokemon)} kind={kind}
             place={several ? chosen.indexOf(pokemon.key) + 1 : null} full={chosen.length >= teamSize} onTap={tap} />
         ))}
-        {found.length === 0 && <li className="p-4 text-sm">No Pokémon with this name in the Pokebox.</li>}
+        {found.length === 0 && <li className="w-full p-4 text-center text-sm">No Pokémon with this name in the Pokebox.</li>}
         {found.length > rows && (
-          <li className="p-2 text-center"><button type="button" className={quiet} onClick={() => setRows(rows + ROWS)}>Show more ({found.length - rows})</button></li>
+          <li className="w-full p-2 text-center"><button type="button" className={quiet} onClick={() => setRows(rows + ROWS)}>Show more ({found.length - rows})</button></li>
         )}
       </ul>
       {several && (
@@ -217,8 +220,9 @@ function PokemonPicker({ box, kind, slot, teamSize, pokemonList, allMoves, image
   );
 }
 
-type RowProps = {
+type TileProps = {
   pokemon: BoxPokemon;
+  id: string;
   name: string;
   picture: string;
   one: Fit;
@@ -229,39 +233,44 @@ type RowProps = {
   onTap: (key: string, one: Fit) => void;
 };
 
-function Row({ pokemon, name, picture, one, kind, place, full, onTap }: RowProps) {
+/** The colours that the pictures have everywhere on this site. */
+const background = (id: string) =>
+  PoGoAPI.IsShadow(id) ? "bg-gradient-to-t from-purple-900 to-violet-100"
+    : PoGoAPI.IsMega(id) ? "bg-gradient-to-br from-red-200 via-green-200 to-blue-200"
+      : PoGoAPI.IsPrimal(id) ? "bg-gradient-to-br from-blue-500 to-red-500" : "bg-white";
+
+function Tile({ pokemon, id, name, picture, one, kind, place, full, onTap }: TileProps) {
   const { slot, unknownMoves } = one;
   const moves = slot ? [slot.fastMove, slot.chargedMove, slot.secondChargedMove].filter(Boolean).map((move) => PoGoAPI.formatMoveName(move.moveId)) : [];
+  const coin = kind === "max" && (pokemon.gigantamax ? "gigantamax" : pokemon.dynamax ? "dynamax" : null);
   const marks = [
     slot && kind === "raid" && PoGoAPI.IsMega(slot.pokemon.pokemonId) && `Mega level ${slot.megaLevel}`,
-    kind === "max" && (pokemon.gigantamax || pokemon.dynamax) && `${pokemon.gigantamax ? "Gigantamax" : "Dynamax"}, Max Moves ${pokemon.maxMoves.join("/")}`,
-    kind === "max" && !pokemon.gigantamax && !pokemon.dynamax && "Not a Dynamax Pokémon",
+    coin && `Max Moves ${pokemon.maxMoves.join("/")}`,
+    kind === "max" && !coin && "Not a Dynamax Pokémon",
     pokemon.bestBuddy && "Best Buddy",
     pokemon.unavailable && "Marked unavailable",
   ].filter(Boolean);
   return (
-    <li>
+    <li className="flex">
       <button type="button" disabled={!slot || (full && place === 0)} aria-pressed={place === null ? undefined : place > 0} onClick={() => onTap(pokemon.key, one)}
-        className={`flex w-full items-center gap-3 p-2 text-left focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600 enabled:hover:bg-gray-100 disabled:opacity-60 dark:focus-visible:outline-blue-400 dark:enabled:hover:bg-gray-800 ${place ? "bg-blue-100 dark:bg-blue-950" : ""}`}>
-        <span className="flex h-12 w-12 shrink-0 items-center justify-center">
-          {picture && <Image unoptimized loading="lazy" src={picture} alt="" width={48} height={48} className="h-12 w-12 object-contain" />}
+        className={`flex w-32 flex-col items-center gap-1 rounded-lg border-2 p-1.5 text-center text-xs text-gray-200 enabled:hover:bg-gray-800 disabled:opacity-60 ${focus} ${place ? "border-blue-400 bg-gray-800" : "border-transparent"}`}>
+        <span className={`relative flex h-[100px] w-[100px] shrink-0 items-center justify-center rounded-lg border border-gray-200 ${background(id)}`}>
+          {picture && <Image unoptimized loading="lazy" src={picture} alt="" width={92} height={92} className="h-[92px] w-[92px] object-scale-down" />}
+          {coin && <Image unoptimized loading="lazy" src={`https://static.pokebattler.com/images/${coin}_coin.png`} alt={coin === "dynamax" ? "Dynamax" : "Gigantamax"} width={20} height={20} className="absolute bottom-1 left-1 h-5 w-5 object-scale-down" />}
+          {place !== null && (
+            <span aria-hidden className={`absolute right-1 top-1 flex h-7 w-7 items-center justify-center rounded-full border text-sm ${place ? "border-white bg-blue-700 text-white" : "border-gray-500 bg-white/80"}`}>
+              {place > 0 && place}
+            </span>
+          )}
         </span>
-        <span className="min-w-0 flex-1">
-          <span className="block font-medium">
-            {name}
-            {pokemon.nickname && <span className="font-normal text-gray-600 dark:text-gray-300"> &quot;{pokemon.nickname}&quot;</span>}
-          </span>
-          <span className={`block ${small}`}>Level {slot ? slot.stats[0] : pokemon.level}, IVs {pokemon.ivs.join("/")}{pokemon.cp > 0 && `, CP ${pokemon.cp}`}</span>
-          {moves.length > 0 && <span className={`block ${small}`}>{moves.join(", ")}</span>}
-          {marks.length > 0 && <span className="block text-xs text-gray-600 dark:text-gray-300">{marks.join(" | ")}</span>}
-          {!slot && <span className="block text-xs">This calculator does not have this Pokémon yet.</span>}
-          {unknownMoves.length > 0 && <span className="block text-xs text-amber-800 dark:text-amber-300">Not known here: {unknownMoves.map((move) => PoGoAPI.formatMoveName(move)).join(", ")}.{slot && (!slot.fastMove || !slot.chargedMove) && " Choose a move after the import."}</span>}
-        </span>
-        {place !== null && (
-          <span aria-hidden className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border text-sm ${place ? "border-blue-700 bg-blue-700 text-white" : "border-gray-400"}`}>
-            {place > 0 && place}
-          </span>
-        )}
+        <span className="text-sm font-medium leading-tight text-white">{name}</span>
+        {pokemon.nickname && <span className="max-w-full break-words">&quot;{pokemon.nickname}&quot;</span>}
+        <span>Lv. {slot ? slot.stats[0] : pokemon.level} | {pokemon.ivs.join("/")}</span>
+        {pokemon.cp > 0 && <span>CP {pokemon.cp}</span>}
+        {moves.length > 0 && <span>{moves.join(", ")}</span>}
+        {marks.map((mark) => <span key={String(mark)} className="text-gray-300">{mark}</span>)}
+        {!slot && <span>This calculator does not have this Pokémon yet.</span>}
+        {unknownMoves.length > 0 && <span className="text-amber-300">Not known here: {unknownMoves.map((move) => PoGoAPI.formatMoveName(move)).join(", ")}.{slot && (!slot.fastMove || !slot.chargedMove) && " Choose a move after the import."}</span>}
       </button>
     </li>
   );

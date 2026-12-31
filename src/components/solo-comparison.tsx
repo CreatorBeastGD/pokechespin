@@ -8,6 +8,7 @@ export function SoloComparison({ own, server, notes }: { own: SoloSummary | null
   const columns = [...(own ? [{ name: "PokéChespin", of: own }] : []), { name: "Pokebattler server", of: server }];
   const rows: [string, (s: SoloSummary) => string][] = [
     ["Won in time", (s) => `${percent(s.winRatio)} of ${s.battles} battles`],
+    ["Average time of won battles", (s) => (s.wonInMs !== null ? `${(s.wonInMs / 1000).toFixed(1)} s` : s.winRatio > 0 ? "only known when all are won" : "none won")],
     ["Boss HP taken in time", (s) => `${Math.round(s.damage)} (${percent(s.damage / s.bossHp)})`],
     ["Calculated in", speed],
   ];

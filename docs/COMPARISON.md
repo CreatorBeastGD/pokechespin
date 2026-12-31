@@ -2,30 +2,31 @@
 
 Compared on Dec 31, 2026 with fight-beta: 120 raids of the page, 30 battles of PokéChespin against 100 of the server. PokéChespin's calculation (`PoGoAPI.advancedSimulationMultiTeam`) is the reference and is shown first. Several teams: `COMPARISON-several-teams.md`.
 
-12 raids show no difference. The other 108 have 249 differences: 238 have a known cause, 11 have none. The HP of every Pokémon and boss, the energy, and all damage are equal, except for enraged bosses and the friendship bonus.
+12 raids show no difference. The other 108 have 242 differences: 231 have a known cause, 11 have none. The HP of every Pokémon and boss, the energy, and all damage are equal, except for enraged bosses and the friendship bonus.
 
 A cause was found by putting the server's rule into a copy of PokéChespin's battle (`lib/pokebattler/parity/rules.ts`) and running it. With all the rules in, 19 differences in 15 raids are left.
 
 ## What differs
 
-"Looks right" is what the evidence says today. Nothing here is decided. A difference can have several causes, so the counts add up to more than 249.
+"Looks right" is what the evidence says today. Nothing here is decided. A difference can have several causes, so the counts add up to more than 242.
 
 | Difference | Seen in | PokéChespin | Server | Example (PokéChespin / server) | Looks right |
 |---|---|---|---|---|---|
 | Pause between boss attacks | 90 | 1.5, 2.0 or 2.5 s | 1.5 or 2.0 s | Dialga: 2.50 / 2.25 s between fast hits | **Open.** The Solo Raid Archive says 1.5 or 2.0 s. PokéChespin's real-time player uses 2.0 or 2.5 s, so its two engines differ |
-| Boss's charged attack | 79 | 50 % when it has the energy, after a full pause | 30 %, 0.5 s after its last attack | Dialga: 37.3 / 33.7 fainted | Chance: **open**, PokéChespin's real-time player also uses 30 %. Order: **neither**. The archive has a full pause before it and the next attack 0.5 s after it lands |
-| Two hits in the same half second | 49 | the boss's pause is 1 ms short, so its knock-out comes first and the Pokémon's own hit is lost | both count | Kyogre, Tier 5: about 3 % of the time to win | **Server** on the pause: `-1501` lasts 1499 ms |
-| End of the battle | 43 | plays until the boss has fainted | stops at the timer or when the team has fainted three times, then estimates | Mega Mewtwo Y, Super Mega: 4218 / 1437 s | **PokéChespin**. The estimate is far off when the boss is enraged at the end |
+| Boss's charged attack | 81 | 50 % when it has the energy, after a full pause | 30 %, 0.5 s after its last attack | Dialga: 37.3 / 33.7 fainted | Chance: **open**, PokéChespin's real-time player also uses 30 %. Order: **neither**. The archive has a full pause before it and the next attack 0.5 s after it lands |
+| Two hits in the same half second | 53 | the boss's pause is 1 ms short, so its knock-out comes first and the Pokémon's own hit is lost | both count | Kyogre, Tier 5: about 3 % of the time to win | **Server** on the pause: `-1501` lasts 1499 ms |
+| End of the battle | 39 | plays until the boss has fainted | stops at the timer or when the team has fainted three times, then estimates | Mega Mewtwo Y, Super Mega: 4218 / 1437 s | **PokéChespin**. The estimate is far off when the boss is enraged at the end |
 | Hits on a Pokémon that is still coming in | 40 | count, also during the relobby | do not count | Dialga: about 2 of the 3.6 fainted Pokémon | **Unknown** |
-| Enraged Shadow boss: strength | 37 | 1.8 x attack, 3.2 x defense | 1.81 x and 3.0 x, on the base value only | Shadow Lapras: 42 / 48 per charged hit | **PokéChespin**: the archive gives 1.8 and 3.2 |
-| Enraged Shadow boss: HP | 17 | 20 % more | the same as before | Shadow Lapras: 349 / 249 s; 269 s without the extra HP | **Open.** The archive does not mention extra HP, and PokéChespin's other simulator adds none |
+| Enraged Shadow boss: strength | 31 | 1.8 x attack, 3.2 x defense | 1.81 x and 3.0 x, on the base value only | Shadow Lapras: 42 / 48 per charged hit | **PokéChespin**: the archive gives 1.8 and 3.2 |
 | Friendship | 13 | twice the bonus, by a setting that is on at first | the normal bonus: 3, 5, 7, 10, 12 % | Best friends: 132 / 121 per charged hit | **Different setting.** The game's data has the normal bonus |
 | Mega "+" moves | 8 | hit at the end of the animation | hit after 1.0 of 2.5 s | Dynamic Punch+: 2.50 / 1.00 s | **Open.** The game's data has 1.0 s, but the server puts every other move at the end |
-| Tier 1 Shadow boss | 4 | gets enraged | never | Shadow Beldum: 28 / 15 s | **PokéChespin**: the server's behavior is a known gap |
+| Tier 1 Shadow boss | 3 | gets enraged | never | Shadow Beldum: 22 / 15 s | **PokéChespin**: the server's behavior is a known gap |
 | Enraged Super Mega boss | 4 | a quarter of the damage | 4 x defense | 21 / 22 per hit | **Open**, 1 point per hit |
-| Dodging | 4 | costs 1.0 s | costs 0.5 s | Kyogre: 684 / 646 s | **PokéChespin**: the archive says 1.0 s |
+| Dodging | 5 | costs 1.0 s | costs 0.5 s | Kyogre: 684 / 646 s | **PokéChespin**: the archive says 1.0 s |
 | Mega in a Super Mega Raid | 3 | stays in its place | is sent in when the boss gets enraged | first hit 1.0 / 0.5 s | **Unknown** |
-| Shadow boss below 15 % HP | 2 | calms down and attacks on | stops attacking and never calms down | Shadow Onix: no attack in the last 33 s | **PokéChespin**: an error of the server |
+| Shadow boss below 15 % HP | 4 | calms down and attacks on | stops attacking and never calms down | Shadow Onix: no attack in the last 33 s | **PokéChespin**: an error of the server |
+
+An enraged Shadow boss used to get 20 % more HP here. Its author confirmed that this was a mistake, and it is gone from both simulations (`advancedSimulation`, `advancedSimulationMultiTeam`): Shadow Lapras went from 349 to 269 s, the server says 249 s.
 
 The time after a faint is equal: 1.0 s until the next Pokémon is in, and the relobby counts from the last faint.
 

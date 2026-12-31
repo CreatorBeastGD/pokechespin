@@ -6,7 +6,7 @@
  */
 import { PoGoAPI } from "../../PoGoAPI";
 import { RAID_TIERS, movesOf, toRaidAnswer, toRaidFight } from "../mapping";
-import { ownSoloSummary, soloRaidFromPage, type SoloSummary } from "../solo";
+import { ownSoloSummary, serverSoloSummary, soloRaidFromPage, type SoloSummary } from "../solo";
 import { firstVisit, pageFromAddress, type Page } from "./pages";
 import { ask, loadGameData, used } from "./run";
 import { cases, readAnswer, readGameData, writeAnswer, writeGameData } from "./store";
@@ -25,7 +25,7 @@ export async function ownSoloBattles(page: Page, types: any[], roles: string[], 
         page.attackerStats, page.defenderStats, page.raidMode, page.bonusAttacker, page.bonusDefender, page.attacker.length, types, false,
         page.relobbyTime, page.raidMode.endsWith("shadow"), 1, false, page.boost, false, null, roles,
       );
-      battles.push({ success, totalTDO, turns: log.length });
+      battles.push({ success, totalTDO, seconds: log[log.length - 1]?.turn ?? 0 });
     }
     return battles;
   } finally {
@@ -40,7 +40,7 @@ async function main() {
   const all = cases(CORPUS);
   const data = mode === "stored" ? readGameData(CORPUS) : await loadGameData();
   if (mode === "record") writeGameData(CORPUS, used(data, all));
-  const share = (s: SoloSummary) => `${(s.winRatio * 100).toFixed(0)} % won, ${((s.damage / s.bossHp) * 100).toFixed(1)} % of the boss`;
+  const share = (s: SoloSummary) => `${(s.winRatio * 100).toFixed(0)} % won, ${((s.damage / s.bossHp) * 100).toFixed(1)} % of the boss${s.wonInMs === null ? "" : `, won in ${(s.wonInMs / 1000).toFixed(1)} s`}`;
   for (const c of all.filter((x) => x.name.includes(filter))) {
     try {
       const page = pageFromAddress(c.address, data);
@@ -52,7 +52,7 @@ async function main() {
       if (mode === "record") writeAnswer(CORPUS, c.name, stored);
       if (JSON.stringify(stored.request) !== JSON.stringify(request)) throw new Error("the request has changed: record the answer again");
       const own = ownSoloSummary(await ownSoloBattles(page, data.types, roles, runs), RAID_TIERS[page.raidMode].hp);
-      const server = toRaidAnswer(input, stored.answer);
+      const server = serverSoloSummary(toRaidAnswer(input, stored.answer));
       console.log(`${c.name}: ${share(own)} / ${share(server)} (damage ${((server.damage / own.damage - 1) * 100).toFixed(1)} %)`);
     } catch (error) {
       console.log(`${c.name}: ${error instanceof Error ? error.message : error}`);

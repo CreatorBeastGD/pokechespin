@@ -69,11 +69,6 @@ export const RULES = {
                 return serverEstimate({time, battleLog, attackerFaints, attackerDamage, neededRelobbies}, Calculator.getEffectiveStaminaForRaid(0, 15, 40, raidMode), defenderDamage[currentAttackerIndex] / attackerHealth[currentAttackerIndex], raidMode);
             }`]],
   },
-  "enraged-hp": {
-    says: "An enraged Shadow boss has no more HP than before.",
-    code: [["defenderHealth = defenderHealth * 1.2;", ""]],
-    for: shadow,
-  },
   "enraged-stats": {
     says: "Enraged Shadow boss: attack (1.81 x base + IV), defense (3 x base + IV). Theirs: 1.8 x and 3.2 x (base + IV).",
     code: [

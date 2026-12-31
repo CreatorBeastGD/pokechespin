@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { UnsupportedError, partySize, toRaidAnswer, toRaidFight } from "../mapping";
-import { ownSoloSummary, soloRaidFromPage } from "../solo";
+import { ownSoloSummary, serverSoloSummary, soloRaidFromPage } from "../solo";
+import type { RaidAnswer } from "../types";
 import { firstVisit, ownBattles, pageFromAddress } from "../parity/pages";
 import { ownBattle, serverAverages } from "../parity/steps";
 import { cases, readAnswer, readGameData } from "../parity/store";
@@ -69,7 +70,11 @@ test("the Solo Multi-simulator asks for one trainer without party and friends", 
 });
 
 test("the summary of the Solo Multi-simulator", () => {
-  assert.deepEqual(ownSoloSummary([{ success: true, totalTDO: [400, 300] }, { success: false, totalTDO: [200, 100] }], 600), { battles: 2, winRatio: 0.5, damage: 450, bossHp: 600 });
+  assert.deepEqual(ownSoloSummary([{ success: true, totalTDO: [400, 300], seconds: 90 }, { success: false, totalTDO: [200, 100], seconds: 180 }], 600), { battles: 2, winRatio: 0.5, damage: 450, bossHp: 600, wonInMs: 90000 });
+  assert.equal(ownSoloSummary([{ success: false, totalTDO: [200], seconds: 180 }], 600).wonInMs, null);
+  const server = { winRatio: 1, timeToWinMs: 95000 } as RaidAnswer;
+  assert.equal(serverSoloSummary(server).wonInMs, 95000);
+  assert.equal(serverSoloSummary({ ...server, winRatio: 0.9 }).wonInMs, null);
 });
 
 test("every address of both lists has a stored answer to today's request", () => {

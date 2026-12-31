@@ -11,7 +11,7 @@ Run it again from the recorded answers: `npm run parity:teams`, `npm run parity:
 
 Of 75 raids, 13 show no difference and 8 differ only in the averages. The time to win differs by 5.5 % on average.
 
-Since then the request counts the relobby from the faint like PokéChespin (cause 6 is gone) and no longer plays the energy bug when it is switched off, and the comparison finds smaller differences in the boss's pauses. `docs/parity-raid-several-teams.txt` is from after that change; the numbers in this document are from before it.
+Since then the request counts the relobby from the faint like PokéChespin (cause 6 is gone) and no longer plays the energy bug when it is switched off, and the comparison finds smaller differences in the boss's pauses. `docs/parity-raid-several-teams.txt` is from after that change; the numbers in this document are from before it. An enraged Shadow boss no longer gets 20 % more HP either (a mistake, says the author): in the Shadow raids the time to win now differs by at most 15 %, and with many trainers the server is the slower one.
 
 To test the causes, the server's rules were put into a throwaway copy of PokéChespin's battle, one after the other:
 
@@ -31,7 +31,7 @@ To test the causes, the server's rules were put into a throwaway copy of PokéCh
 | 2 | Estimate after that stop leaves out the later relobbies | time up to 7 % too short with one Pokémon per team | **PokéChespin** | plays on | `summarizer.rs:314` |
 | 3 | Boss attacks: charged 50 % / 30 %; pause 1.5, 2.0 or 2.5 s / 1.5 or 2.0 s, and 0.5 s before a charged attack | pause in 13 raids, 6 to 11 %; the main cause of the fainted count | **Open.** His newer simulator also uses 30 % (`src/components/RaidStatus.ts:77`) | 3373, 3449 | `strategies/registry.rs:133`, `strategies/defender_random_attack.rs:19-22` |
 | 4 | His boss pauses last 1 ms less than written, so its hits drift ahead of the half-second grid and beat a trainer's hit that would land at the same moment | his battles are 2 to 3 % longer | **Server** on the pause: `-1501` is raised in the same tick and lasts 1499 ms | 3449 with the count at the end of the loop | on the grid |
-| 5 | Shadow boss: 20 % more HP when enraged / none; gems one per trainer every 5 s until 8 / always calm after 10 s; enraged damage | 2 to 5 trainers 7 to 23 % shorter on the server; won 0 / 86 % in shadow-t5-2 | **HP open** (his other simulator adds none). **Gems: PokéChespin** follows the number of trainers; the server's 10 s is marked as an assumption | 3342, 3268, 3278 | `formulas.rs:175`, 179-180, `simulate_port.rs:2407` |
+| 5 | Shadow boss: 20 % more HP when enraged / none; gems one per trainer every 5 s until 8 / always calm after 10 s; enraged damage | 2 to 5 trainers 7 to 23 % shorter on the server; won 0 / 86 % in shadow-t5-2 | **HP: server**, the author has removed it. **Gems: PokéChespin** follows the number of trainers; the server's 10 s is marked as an assumption | 3342, 3268, 3278 | `formulas.rs:175`, 179-180, `simulate_port.rs:2407` |
 | 6 | A relobby takes 1 s more on the server (the second after a faint, then the relobby) | 42 raids, 8.5 / 9.5 s to the next hit | **Open** | 3437 | `formulas.rs:21`, `individual_simulator.rs` ~4624 |
 | 7 | Each Party Power takes 0.5 s on the server | 3.7 to 11.2 % longer | **Open.** Charging and doubling agree | 3272 | `individual_simulator.rs:211-243` |
 | 8 | Friendship: his "double friendship bonus" setting | 2 to 12 % longer on the server | **Different setting**: with it off and the other rules in, all five are within 0.5 % | `lib/calculations.ts:526` | normal bonus |
@@ -46,6 +46,8 @@ To test the causes, the server's rules were put into a throwaway copy of PokéCh
 - Party raids keep about 3 % (party-4-shadow 4.5 %), boost-mega-last 6 % (cause 9 was not put into the copy).
 
 ## Solo Multi-simulator
+
+Four raids are always won on both sides. The average time of the won battles, his / server: Tyranitar 95.0 / 97.7 s, with dodging 101.7 / 102.1 s, Mega Charizard 243.5 / 256.9 s, second charged move 86.0 / 89.7 s.
 
 Boss HP taken inside the timer, his / server: 4 raids equal (both 100 %), 14 more within 8 %, and these stand out: rayquaza -8.1 %, size-1 +14.1 %, mixed -16.4 %, fragile +75.5 %. His trainer swaps out a Pokémon that will not reach its next charged attack and relobbies early (`lib/PoGoAPI.ts` ~5686-5732); the server's stays until it faints and stops after two relobbies. That is read in the code. How much each part contributes was **not tested**.
 
@@ -70,7 +72,7 @@ Browser: 5 clicks (Solo: 3). The two right columns are 5 requests each from Node
 
 ## Questions for the author
 
-1. Does an enraged Shadow boss have 20 % more HP? Only one of the two simulators does it.
+1. (Answered: no 20 % more HP for an enraged Shadow boss.)
 2. Charged attacks 50 % or 30 %, and which pauses? The two simulators differ.
 3. Does using Party Power cost time? Does a dodge cost 1 s or 0.5 s?
 4. Is there an extra second between the last faint and the relobby?

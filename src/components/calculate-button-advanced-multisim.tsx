@@ -10,7 +10,7 @@ import { Progress } from "./ui/progress";
 import { Slider } from "./ui/slider";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import Image from "next/image";
-import { RAID_TIERS, ownSoloSummary, settingNotes, simulateRaid, soloRaidFromPage, stoppedEarlyNotes, type RaidAnswer, type SoloSummary } from "../../lib/pokebattler";
+import { RAID_TIERS, ownSoloSummary, serverSoloSummary, settingNotes, simulateRaid, soloRaidFromPage, stoppedEarlyNotes, type RaidAnswer, type SoloSummary } from "../../lib/pokebattler";
 import { usePieceView, useServerQuestion } from "./use-engine";
 import { ServerStatus } from "./engine";
 import { SoloComparison } from "./solo-comparison";
@@ -240,7 +240,7 @@ const typeColors: { [key: string]: string } = {
     const defenderBonusesMod = [bonusAttacker[0][0], bonusDefender[1], raidMode === "normal" ? bonusDefender[2] : false, raidMode === "normal" ? bonusDefender[3] : 0];
     let completedSimulations = 0;
     const ownStart = performance.now();
-    const battles: { success: boolean; totalTDO: number[] }[] = [];
+    const battles: { success: boolean; totalTDO: number[]; seconds: number }[] = [];
     let completedWins = 0;
 
     let avgTDO = Array(attacker.length).fill(0);
@@ -256,7 +256,7 @@ const typeColors: { [key: string]: string } = {
 
       const { success, totalTDO, turns, log } = await PoGoAPI.RaidSimulatorSTATUS(attacker, defender, quickMove, chargedMove, secondChargedMove, quickMoveDefender, chargedMoveDefender, attackerStats, defenderStats, raidMode, bonusAttacker, defenderBonusesMod, teamCount, allTypes, false, relobbyTime, raidMode.endsWith("shadow"), peopleCount, partyPower, boost, false, null ,roles);
       completedSimulations += 1;
-      battles.push({ success, totalTDO: [...totalTDO] });
+      battles.push({ success, totalTDO: [...totalTDO], seconds: log[log.length - 1]?.turn ?? 0 });
       if (success) {
         completedWins += 1;
         if (log.length < bestTurnCount) {
@@ -396,7 +396,7 @@ const typeColors: { [key: string]: string } = {
         <>
           <SoloComparison
             own={own}
-            server={answer}
+            server={serverSoloSummary(answer)}
             notes={[
               "This simulator plays one trainer alone: the number of teams, Party Power and friendship do not count in either calculation.",
               "PokéChespin's trainer here also swaps a Pokémon that will not reach its next charged attack, and relobbies early. Pokebattler's stays until the Pokémon faints.",

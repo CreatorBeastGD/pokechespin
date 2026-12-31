@@ -6,7 +6,7 @@
  */
 import { UnsupportedError } from "./mapping";
 import { raidFromPage, type RaidPage } from "./page";
-import type { RaidInput } from "./types";
+import type { RaidAnswer, RaidInput } from "./types";
 
 /** `dps`, `dpsd` (dodges charged attacks) or `ct` (Catch Tank), one per Pokémon of the team. */
 export type SoloRole = "dps" | "dpsd" | "ct";
@@ -26,13 +26,22 @@ export type SoloSummary = {
   /** Average damage to the boss within the timer. */
   damage: number;
   bossHp: number;
+  /** Average time of the won battles. `null` when nothing was won, or when it is not known. */
+  wonInMs: number | null;
   /** How long the calculation took. */
   calculationMs?: number;
 };
 
 /** One battle of `RaidSimulatorSTATUS`, or several added up. */
-export function ownSoloSummary(battles: { success: boolean; totalTDO: number[] }[], bossHp: number): SoloSummary {
+export function ownSoloSummary(battles: { success: boolean; totalTDO: number[]; seconds: number }[], bossHp: number): SoloSummary {
   const damage = battles.map((b) => Math.min(bossHp, b.totalTDO.reduce((sum, tdo) => sum + tdo, 0)));
   const average = (values: number[]) => values.reduce((sum, v) => sum + v, 0) / (values.length || 1);
-  return { battles: battles.length, winRatio: average(battles.map((b) => (b.success ? 1 : 0))), damage: average(damage), bossHp };
+  const won = battles.filter((b) => b.success);
+  return {
+    battles: battles.length, winRatio: won.length / (battles.length || 1), damage: average(damage), bossHp,
+    wonInMs: won.length ? average(won.map((b) => b.seconds)) * 1000 : null,
+  };
 }
+
+/** The server's average time counts lost battles too, so it is the time of the won ones only when all were won. */
+export const serverSoloSummary = (answer: RaidAnswer): SoloSummary => ({ ...answer, wonInMs: answer.winRatio === 1 ? answer.timeToWinMs : null });

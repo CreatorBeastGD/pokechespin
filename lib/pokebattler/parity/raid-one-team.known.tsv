@@ -48,46 +48,40 @@ mode-super-mega-no-mega	timing	boss fast to fast	2994.91	2784.62	boss-pause
 mode-super-mega-no-mega	result	time to win	5168568.07	1497692	timer
 mode-super-mega-no-mega	result	fainted Pokémon	212.7	61.5	timer
 mode-t1-shadow	damage	state of the boss	enraged and subdued	never enraged	tier-1-shadow
-mode-t1-shadow	result	time to win	28449	14793	tier-1-shadow, enraged-hp, enraged-stats
-mode-t1-shadow-dratini	damage	state of the boss	enraged and subdued	never enraged	tier-1-shadow
-mode-t1-shadow-dratini	result	time to win	15432.33	11548	enraged-hp, tier-1-shadow, enrage-moment
+mode-t1-shadow	result	time to win	21532.33	14793	tier-1-shadow, enraged-stats
+mode-t1-shadow-dratini	damage	state of the boss	enraged	never enraged	tier-1-shadow
 mode-t3-shadow	damage	own charged hit, boss enraged	42	48	enraged-stats
 mode-t3-shadow	damage	own fast hit, boss enraged	7	8	enraged-stats
 mode-t3-shadow	damage	boss charged hit, boss enraged	123	119	enraged-stats
 mode-t3-shadow	damage	boss fast hit, boss enraged	15	14	enraged-stats
-mode-t3-shadow	timing	boss fast to fast	3010.63	2818.18	boss-pause
-mode-t3-shadow	result	time to win	349163.93	249437	timer, enraged-hp, enraged-stats
-mode-t3-shadow	result	fainted Pokémon	18.57	13.16	enraged-hp, enraged-stats, timer
+mode-t3-shadow	timing	boss fast to fast	3011.78	2818.18	boss-pause
+mode-t3-shadow	result	time to win	269133.23	249437	enraged-stats, timer, same-moment, enrage-moment
 mode-t3-shadow-onix	damage	own fast hit, boss enraged	11	12	enraged-stats
 mode-t3-shadow-onix	damage	boss fast hit, boss enraged	6	5	enraged-stats
 mode-t3-shadow-onix	damage	own charged hit, boss enraged	58	64	enraged-stats
 mode-t3-shadow-onix	damage	boss charged hit, boss enraged	42	39	enraged-stats
 mode-t3-shadow-onix	damage	state of the boss	enraged and subdued	enraged	below-15
-mode-t3-shadow-onix	timing	boss fast to fast	2982.59	2725.81	boss-pause
-mode-t3-shadow-onix	result	time to win	223753.13	172902	enraged-hp, enraged-stats, timer
-mode-t3-shadow-onix	result	fainted Pokémon	6.13	3.24	enraged-hp, enraged-stats, boss-charged
-mode-t3-shadow-onix	result	share of battles won	0	0.96	enraged-hp, enraged-stats
+mode-t3-shadow-onix	timing	boss fast to fast	2976.94	2725.81	boss-pause
+mode-t3-shadow-onix	result	fainted Pokémon	4.53	3.24	enraged-stats, boss-charged, below-15, same-moment
 mode-t3-shadow-stantler	damage	own fast hit, boss enraged	9	10	enraged-stats
 mode-t3-shadow-stantler	damage	own charged hit, boss enraged	55	63	enraged-stats
 mode-t3-shadow-stantler	damage	boss charged hit, boss enraged	74	73	enraged-stats
 mode-t3-shadow-stantler	damage	state of the boss	enraged and subdued	enraged	below-15
-mode-t3-shadow-stantler	timing	boss fast to fast	2493.01	2240	boss-pause
-mode-t3-shadow-stantler	result	time to win	272423	200468	enraged-hp, timer, enraged-stats
-mode-t3-shadow-stantler	result	fainted Pokémon	13.27	9.04	enraged-hp, enraged-stats, boss-charged
+mode-t3-shadow-stantler	timing	boss fast to fast	2492.26	2240	boss-pause
 mode-t5-shadow	damage	own fast hit, boss enraged	2	3	enraged-stats
 mode-t5-shadow	damage	own charged hit, boss enraged	46	52	enraged-stats
 mode-t5-shadow	damage	boss charged hit, boss enraged	37	36	enraged-stats
-mode-t5-shadow	timing	boss fast to fast	2490.41	2238.1	boss-pause
-mode-t5-shadow	result	time to win	1502438.33	1104537	timer, enraged-hp, enraged-stats
-mode-t5-shadow	result	fainted Pokémon	28.2	15.98	timer, enraged-hp, boss-charged, enraged-stats
-mode-t5-shadow-latias	timing	boss fast to fast	2497.39	2281.82	boss-pause
-mode-t5-shadow-latias	result	time to win	2768906.53	1783263	timer, enraged-hp
-mode-t5-shadow-latias	result	fainted Pokémon	174.07	89.96	timer, enraged-hp
+mode-t5-shadow	timing	boss fast to fast	2494.37	2238.1	boss-pause
+mode-t5-shadow	result	time to win	1166093.77	1104537	enraged-stats, timer
+mode-t5-shadow	result	fainted Pokémon	21.33	15.98	boss-charged, enraged-stats, timer
+mode-t5-shadow-latias	timing	boss fast to fast	2493.75	2281.82	boss-pause
+mode-t5-shadow-latias	result	time to win	2134533.3	1783263	timer, same-moment
+mode-t5-shadow-latias	result	fainted Pokémon	133	89.96	timer, boss-charged
 mode-t5-shadow-palkia	damage	own fast hit, boss enraged	7	8	timer, enraged-stats
 mode-t5-shadow-palkia	damage	own charged hit, boss enraged	50	56	timer, enraged-stats
-mode-t5-shadow-palkia	timing	boss fast to fast	2991.6	2726.19	boss-pause, timer
-mode-t5-shadow-palkia	result	time to win	1570976.4	1119177	timer, enraged-hp, enraged-stats
-mode-t5-shadow-palkia	result	fainted Pokémon	127.43	81.01	timer, enraged-hp, enraged-stats
+mode-t5-shadow-palkia	timing	boss fast to fast	2993.78	2726.19	boss-pause, timer
+mode-t5-shadow-palkia	result	time to win	1217013.97	1119177	timer, enraged-stats, same-moment, boss-charged
+mode-t5-shadow-palkia	result	fainted Pokémon	97.5	81.01	timer, boss-charged, enraged-stats, below-15
 weather-sunny	timing	boss fast to fast	2961.03	2750	boss-pause
 weather-rainy	timing	boss fast to fast	2961.57	2740	boss-pause
 weather-partly-cloudy	timing	boss fast to fast	2966.01	2694.44	boss-pause
@@ -121,9 +115,8 @@ dodge-shadow-raid	damage	own fast hit, boss enraged	7	8	enraged-stats
 dodge-shadow-raid	damage	boss fast hit, boss enraged	15	14	enraged-stats
 dodge-shadow-raid	damage	own charged hit, boss enraged	42	48	enraged-stats
 dodge-shadow-raid	damage	boss charged hit, boss enraged, dodged	42	40	enraged-stats
-dodge-shadow-raid	timing	boss fast to fast	2974.69	2771.74	boss-pause
-dodge-shadow-raid	result	time to win	348817.23	242214	timer, enraged-hp, enraged-stats
-dodge-shadow-raid	result	fainted Pokémon	9.63	7.05	enraged-hp, enraged-stats, timer
+dodge-shadow-raid	timing	boss fast to fast	2974.97	2771.74	boss-pause
+dodge-shadow-raid	result	time to win	272590.33	242214	enraged-stats, timer, dodge
 dodge-tank	timing	boss fast to fast	2985.29	2785.71	boss-pause
 dodge-tank	result	time to win	342309.7	319368	dodge, boss-charged
 relobby-1	timing	boss fast to fast	2984.47	2745.45	boss-pause
