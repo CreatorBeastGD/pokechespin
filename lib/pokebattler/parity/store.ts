@@ -19,8 +19,10 @@ export function cases(corpus: string): Case[] {
   });
 }
 
-export const readGameData = () => read<GameData>("game-data.json.gz");
-export const writeGameData = (data: GameData) => write("game-data.json.gz", data);
+/** Each list of addresses has its own file, so that recording one does not empty the others. */
+const gameDataFile = (corpus: string) => (corpus === "raid-one-team" ? "game-data.json.gz" : `game-data-${corpus}.json.gz`);
+export const readGameData = (corpus: string) => read<GameData>(gameDataFile(corpus));
+export const writeGameData = (corpus: string, data: GameData) => write(gameDataFile(corpus), data);
 
 const answerFile = (corpus: string, name: string) => `answers/${corpus}/${name}.json.gz`;
 export const readAnswer = (corpus: string, name: string): StoredAnswer | null =>

@@ -100,7 +100,7 @@ export async function record(filter = ""): Promise<void> {
     write("max-game-data.json.gz", {
       pokemon: used,
       moves: move.filter((m) => usedMoves.has(m.moveId) || /^G?MAX_/.test(m.moveId) || m.moveId === "DYNAMAX_CANNON"),
-      types: readGameData().types,
+      types: readGameData("raid-one-team").types,
       pool: feed.dynamaxPokemon ?? [],
     } satisfies StoredData);
   }

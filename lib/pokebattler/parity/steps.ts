@@ -18,6 +18,8 @@ export type Hit = {
   move: string;
   damage: number;
   energy: number;
+  /** With the double damage of Party Power. */
+  party?: boolean;
 };
 
 export type Battle = { hits: Hit[]; pokemonHp: number[]; bossHp: number };
@@ -38,9 +40,14 @@ const plain = (move: string) => move.replace(/_PLUS_1$/, "_PLUS");
 export function ownBattle(page: Page, battle: OwnBattle): Battle {
   const hits: Hit[] = [];
   let slot = 0;
+  let last: any = null;
   for (const e of battle.battleLog as any[]) {
+    // Every trainer does the same at the same moment, one line each: keep the first trainer's.
+    const copy = last && (e.move || e.dodge) && e.turn === last.turn && e.attacker === last.attacker && e.move === last.move && e.dodge === last.dodge;
+    last = e;
+    if (copy) continue;
     if (e.currentAttackerIndex !== undefined) slot = e.currentAttackerIndex;
-    const hit = { at: e.turn as number, slot, move: plain(e.move ?? ""), damage: e.damage ?? 0, energy: e.energy ?? 0 };
+    const hit = { at: e.turn as number, slot, move: plain(e.move ?? ""), damage: e.damage ?? 0, energy: e.energy ?? 0, party: e.partypower === true };
     if (e.enraged) hits.push({ ...hit, kind: "enraged" });
     else if (e.subdued) hits.push({ ...hit, kind: "subdued" });
     else if (e.dodge) hits.push({ ...hit, kind: "dodge" });
@@ -68,6 +75,7 @@ export function serverBattle(input: RaidInput, result: ServerResult): Battle {
   const calmAt = input.raidMode.endsWith("shadow") ? 0.15 : 0;
   let left = bossHp;
   let enraged = false;
+  let party = false;
   for (const e of result.combatResult ?? []) {
     const fromBoss = isBoss(e.attacker);
     const who = fromBoss ? e.defender : e.attacker;
@@ -75,6 +83,14 @@ export function serverBattle(input: RaidInput, result: ServerResult): Battle {
     if ((who?.group ?? 0) !== 0) continue;
     const move = e.attackMove ?? "";
     const hit = { at: e.currentTime ?? 0, slot: place(who?.index ?? 0), move: plain(move), damage: e.damage ?? 0, energy: e.energy ?? 0 };
+    if (move === "PARTY_POWER") {
+      party = true;
+      continue;
+    }
+    if (party && !fromBoss && !move.endsWith("_FAST") && (e.damage ?? 0) > 0) {
+      Object.assign(hit, { party });
+      party = false;
+    }
     if (move === "SHADOW_ENRAGE") hits.push({ ...hit, kind: "enraged" });
     else if (move === "SHADOW_SUPPRESS") hits.push({ ...hit, kind: "subdued" });
     else if (move === "DODGE") hits.push({ ...hit, kind: "dodge" });
@@ -109,19 +125,23 @@ export function ownAverages(page: Page, battles: OwnBattle[]): Averages {
   };
 }
 
-export function serverAverages(result: ServerResult): Averages {
+export function serverAverages(result: ServerResult, trainers = 1): Averages {
   const won = result.winRatio === 1;
+  // The estimates are for one trainer who does it alone.
   return {
-    timeMs: (won ? result.totalCombatTime : result.effectiveCombatTime) ?? 0,
+    timeMs: (won ? result.totalCombatTime : (result.effectiveCombatTime ?? 0) / trainers) ?? 0,
     wins: result.winRatio ?? 0,
-    deaths: (won ? result.deaths : result.effectiveDeaths) ?? 0,
+    deaths: (won ? result.deaths : (result.effectiveDeaths ?? 0) / trainers) ?? 0,
     battles: result.numSims ?? 0,
     timeError: 0,
   };
 }
 
 const mean = (values: number[]) => (values.length ? values.reduce((a, b) => a + b, 0) / values.length : 0);
-const unique = <T>(values: T[]) => [...new Set(values)];
+function usual(values: number[]): number {
+  const count = (v: number) => values.filter((x) => x === v).length;
+  return [...new Set(values)].reduce((best, v) => (count(v) > count(best) ? v : best));
+}
 
 export type Difference = {
   step: Step;
@@ -144,9 +164,9 @@ function damages(battle: Battle): Map<string, number[]> {
     if (hit.kind === "dodge") dodged = true;
     if (hit.kind !== "own" && hit.kind !== "boss") continue;
     if (hit.damage <= 0) continue; // a hit on a Pokémon that has just fainted
-    const key = [hit.kind, hit.slot, hit.move, state, hit.kind === "boss" && dodged && !hit.move.endsWith("_FAST") ? "dodged" : "full"].join("/");
+    const key = [hit.kind, hit.slot, hit.move, state, hit.kind === "boss" && dodged && !hit.move.endsWith("_FAST") ? "dodged" : hit.party ? "Party Power" : "full"].join("/");
     if (hit.kind === "boss") dodged = false;
-    seen.set(key, unique([...(seen.get(key) ?? []), hit.damage]));
+    seen.set(key, [...(seen.get(key) ?? []), hit.damage]);
   }
   return seen;
 }
@@ -192,7 +212,8 @@ function timings(battle: Battle): Map<string, number[]> {
   let gone: Hit | null = null;
   for (const hit of battle.hits) {
     if (hit.kind === "dodge") dodged = true;
-    if (hit.kind === "faint" || hit.kind === "relobby") gone = hit.kind === "relobby" || !gone ? hit : gone;
+    // Counted from the faint: the server lists the relobby one second after it.
+    if (hit.kind === "faint" || hit.kind === "relobby") gone = hit.kind === "relobby" && gone ? { ...hit, at: gone.at } : (gone ?? hit);
     if (hit.kind === "own") {
       const kind = hit.move.endsWith("_FAST") ? "fast" : "charged";
       if (gone) {
@@ -238,8 +259,9 @@ export function compare(
     const theirs = b.get(key);
     if (!theirs) continue; // did not happen in the one battle the server describes
     const [kind, , move, state, how] = key.split("/");
-    const [x, y] = [Math.max(...values), Math.max(...theirs)];
-    if (x !== y) differs("damage", `${kind === "own" ? "own" : "boss"} ${move.endsWith("_FAST") ? "fast" : "charged"} hit, boss ${state}${how === "dodged" ? ", dodged" : ""}`, x, y);
+    // The usual value: a hit on its way while the boss changes its state has the other one.
+    const [x, y] = [usual(values), usual(theirs)];
+    if (x !== y) differs("damage", `${kind === "own" ? "own" : "boss"} ${move.endsWith("_FAST") ? "fast" : "charged"} hit, boss ${state}${how === "full" ? "" : `, ${how}`}`, x, y);
   }
   const states = (battle: Battle) => ["enraged", "subdued"].filter((k) => battle.hits.some((h) => h.kind === k)).join(" and ") || "never enraged";
   if (states(own.battle) !== states(server.battle)) {

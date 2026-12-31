@@ -11,7 +11,7 @@ export type PieceState = "off" | "beside" | "default";
 
 export const PIECES = {
   raidOneTeam: "beside",
-  raidSeveralTeams: "off",
+  raidSeveralTeams: "beside",
   maxBattle: "off",
   maxRankings: "beside",
   raidRankings: "off",

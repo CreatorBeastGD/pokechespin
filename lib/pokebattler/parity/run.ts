@@ -33,7 +33,7 @@ export async function compareCase(c: Case, data: GameData, answer: (request: unk
     if (JSON.stringify(stored.request) !== JSON.stringify(request)) return { ...c, differences: [], problem: "the request has changed: record the answer again" };
     const battles = await ownBattles(page, data.types, RUNS);
     const own = ownAverages(page, battles);
-    const server = serverAverages(stored.answer);
+    const server = serverAverages(stored.answer, input.trainers);
     const differences = compare(page, { battle: ownBattle(page, battles[0]), averages: own }, { battle: serverBattle(input, stored.answer), averages: server });
     return { ...c, differences, own, server };
   } catch (error) {
@@ -43,20 +43,20 @@ export async function compareCase(c: Case, data: GameData, answer: (request: unk
 
 export async function compareStored(corpus: string): Promise<Outcome[]> {
   firstVisit();
-  const data = readGameData();
+  const data = readGameData(corpus);
   const outcomes: Outcome[] = [];
   for (const c of cases(corpus)) outcomes.push(await compareCase(c, data, async () => readAnswer(corpus, c.name)));
   return outcomes;
 }
 
 /** Everything the server knows, from the network. */
-async function loadGameData(): Promise<GameData> {
+export async function loadGameData(): Promise<GameData> {
   const [pokemon, moves, types] = await Promise.all([PoGoAPI.getAllPokemonPB(), PoGoAPI.getAllMovesPB(), PoGoAPI.getTypes()]);
   return { pokemon, moves, types };
 }
 
 /** Only what the addresses use, so that the stored file stays small. */
-function used(data: GameData, all: Case[]): GameData {
+export function used(data: GameData, all: Case[]): GameData {
   const names = new Set(all.flatMap((c) => [...new URL(c.address).searchParams.values()]));
   return {
     pokemon: data.pokemon.filter((p) => names.has(p.pokemonId)),
@@ -65,7 +65,7 @@ function used(data: GameData, all: Case[]): GameData {
   };
 }
 
-async function ask(request: unknown, moves: string[]): Promise<StoredAnswer> {
+export async function ask(request: unknown, moves: string[]): Promise<StoredAnswer> {
   await checkMoves(moves);
   const response = await sendPatiently("fights", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(request) }, new AbortController().signal);
   const { combatResult, combatants, ...rest } = await readJson<ServerResult & Record<string, unknown>>(response);
@@ -79,7 +79,7 @@ export async function compareLive(corpus: string, filter: string, store: boolean
   firstVisit();
   const all = cases(corpus);
   const data = await loadGameData();
-  if (store) writeGameData(used(data, all));
+  if (store) writeGameData(corpus, used(data, all));
   const outcomes: Outcome[] = [];
   for (const c of all.filter((x) => x.name.includes(filter))) {
     outcomes.push(

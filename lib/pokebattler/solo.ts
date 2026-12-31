@@ -1,0 +1,38 @@
+/**
+ * The Solo Multi-simulator (`PoGoAPI.RaidSimulatorSTATUS`) and the same question to the server.
+ *
+ * It plays one trainer alone: it reads neither the number of teams nor Party Power nor the
+ * friendship of the page, so none of them goes to the server either.
+ */
+import { UnsupportedError } from "./mapping";
+import { raidFromPage, type RaidPage } from "./page";
+import type { RaidInput } from "./types";
+
+/** `dps`, `dpsd` (dodges charged attacks) or `ct` (Catch Tank), one per Pokémon of the team. */
+export type SoloRole = "dps" | "dpsd" | "ct";
+
+export function soloRaidFromPage(page: Omit<RaidPage, "peopleCount" | "partyPower" | "avoidCharged">, roles: string[]): RaidInput {
+  if (roles.includes("ct")) throw new UnsupportedError("The Pokebattler server has no Catch Tank in a raid of this site.");
+  if (new Set(roles).size > 1) throw new UnsupportedError("The Pokebattler server plays one role for the whole team.");
+  const input = raidFromPage({ ...page, peopleCount: 1, partyPower: false, avoidCharged: roles[0] === "dpsd" });
+  return { ...input, team: { ...input.team, friendship: 0 } };
+}
+
+/** The numbers that both have for one trainer alone. */
+export type SoloSummary = {
+  battles: number;
+  /** Share of the battles won in time, 0 to 1. */
+  winRatio: number;
+  /** Average damage to the boss within the timer. */
+  damage: number;
+  bossHp: number;
+  /** How long the calculation took. */
+  calculationMs?: number;
+};
+
+/** One battle of `RaidSimulatorSTATUS`, or several added up. */
+export function ownSoloSummary(battles: { success: boolean; totalTDO: number[] }[], bossHp: number): SoloSummary {
+  const damage = battles.map((b) => Math.min(bossHp, b.totalTDO.reduce((sum, tdo) => sum + tdo, 0)));
+  const average = (values: number[]) => values.reduce((sum, v) => sum + v, 0) / (values.length || 1);
+  return { battles: battles.length, winRatio: average(battles.map((b) => (b.success ? 1 : 0))), damage: average(damage), bossHp };
+}

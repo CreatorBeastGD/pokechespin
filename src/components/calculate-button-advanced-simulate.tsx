@@ -10,7 +10,7 @@ import { Progress } from "./ui/progress";
 import { Slider } from "./ui/slider";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import Image from "next/image";
-import { ownRaidSummary, raidFromPage, settingNotes, simulateRaid, type RaidAnswer, type SimulationSummary } from "../../lib/pokebattler";
+import { ownRaidSummary, raidFromPage, settingNotes, simulateRaid, stoppedEarlyNotes, type RaidAnswer, type SimulationSummary } from "../../lib/pokebattler";
 import { usePieceView, useServerQuestion } from "./use-engine";
 import { EngineComparison, ServerStatus } from "./engine";
 
@@ -316,6 +316,7 @@ export default function CalculateButtonSimulateAdvanced({
           results={[own, server].filter((s): s is SimulationSummary => s !== null)}
           notes={server ? [
             "PokéChespin plays one random battle each time, so its numbers change a little with every simulation.",
+            ...stoppedEarlyNotes(server),
             ...server.notes,
             ...settingNotes({ friendship: Number(bonusAttacker[0][3]) || 0, pokemonIds: attacker.map((p: any) => p.pokemonId), trainers: peopleCount, adventureEffect: boost }),
             ...(energyResolveBug ? ['The "Energy Resolve Bug" counts only in the PokéChespin calculation.'] : []),

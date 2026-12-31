@@ -64,7 +64,7 @@ export function ServerStatus({ question, onUseOwn, onRetry, ownLabel = "Use the 
 
 const seconds = (ms: number) => `${(ms / 1000).toFixed(1)} s`;
 
-function speed({ calculationMs: ms, battles }: SimulationSummary): string {
+export function speed({ calculationMs: ms, battles }: Pick<SimulationSummary, "calculationMs" | "battles">): string {
   if (ms === undefined) return "–";
   const time = ms < 1 ? "under 1 ms" : ms < 1000 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(1)} s`;
   return `${time} for ${battles === 1 ? "1 battle" : `${battles} battles`}`;
