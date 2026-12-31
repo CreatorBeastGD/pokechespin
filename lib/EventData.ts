@@ -12,6 +12,7 @@ export class EventData {
             "hooh-solo-raid-1",
             "skarmory-solo-raid-1",
             "landorus-t-solo-raid-1",
+            "pokechespin-anniversary-raid"
         ];
     }
 
@@ -33,6 +34,8 @@ export class EventData {
                 return "4";
             case "landorus-t-solo-raid-1":
                 return "4";
+            case "pokechespin-anniversary-raid":
+                return "5";
             default:
                 return "1";
         }
@@ -56,6 +59,8 @@ export class EventData {
             return ["Supersonic Wings of Steel", "skarmory-solo-raid-1", "https://pokechespin.net/player?can_dodge=false&pokemon_team_number=6&relobby_time=8&teams_number=1&party_power=false&energy_resolve_bug=false&num_pokemon=6&attacker_bonuses1=EXTREME%2Ctrue%2Cfalse%2C0&defender_bonuses=EXTREME%2Cfalse%2Cfalse%2C0&attacker_mega_level1=1&attacker_stats1=50%2C14%2C9%2C10&defender_stats=50%2C15%2C15%2C15&attacker1=RESHIRAM_SHADOW_FORM&attacker_fast_attack1=FIRE_FANG_FAST&attacker_cinematic_attack1=FUSION_FLARE&attacker_stats2=50%2C15%2C1%2C3&attacker_bonuses2=EXTREME%2Ctrue%2Cfalse%2C0&attacker_mega_level2=1&attacker2=RESHIRAM_SHADOW_FORM&attacker_fast_attack2=FIRE_FANG_FAST&attacker_cinematic_attack2=FUSION_FLARE&attacker_stats3=50%2C15%2C12%2C15&attacker_bonuses3=EXTREME%2Cfalse%2Cfalse%2C0&attacker_mega_level3=1&attacker3=REGIELEKI&attacker_stats4=50%2C15%2C14%2C15&attacker_bonuses4=EXTREME%2Cfalse%2Cfalse%2C0&attacker_mega_level4=1&attacker4=REGIELEKI&attacker_stats5=50%2C15%2C14%2C15&attacker_bonuses5=EXTREME%2Cfalse%2Cfalse%2C0&attacker_mega_level5=1&attacker5=REGIELEKI&attacker_fast_attack3=LOCK_ON_FAST&attacker_cinematic_attack3=THUNDER_CAGE&attacker_fast_attack4=LOCK_ON_FAST&attacker_cinematic_attack4=THUNDER_CAGE&attacker_fast_attack5=LOCK_ON_FAST&attacker_cinematic_attack5=THUNDER_CAGE&attacker_stats6=50%2C15%2C14%2C14&attacker_bonuses6=EXTREME%2Cfalse%2Cfalse%2C0&attacker_mega_level6=1&attacker_fast_attack6=LOCK_ON_FAST&attacker_cinematic_attack6=THUNDER_CAGE&attacker6=REGIELEKI&defender=SKARMORY_MEGA&defender_fast_attack=AIR_SLASH_FAST&defender_cinematic_attack=FLASH_CANNON&raid_mode=raid-mega&ref=skarmory-solo-raid-1"];
         case "landorus-t-solo-raid-1":
             return ["Sacred Beast of Lands ", "landorus-t-solo-raid-1", "https://pokechespin.net/player?can_dodge=false&pokemon_team_number=6&relobby_time=7&teams_number=1&party_power=false&energy_resolve_bug=false&num_pokemon=6&attacker_bonuses1=PARTLY_CLOUDY%2Cfalse%2Cfalse%2C0&defender_bonuses=EXTREME%2Cfalse%2Cfalse%2C0&attacker_mega_level1=1&attacker_stats1=50%2C15%2C15%2C15&defender_stats=50%2C15%2C15%2C15&attacker1=KYUREM_WHITE_FORM&attacker_mega_level2=1&attacker_mega_level3=1&attacker_mega_level4=1&attacker_mega_level5=1&attacker_mega_level6=1&defender=LANDORUS_THERIAN_FORM&weather=EXTREME&raid_mode=raid-t5&defender_fast_attack=MUD_SHOT_FAST&defender_cinematic_attack=SUPER_POWER&attacker_stats2=50%2C15%2C12%2C14&attacker_bonuses2=PARTLY_CLOUDY%2Ctrue%2Cfalse%2C0&attacker2=MAMOSWINE_SHADOW_FORM&attacker_fast_attack1=ICE_FANG_FAST&attacker_cinematic_attack1=ICE_BURN&attacker_fast_attack2=POWDER_SNOW_FAST&attacker_cinematic_attack2=AVALANCHE&attacker_stats3=50%2C15%2C9%2C15&attacker_bonuses3=PARTLY_CLOUDY%2Ctrue%2Cfalse%2C0&attacker_fast_attack3=POWDER_SNOW_FAST&attacker_cinematic_attack3=AVALANCHE&attacker3=MAMOSWINE_SHADOW_FORM&attacker_stats4=50%2C15%2C11%2C9&attacker_bonuses4=PARTLY_CLOUDY%2Ctrue%2Cfalse%2C0&attacker_fast_attack4=POWDER_SNOW_FAST&attacker_cinematic_attack4=AVALANCHE&attacker4=MAMOSWINE_SHADOW_FORM&attacker_stats5=50%2C15%2C8%2C11&attacker_bonuses5=PARTLY_CLOUDY%2Ctrue%2Cfalse%2C0&attacker_fast_attack5=POWDER_SNOW_FAST&attacker_cinematic_attack5=AVALANCHE&attacker5=MAMOSWINE_SHADOW_FORM&attacker_stats6=50%2C15%2C10%2C5&attacker_bonuses6=PARTLY_CLOUDY%2Ctrue%2Cfalse%2C0&attacker_fast_attack6=POWDER_SNOW_FAST&attacker_cinematic_attack6=AVALANCHE&attacker6=MAMOSWINE_SHADOW_FORM&ref=landorus-t-solo-raid-1"];
+        case "pokechespin-anniversary-raid":
+            return ["PokéChespin 2nd Anniversary", "pokechespin-anniversary-raid", "https://pokechespin.net/player?can_dodge=false&pokemon_team_number=6&relobby_time=6&teams_number=1&party_power=false&energy_resolve_bug=false&num_pokemon=6&attacker_bonuses1=PARTLY_CLOUDY%2Cfalse%2Cfalse%2C0&defender_bonuses=EXTREME%2Cfalse%2Cfalse%2C0&attacker_mega_level1=1&attacker_stats1=27%2C15%2C15%2C15&defender_stats=50%2C15%2C15%2C15&attacker_mega_level2=4&defender=CHESNAUGHT_MEGA&raid_mode=raid-mega&weather=PARTLY_CLOUDY&adv_effect=none&attacker_mega_level3=1&attacker_mega_level4=1&attacker_mega_level5=1&attacker_mega_level6=1&attacker1=RAYQUAZA&defender_fast_attack=VINE_WHIP_FAST&defender_cinematic_attack=SUPER_POWER&attacker_stats2=35%2C15%2C0%2C0&attacker_bonuses2=PARTLY_CLOUDY%2Ctrue%2Cfalse%2C0&attacker2=STARAPTOR_SHADOW_FORM&attacker_stats3=50%2C15%2C15%2C15&attacker_bonuses3=PARTLY_CLOUDY%2Cfalse%2Cfalse%2C0&attacker3=KYUREM_BLACK_FORM&attacker_stats4=50%2C15%2C7%2C15&attacker_bonuses4=PARTLY_CLOUDY%2Ctrue%2Cfalse%2C0&attacker4=ALAKAZAM_SHADOW_FORM&attacker_stats5=49%2C15%2C0%2C15&attacker_bonuses5=PARTLY_CLOUDY%2Cfalse%2Cfalse%2C0&attacker5=REGIGIGAS&attacker_stats6=26%2C15%2C3%2C15&attacker_bonuses6=PARTLY_CLOUDY%2Ctrue%2Cfalse%2C0&attacker6=TOUCANNON_SHADOW_FORM&attacker_fast_attack2=SAND_ATTACK_FAST&attacker_cinematic_attack2=FLY&attacker_fast_attack3=DRAGON_TAIL_FAST&attacker_cinematic_attack3=FREEZE_SHOCK&attacker_fast_attack4=CONFUSION_FAST&attacker_cinematic_attack4=PSYCHIC&attacker_fast_attack5=ZEN_HEADBUTT_FAST&attacker_cinematic_attack5=CRUSH_GRIP&attacker_fast_attack6=ROCK_SMASH_FAST&attacker_cinematic_attack6=BEAK_BLAST&attacker_fast_attack1=AIR_SLASH_FAST&attacker_cinematic_attack1=DRAGON_ASCENT&ref=pokechespin-anniversary-raid"];
         default:
             return ["Unknown Event", ""];
       }
@@ -79,6 +84,8 @@ export class EventData {
                 return new Date("2026-12-22T23:59:59Z");
             case "landorus-t-solo-raid-1":
                 return new Date("2026-12-29T23:59:59Z");
+            case "pokechespin-anniversary-raid":
+                return new Date("2026-12-30T23:59:59Z");
             default:
                 return new Date("1970-01-01T00:00:00Z");
         }
@@ -102,6 +109,8 @@ export class EventData {
                 return new Date("2026-12-29T23:59:59Z");
             case "landorus-t-solo-raid-1":
                 return new Date("2027-01-05T23:59:59Z");
+            case "pokechespin-anniversary-raid":
+                return new Date("2027-01-31T23:59:59Z");
             default:
                 return new Date("1970-01-01T00:00:00Z");
         }
@@ -125,6 +134,8 @@ export class EventData {
                 return ["SpiritedBloom","https://www.youtube.com/watch?v=KoW-sdSHxNg"];
             case "landorus-t-solo-raid-1":
                 return ["xRage","https://www.youtube.com/watch?v=KLfqh-96xoc"];
+            case "pokechespin-anniversary-raid":
+                return ["",""];
             default:
                 return ["", ""];
         }
@@ -148,6 +159,8 @@ export class EventData {
                 return ["bg-gray-800 border-2 border-yellow-300", "text-steel", "text-white", "text-gray-300"];
             case "landorus-t-solo-raid-1":
                 return ["bg-orange-900 border-2 border-gray-400", "text-white", "text-white", "text-green-300"];
+            case "pokechespin-anniversary-raid":
+                return ["bg-gradient-to-r from-pink-700 to-green-700 border-2 border-pink-400", "font-bold text-white", "text-white", "text-pink-300"];
             default:
                 return ["bg-gray-800", "text-white", "text-slate-400", "text-red-300"];
         }
