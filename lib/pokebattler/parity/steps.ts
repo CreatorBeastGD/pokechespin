@@ -3,7 +3,7 @@
  * time of each action, then the averages. The first step that differs is the finding; the later
  * ones mostly follow from it.
  */
-import { RAID_TIERS, type ServerResult } from "../mapping";
+import { RAID_TIERS, onPage, type ServerResult } from "../mapping";
 import type { RaidInput } from "../types";
 import { ownBossHp, ownPokemonHp, type OwnBattle, type Page } from "./pages";
 
@@ -31,8 +31,9 @@ export type Averages = {
   /** Fainted Pokémon in that time. */
   deaths: number;
   battles: number;
-  /** Standard error of `timeMs`; 0 where it is not known. */
+  /** Standard errors of `timeMs` and `deaths`; 0 where they are not known. */
   timeError: number;
+  deathsError: number;
 };
 
 const plain = (move: string) => move.replace(/_PLUS_1$/, "_PLUS");
@@ -61,28 +62,20 @@ export function ownBattle(page: Page, battle: OwnBattle): Battle {
 const isBoss = (c?: { type?: string }) => c?.type === "COMBATANT_DEFENDER";
 
 /** The first trainer's view of the server's typical battle. */
-export function serverBattle(input: RaidInput, result: ServerResult): Battle {
+export function serverBattle(input: RaidInput, answer: ServerResult): Battle {
+  const result = onPage(input, answer);
   const hits: Hit[] = [];
   const mine = (result.combatants ?? []).filter((c) => !isBoss(c.combatantInfo) && (c.combatantInfo?.group ?? 0) === 0);
   const boss = (result.combatants ?? []).find((c) => isBoss(c.combatantInfo));
   const bossHp = boss?.maxHp ?? 0;
   const ids = input.team.pokemon.map((p) => p.pokemonId);
-  // In a Super Mega Raid the server brings the Mega in last: back to the places of the page.
-  const place = (slot: number) => {
-    const id = mine.find((c) => (c.combatantInfo?.index ?? 0) === slot)?.pokemon;
-    return !id || ids[slot] === id ? slot : ids.indexOf(id);
-  };
-  const calmAt = input.raidMode.endsWith("shadow") ? 0.15 : 0;
-  let left = bossHp;
-  let enraged = false;
   let party = false;
   for (const e of result.combatResult ?? []) {
     const fromBoss = isBoss(e.attacker);
     const who = fromBoss ? e.defender : e.attacker;
-    if (!fromBoss) left -= e.damage ?? 0;
     if ((who?.group ?? 0) !== 0) continue;
     const move = e.attackMove ?? "";
-    const hit = { at: e.currentTime ?? 0, slot: place(who?.index ?? 0), move: plain(move), damage: e.damage ?? 0, energy: e.energy ?? 0 };
+    const hit = { at: e.currentTime ?? 0, slot: who?.index ?? 0, move: plain(move), damage: e.damage ?? 0, energy: e.energy ?? 0 };
     if (move === "PARTY_POWER") {
       party = true;
       continue;
@@ -97,16 +90,10 @@ export function serverBattle(input: RaidInput, result: ServerResult): Battle {
     else if (move === "REVIVE") hits.push({ ...hit, kind: "faint" });
     else if (move === "REJOIN") hits.push({ ...hit, kind: "relobby" });
     else hits.push({ ...hit, kind: fromBoss ? "boss" : "own" });
-    if (move === "SHADOW_ENRAGE") enraged = true;
-    // The server calms the boss at 15 % without a line in the log.
-    if (enraged && left > 0 && left < calmAt * bossHp) {
-      enraged = false;
-      hits.push({ ...hit, damage: 0, kind: "subdued" });
-    }
   }
   return {
     hits,
-    pokemonHp: ids.map((_, slot) => mine.find((c) => place(c.combatantInfo?.index ?? 0) === slot)?.maxHp ?? 0),
+    pokemonHp: ids.map((_, slot) => mine.find((c) => (c.combatantInfo?.index ?? 0) === slot)?.maxHp ?? 0),
     bossHp,
   };
 }
@@ -115,13 +102,14 @@ export function ownAverages(page: Page, battles: OwnBattle[]): Averages {
   const limit = RAID_TIERS[page.raidMode].seconds * 1000;
   const times = battles.map((b) => b.time);
   const timeMs = mean(times);
-  const variance = mean(times.map((t) => (t - timeMs) ** 2));
+  const faints = battles.map((b) => b.attackerFaints);
   return {
     timeMs,
     wins: battles.filter((b) => b.time < limit).length / battles.length,
-    deaths: mean(battles.map((b) => b.attackerFaints)),
+    deaths: mean(faints),
     battles: battles.length,
-    timeError: Math.sqrt(variance / battles.length),
+    timeError: Math.sqrt(variance(times) / battles.length),
+    deathsError: Math.sqrt(variance(faints) / battles.length),
   };
 }
 
@@ -131,13 +119,16 @@ export function serverAverages(result: ServerResult, trainers = 1): Averages {
   return {
     timeMs: (won ? result.totalCombatTime : (result.effectiveCombatTime ?? 0) / trainers) ?? 0,
     wins: result.winRatio ?? 0,
-    deaths: (won ? result.deaths : (result.effectiveDeaths ?? 0) / trainers) ?? 0,
+    // `deaths` is a whole number. For one trainer `effectiveDeaths` is the average, for won battles too.
+    deaths: (won && trainers > 1 ? result.deaths : (result.effectiveDeaths ?? 0) / trainers) ?? 0,
     battles: result.numSims ?? 0,
     timeError: 0,
+    deathsError: 0,
   };
 }
 
 const mean = (values: number[]) => (values.length ? values.reduce((a, b) => a + b, 0) / values.length : 0);
+const variance = (values: number[]) => mean(values.map((v) => v * v)) - mean(values) ** 2;
 function usual(values: number[]): number {
   const count = (v: number) => values.filter((x) => x === v).length;
   return [...new Set(values)].reduce((best, v) => (count(v) > count(best) ? v : best));
@@ -158,12 +149,21 @@ function damages(battle: Battle): Map<string, number[]> {
   const seen = new Map<string, number[]>();
   let state = "calm";
   let dodged = false;
+  // The first hit of each side after the boss changes was already on its way: it belongs to no state.
+  const underway = { own: false, boss: false };
   for (const hit of battle.hits) {
-    if (hit.kind === "enraged") state = "enraged";
-    if (hit.kind === "subdued") state = "calm";
+    if (hit.kind === "enraged" || hit.kind === "subdued") {
+      state = hit.kind === "enraged" ? "enraged" : "calm";
+      underway.own = underway.boss = true;
+    }
     if (hit.kind === "dodge") dodged = true;
     if (hit.kind !== "own" && hit.kind !== "boss") continue;
     if (hit.damage <= 0) continue; // a hit on a Pokémon that has just fainted
+    if (underway[hit.kind]) {
+      underway[hit.kind] = false;
+      if (hit.kind === "boss") dodged = false;
+      continue;
+    }
     const key = [hit.kind, hit.slot, hit.move, state, hit.kind === "boss" && dodged && !hit.move.endsWith("_FAST") ? "dodged" : hit.party ? "Party Power" : "full"].join("/");
     if (hit.kind === "boss") dodged = false;
     seen.set(key, [...(seen.get(key) ?? []), hit.damage]);
@@ -183,19 +183,17 @@ function fastEnergy(battle: Battle): Map<string, number> {
   return seen;
 }
 
-/** Energy from being hit, per point of damage. */
-function energyPerDamage(battle: Battle): number | null {
+/** Energy from being hit, above half of the damage of each hit rounded up. Average per hit. */
+function energyFromHits(battle: Battle): number | null {
   const fast = fastEnergy(battle);
-  let energy = 0;
-  let damage = 0;
+  const extra: number[] = [];
   for (let i = 1; i < battle.hits.length - 1; i++) {
     const [before, hit, after] = [battle.hits[i - 1], battle.hits[i], battle.hits[i + 1]];
     if (hit.kind !== "boss" || before.kind !== "own" || after.kind !== "own" || before.slot !== after.slot) continue;
     if (!after.move.endsWith("_FAST") || !fast.has(after.move) || after.energy >= 100) continue;
-    energy += after.energy - before.energy - (fast.get(after.move) ?? 0);
-    damage += hit.damage;
+    extra.push(after.energy - before.energy - (fast.get(after.move) ?? 0) - Math.ceil(hit.damage / 2));
   }
-  return damage >= 20 ? energy / damage : null;
+  return extra.length >= 5 ? mean(extra) : null;
 }
 
 const median = (values: number[]) => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];
@@ -203,21 +201,23 @@ const median = (values: number[]) => [...values].sort((a, b) => a - b)[Math.floo
 /** Milliseconds from one action to the next, for each kind of pair. */
 function timings(battle: Battle): Map<string, number[]> {
   const seen = new Map<string, number[]>();
-  const add = (key: string, value: number) => seen.set(key, [...(seen.get(key) ?? []), value]);
+  const add = (key: string, value: number) => (seen.get(key) ?? seen.set(key, []).get(key)!).push(value);
   const own = battle.hits.filter((h) => h.kind === "own");
   if (own[0]) add("first own hit", own[0].at);
   let lastOwn: Hit | null = null;
   let lastBoss: Hit | null = null;
   let dodged = false;
-  let gone: Hit | null = null;
+  // When the last one fainted, and whether it was the last of the team. The server writes a second line,
+  // a second later, for the relobby.
+  let gone: { at: number; relobby: boolean } | null = null;
   for (const hit of battle.hits) {
     if (hit.kind === "dodge") dodged = true;
-    // Counted from the faint: the server lists the relobby one second after it.
-    if (hit.kind === "faint" || hit.kind === "relobby") gone = hit.kind === "relobby" && gone ? { ...hit, at: gone.at } : (gone ?? hit);
+    if (hit.kind === "faint") gone = { at: hit.at, relobby: false };
+    if (hit.kind === "relobby") gone = { at: gone ? gone.at : hit.at, relobby: true };
     if (hit.kind === "own") {
       const kind = hit.move.endsWith("_FAST") ? "fast" : "charged";
       if (gone) {
-        if (kind === "fast") add(gone.kind === "faint" ? "faint to next fast hit" : "relobby to next fast hit", hit.at - gone.at);
+        if (kind === "fast") add(gone.relobby ? "last faint to next fast hit" : "faint to next fast hit", hit.at - gone.at);
       } else if (lastOwn && !dodged) {
         add(`${lastOwn.move.endsWith("_FAST") ? "fast" : "charged"} to ${kind} (${lastOwn.move} > ${hit.move})`, hit.at - lastOwn.at);
       }
@@ -233,13 +233,19 @@ function timings(battle: Battle): Map<string, number[]> {
   return seen;
 }
 
+/** Share of the boss's HP that was left at the end. */
+const lowest = (battle: Battle) => 1 - battle.hits.reduce((sum, h) => sum + (h.kind === "own" ? h.damage : 0), 0) / battle.bossHp;
+
+const CADENCE = "boss fast to fast";
+
 const generic = (key: string) => key.replace(/ \(.*\)$/, "");
 const relative = (own: number, server: number) => (own ? server / own - 1 : null);
 
 /** All differences of one raid, in the order of the steps. An empty list: the same battle. */
 export function compare(
   page: Page,
-  own: { battle: Battle; averages: Averages },
+  /** `more`: further battles, for what is random. */
+  own: { battle: Battle; averages: Averages; more?: Battle[] },
   server: { battle: Battle; averages: Averages },
 ): Difference[] {
   const found: Difference[] = [];
@@ -263,7 +269,11 @@ export function compare(
     const [x, y] = [usual(values), usual(theirs)];
     if (x !== y) differs("damage", `${kind === "own" ? "own" : "boss"} ${move.endsWith("_FAST") ? "fast" : "charged"} hit, boss ${state}${how === "full" ? "" : `, ${how}`}`, x, y);
   }
-  const states = (battle: Battle) => ["enraged", "subdued"].filter((k) => battle.hits.some((h) => h.kind === k)).join(" and ") || "never enraged";
+  // Only what the server's battle came to: it can end at the timer, before the boss is that weak.
+  const reached = lowest(server.battle);
+  const superMega = page.raidMode === "raid-t7-supermega";
+  const possible = [reached < (superMega ? 0.75 : 0.55) && "enraged", !superMega && reached < 0.1 && "subdued"];
+  const states = (battle: Battle) => ["enraged", "subdued"].filter((k) => possible.includes(k) && battle.hits.some((h) => h.kind === k)).join(" and ") || "never enraged";
   if (states(own.battle) !== states(server.battle)) {
     found.push({ step: "damage", what: "state of the boss", pokechespin: states(own.battle), pokebattler: states(server.battle), size: null });
   }
@@ -274,17 +284,19 @@ export function compare(
     const other = theirFast.get(move);
     if (other !== undefined && other !== energy) differs("energy", "of a fast attack", energy, other);
   }
-  const [perOwn, perServer] = [energyPerDamage(own.battle), energyPerDamage(server.battle)];
-  if (perOwn !== null && perServer !== null && Math.abs(perOwn - perServer) > 0.1) differs("energy", "per HP lost", perOwn, perServer);
+  const [perOwn, perServer] = [energyFromHits(own.battle), energyFromHits(server.battle)];
+  if (perOwn !== null && perServer !== null && Math.abs(perOwn - perServer) > 0.5) differs("energy", "from being hit", perOwn, perServer);
 
   // 4. The times.
   const theirTimes = timings(server.battle);
-  for (const [key, values] of timings(own.battle)) {
+  for (const [key, first] of timings(own.battle)) {
+    const values = key === CADENCE ? [first, ...(own.more ?? []).map((battle) => timings(battle).get(key) ?? [])].flat() : first;
     const others = theirTimes.get(key);
     if (!others) continue;
-    if (key === "boss fast to fast") {
+    if (key === CADENCE) {
       // Random on both sides: compare the averages, once there are enough of them.
-      if (values.length >= 12 && others.length >= 12 && Math.abs(mean(values) - mean(others)) > 200) differs("timing", key, mean(values), mean(others));
+      const chance = Math.sqrt(variance(values) / values.length + variance(others) / others.length);
+      if (values.length >= 12 && others.length >= 12 && Math.abs(mean(values) - mean(others)) > Math.max(100, 3 * chance)) differs("timing", key, mean(values), mean(others));
     } else if (Math.abs(median(values) - median(others)) > 20) {
       differs("timing", generic(key), median(values), median(others));
     }
@@ -293,8 +305,10 @@ export function compare(
   // 5. The result: averages over all battles, with room for the chance in both.
   const { averages: x } = own;
   const { averages: y } = server;
-  if (Math.abs(x.timeMs - y.timeMs) > Math.max(0.03 * x.timeMs, 3 * x.timeError)) differs("result", "time to win", x.timeMs, y.timeMs);
-  if (Math.abs(x.deaths - y.deaths) > Math.max(1, 0.05 * x.deaths)) differs("result", "fainted Pokémon", x.deaths, y.deaths);
+  // The server does not say how far its battles lie apart: taken as on this side.
+  const both = 3 * Math.sqrt(1 + x.battles / Math.max(1, y.battles));
+  if (Math.abs(x.timeMs - y.timeMs) > Math.max(0.03 * x.timeMs, both * x.timeError)) differs("result", "time to win", x.timeMs, y.timeMs);
+  if (Math.abs(x.deaths - y.deaths) > Math.max(1, 0.05 * x.deaths, both * x.deathsError)) differs("result", "fainted Pokémon", x.deaths, y.deaths);
   if (Math.abs(x.wins - y.wins) > 0.25) differs("result", "share of battles won", x.wins, y.wins);
   // The same rule shows on every Pokémon of the team: one line for it, with the largest difference.
   const lines = new Map<string, Difference>();

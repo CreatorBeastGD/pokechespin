@@ -71,6 +71,14 @@ export function partySize(partyPower: boolean, trainers: number): number {
   return partyPower && trainers > 1 ? Math.min(trainers, 4) : 1;
 }
 
+/**
+ * This site counts the relobby from the moment the last Pokémon faints. The server adds this time to
+ * the second that every fainted Pokémon costs, and 0 would mean "no relobby".
+ */
+export function toServerRejoin(relobbySeconds: number): number {
+  return Math.max(1, Math.round(relobbySeconds * 1000) - 1000);
+}
+
 /** Adventure effects that belong to a trainer. `dynamic` does not exist on the server. */
 export function toServerEffects(effect: AdventureEffect): string[] {
   switch (effect) {
@@ -146,7 +154,9 @@ export function toRaidFight(input: RaidInput): Record<string, unknown> {
 
   const trainers = Math.min(20, Math.max(1, Math.round(input.trainers)));
   const attackers = input.team.pokemon.map((p) => toServerPokemon(p, input.team.friendship));
-  const strategy = input.dodgeCharged ? "DODGE_SPECIALS" : "CINEMATIC_ATTACK_WHEN_POSSIBLE";
+  // The server plays the energy bug of 0.5 s fast attacks (one more fast attack before each charged one)
+  // in its usual strategy; "legacy" is the same strategy without it. Dodging is always without it.
+  const strategy = input.dodgeCharged ? "DODGE_SPECIALS" : input.energyResolveBug ? "CINEMATIC_ATTACK_WHEN_POSSIBLE" : "LEGACY_RAID_STRATEGY";
   const numParty = partySize(input.partyPower, trainers);
   const adventureEffects = toServerEffects(input.adventureEffect);
   // One trainer never boosts their own attacks.
@@ -178,7 +188,7 @@ export function toRaidFight(input: RaidInput): Record<string, unknown> {
     seed: "1",
     includeDetails: true,
     weatherCondition: toServerWeather(input.weather),
-    rejoinMs: Math.round(input.relobbySeconds * 1000),
+    rejoinMs: toServerRejoin(input.relobbySeconds),
     numParty,
   };
   if (adventureEffects.length) fight.adventureEffects = adventureEffects;
@@ -243,6 +253,32 @@ export type ServerResult = {
 
 const isBoss = (c?: Combatant) => c?.type === "COMBATANT_DEFENDER";
 
+/** What a fainted Pokémon costs on the server before the next one is in; a relobby comes on top. */
+const SWAP_MS = 1000;
+
+/**
+ * The server's answer as the page needs it: the Pokémon in the places of the page (in a Super Mega Raid
+ * the server puts the Megas of a team last), and without the hits on a Pokémon that is not in yet: the
+ * server lists them, but they take no HP.
+ */
+export function onPage(input: RaidInput, result: ServerResult): ServerResult {
+  const mega = input.team.pokemon.map((p) => input.raidMode === "raid-t7-supermega" && isMega(p.pokemonId));
+  const order = [...mega.keys()].sort((a, b) => Number(mega[a]) - Number(mega[b]) || a - b);
+  const placed = (c?: Combatant) => (c && !isBoss(c) ? { ...c, index: order[c.index ?? 0] ?? c.index } : c);
+  const inAt = new Map<number, number>();
+  return {
+    ...result,
+    combatants: result.combatants?.map((c) => ({ ...c, combatantInfo: placed(c.combatantInfo) })),
+    combatResult: result.combatResult?.filter((e) => {
+      const time = e.currentTime ?? 0;
+      const trainer = (isBoss(e.attacker) ? e.defender : e.attacker)?.group ?? 0;
+      if (e.attackMove === "REVIVE") inAt.set(trainer, time + SWAP_MS);
+      if (e.attackMove === "REJOIN") inAt.set(trainer, time + toServerRejoin(input.relobbySeconds));
+      return !(isBoss(e.attacker) && e.damage && time < (inAt.get(trainer) ?? 0));
+    }).map((e) => ({ ...e, attacker: placed(e.attacker), defender: placed(e.defender) })),
+  };
+}
+
 /** The first trainer's Pokémon in the typical battle, one entry per place in the team. */
 export function toShares(result: ServerResult, pokemonIds: string[]): PokemonShare[] {
   const time = pokemonIds.map(() => 0);
@@ -304,7 +340,8 @@ export function toBattleLog(result: ServerResult, bossHp: number, hp: number[]):
 }
 
 /** The server's answer in this site's words. Throws when the answer is not a finished battle. */
-export function toRaidAnswer(input: RaidInput, result: ServerResult): RaidAnswer {
+export function toRaidAnswer(input: RaidInput, answer: ServerResult): RaidAnswer {
+  const result = onPage(input, answer);
   const raid = RAID_TIERS[input.raidMode];
   const trainers = Math.min(20, Math.max(1, Math.round(input.trainers)));
   const { totalCombatTime = 0, effectiveCombatTime = 0, numSims = 0, power = 0 } = result;
@@ -314,7 +351,8 @@ export function toRaidAnswer(input: RaidInput, result: ServerResult): RaidAnswer
   const winRatio = result.winRatio ?? 0;
   // `effectiveCombatTime` and `effectiveDeaths` are one trainer's, as if they had to do it alone.
   const timeToWinMs = winRatio === 1 ? totalCombatTime : effectiveCombatTime / trainers;
-  const deaths = winRatio === 1 ? (result.deaths ?? 0) : (result.effectiveDeaths ?? 0) / trainers;
+  // `deaths` is a whole number. For one trainer `effectiveDeaths` is the average itself, also for wins.
+  const deaths = winRatio === 1 && trainers > 1 ? (result.deaths ?? 0) : (result.effectiveDeaths ?? 0) / trainers;
   const timeLimitMs = raid.seconds * 1000;
   const ids = input.team.pokemon.map((p) => p.pokemonId);
   const hp = ids.map((_, slot) => {

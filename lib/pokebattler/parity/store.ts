@@ -31,3 +31,21 @@ export function writeAnswer(corpus: string, name: string, stored: StoredAnswer):
   mkdirSync(at(`answers/${corpus}/`), { recursive: true });
   write(answerFile(corpus, name), stored);
 }
+
+/** A difference whose cause is known: `rules` are names of rules.ts. No rules: seen, but not explained. */
+export type Known = { name: string; step: string; what: string; pokechespin: number | string; pokebattler: number | string; rules: string[] };
+const knownFile = (corpus: string) => `${corpus}.known.tsv`;
+const value = (text: string) => (text !== "" && !Number.isNaN(Number(text)) ? Number(text) : text);
+export const rounded = (v: number | string) => (typeof v === "number" ? +v.toFixed(2) : v);
+
+export function readKnown(corpus: string): Known[] {
+  if (!existsSync(at(knownFile(corpus)))) return [];
+  return readFileSync(at(knownFile(corpus)), "utf8").trim().split("\n").slice(1).map((line) => {
+    const [name, step, what, own, server, rules] = line.split("\t");
+    return { name, step, what, pokechespin: value(own), pokebattler: value(server), rules: rules === "?" ? [] : rules.split(", ") };
+  });
+}
+export function writeKnown(corpus: string, known: Known[]): void {
+  const lines = known.map((k) => [k.name, k.step, k.what, rounded(k.pokechespin), rounded(k.pokebattler), k.rules.join(", ") || "?"].join("\t"));
+  writeFileSync(at(knownFile(corpus)), ["raid\tstep\tdifference\tPokéChespin\tPokebattler\tcause (rules.ts)", ...lines].join("\n") + "\n");
+}

@@ -163,7 +163,7 @@ export default function CalculateButtonSimulateAdvanced({
     }
   }
 
-  const settingsForServer = () => ({ attacker, defender, quickMove, chargedMove, quickMoveDefender, chargedMoveDefender, attackerStats, defenderStats, raidMode, bonusAttacker, boost, relobbyTime, peopleCount, partyPower, avoidCharged });
+  const settingsForServer = () => ({ attacker, defender, quickMove, chargedMove, quickMoveDefender, chargedMoveDefender, attackerStats, defenderStats, raidMode, bonusAttacker, boost, relobbyTime, peopleCount, partyPower, avoidCharged, energyResolveBug });
 
   const askServer = () => run(async (options) => simulateRaid(raidFromPage(settingsForServer()), options));
   // PokéChespin's result is the one on the page; the server's stands beside it when it comes.
@@ -319,7 +319,7 @@ export default function CalculateButtonSimulateAdvanced({
             ...stoppedEarlyNotes(server),
             ...server.notes,
             ...settingNotes({ friendship: Number(bonusAttacker[0][3]) || 0, pokemonIds: attacker.map((p: any) => p.pokemonId), trainers: peopleCount, adventureEffect: boost }),
-            ...(energyResolveBug ? ['The "Energy Resolve Bug" counts only in the PokéChespin calculation.'] : []),
+            ...(energyResolveBug && avoidCharged ? ['With dodging, the "Energy Resolve Bug" counts only in the PokéChespin calculation.'] : []),
           ] : []}
         />
       )}

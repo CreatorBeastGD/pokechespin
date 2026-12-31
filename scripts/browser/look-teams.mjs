@@ -1,10 +1,10 @@
-// node scripts/browser/look-teams.mjs: several teams and the Solo Multi-simulator in the built site.
+// node scripts/browser/look-teams.mjs <one/name, teams/name, solo/name>: one team, several teams and the Solo Multi-simulator in the built site.
 // Prints both boxes and the time of each calculation (median of RUNS clicks). Pictures go to OUT.
 import { start, R } from './web.mjs'; import { readFileSync } from 'node:fs';
 const RUNS = Number(process.env.RUNS ?? 5), width = Number(process.env.WIDTH ?? 1280), dark = process.env.DARK === '1';
 const w = await start({ port: Number(process.env.PORT ?? 3132), width, height: 900, dark });
 const list = (corpus) => readFileSync(`${R}lib/pokebattler/parity/${corpus}.tsv`, 'utf8').trim().split('\n').map((l) => l.split('\t'));
-const rows = Object.fromEntries([...list('raid-several-teams').map(([n, a]) => [`teams/${n}`, a]), ...list('raid-solo-multisim').map(([n, a]) => [`solo/${n}`, a])]);
+const rows = Object.fromEntries([...list('raid-one-team').map(([n, a]) => [`one/${n}`, a]), ...list('raid-several-teams').map(([n, a]) => [`teams/${n}`, a]), ...list('raid-solo-multisim').map(([n, a]) => [`solo/${n}`, a])]);
 const median = (v) => [...v].sort((a, b) => a - b)[Math.floor(v.length / 2)];
 const cells = (box) => box.locator('tr').evaluateAll((trs) => trs.map((tr) => [...tr.children].map((c) => c.textContent)));
 for (const name of process.argv.slice(2)) {

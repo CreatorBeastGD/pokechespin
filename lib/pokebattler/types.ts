@@ -55,6 +55,8 @@ export type RaidInput = {
   partyPower: boolean;
   relobbySeconds: number;
   adventureEffect: AdventureEffect;
+  /** The setting "Energy Resolve Bug": the energy of a fast attack comes 0.6 s late. */
+  energyResolveBug?: boolean;
   /** Purified Gems in a Shadow Raid. */
   usePurifiedGems: boolean;
 };

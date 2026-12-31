@@ -11,6 +11,7 @@ import {
   toServerFriendship,
   toServerMove,
   toServerPokemon,
+  toServerRejoin,
   toServerWeather,
 } from "../mapping";
 import type { RaidInput, TeamPokemon } from "../types";
@@ -136,7 +137,7 @@ test("an empty answer is an error, never a result", () => {
   assert.throws(() => toRaidAnswer(RAID, { numSims: 100, totalCombatTime: 0, effectiveCombatTime: 0 }));
 });
 
-test("the attack sequence adds up damage and starts again after a relobby", () => {
+test("the attack sequence adds up damage, starts again after a relobby and leaves out hits on nobody", () => {
   const me = { type: "COMBATANT_ATTACKER" };
   const boss = { type: "COMBATANT_DEFENDER" };
   const { log } = toRaidAnswer({ ...RAID, trainers: 1 }, {
@@ -148,10 +149,40 @@ test("the attack sequence adds up damage and starts again after a relobby", () =
       { attacker: boss, defender: me, damage: 170, attackMove: "SURF", currentTime: 1000, energy: 50 },
       { attacker: me, defender: boss, attackMove: "REVIVE", currentTime: 1000 },
       { attacker: me, defender: boss, attackMove: "REJOIN", currentTime: 2000 },
+      { attacker: boss, defender: me, damage: 30, attackMove: "SURF", currentTime: 8000 },
       { attacker: boss, defender: me, damage: 20, attackMove: "SURF", currentTime: 9000 },
     ],
   }).typicalBattle;
   assert.deepEqual(log.map((e) => e.stackedDamage ?? e.relobby), [5, 11, 170, false, true, 20]);
   assert.equal(log[1].health, 15000);
   assert.equal(log[2].health, 170);
+});
+
+test("the energy bug is played only when the page asks for it, and not with dodging", () => {
+  assert.equal(raid({}).strategy, "LEGACY_RAID_STRATEGY");
+  assert.equal(raid({ energyResolveBug: true }).strategy, "CINEMATIC_ATTACK_WHEN_POSSIBLE");
+  assert.equal(raid({ energyResolveBug: true, dodgeCharged: true }).strategy, "DODGE_SPECIALS");
+});
+
+test("the relobby counts from the faint; the server adds a second to it", () => {
+  assert.equal(toServerRejoin(8), 7000);
+  assert.equal(toServerRejoin(0), 1);
+  assert.equal(raid({ relobbySeconds: 10 }).rejoinMs, 9000);
+});
+
+test("one trainer: the fainted Pokémon are the average, not the whole number", () => {
+  const won = { win: true, winRatio: 1, numSims: 100, totalCombatTime: 60_000, effectiveCombatTime: 60_000, deaths: 1, effectiveDeaths: 1.84, power: 1.5 };
+  assert.equal(toRaidAnswer({ ...RAID, trainers: 1 }, won).deaths, 1.84);
+});
+
+test("Super Mega: the server puts the Mega last, the page keeps its places", () => {
+  const input: RaidInput = { ...RAID, trainers: 1, raidMode: "raid-t7-supermega", team: { ...RAID.team, pokemon: [{ ...RAIKOU, pokemonId: "MANECTRIC_MEGA" }, RAIKOU] } };
+  const { pokemon } = toRaidAnswer(input, {
+    numSims: 1, totalCombatTime: 1, effectiveCombatTime: 1, power: 1,
+    combatants: [
+      { combatantInfo: { type: "COMBATANT_ATTACKER" }, damageDealt: 100, endHp: 1 },
+      { combatantInfo: { type: "COMBATANT_ATTACKER", index: 1 }, damageDealt: 900, endHp: 1 },
+    ],
+  }).typicalBattle;
+  assert.deepEqual(pokemon.map((p) => p.damage), [900, 100]);
 });

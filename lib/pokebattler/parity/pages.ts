@@ -88,7 +88,7 @@ function seeded(seed: number): () => number {
 export type OwnBattle = Awaited<ReturnType<typeof PoGoAPI.advancedSimulationMultiTeam>>;
 
 /** `PoGoAPI.advancedSimulationMultiTeam` as the Simulate button calls it, once per seed. */
-export async function ownBattles(page: Page, types: any[], runs: number): Promise<OwnBattle[]> {
+export async function ownBattles(page: Page, types: any[], runs: number, engine: Pick<typeof PoGoAPI, "advancedSimulationMultiTeam"> = PoGoAPI): Promise<OwnBattle[]> {
   const { random } = Math;
   const { log } = console;
   console.log = () => {};
@@ -97,7 +97,7 @@ export async function ownBattles(page: Page, types: any[], runs: number): Promis
     for (let seed = 1; seed <= runs; seed++) {
       Math.random = seeded(seed);
       battles.push(
-        await PoGoAPI.advancedSimulationMultiTeam(
+        await engine.advancedSimulationMultiTeam(
           page.attacker, page.defender, page.quickMove, page.chargedMove, page.quickMoveDefender, page.chargedMoveDefender,
           page.attackerStats, page.defenderStats, page.raidMode, page.bonusAttacker, page.bonusDefender, page.attacker.length, types,
           page.avoidCharged, page.relobbyTime, page.raidMode.endsWith("shadow"), page.peopleCount, page.partyPower, page.boost, page.energyResolveBug,

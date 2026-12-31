@@ -11,6 +11,8 @@ Run it again from the recorded answers: `npm run parity:teams`, `npm run parity:
 
 Of 75 raids, 13 show no difference and 8 differ only in the averages. The time to win differs by 5.5 % on average.
 
+Since then the request counts the relobby from the faint like PokéChespin (cause 6 is gone) and no longer plays the energy bug when it is switched off, and the comparison finds smaller differences in the boss's pauses. `docs/parity-raid-several-teams.txt` is from after that change; the numbers in this document are from before it.
+
 To test the causes, the server's rules were put into a throwaway copy of PokéChespin's battle, one after the other:
 
 | Server rules in his battle | Mean time gap | Raids over 3 % | Fainted off by more than 1 | Share won off by more than 25 points |
@@ -25,7 +27,7 @@ To test the causes, the server's rules were put into a throwaway copy of PokéCh
 
 | # | Cause | Cases and size | Who is right | PokéChespin (`lib/PoGoAPI.ts`) | Server |
 |---|---|---|---|---|---|
-| 1 | The server ends a battle when the first trainer's team faints for the third time and counts it as lost | 5 raids: won 100 / 0 %, 100 / 50 %, 100 / 36 %, 100 / 16 %, and shadow-t5-2 (mostly cause 5) | **PokéChespin**: the other trainers still fight, and the server's own estimate is inside the timer | plays on | `individual_simulator.rs:58`, 4632-4640, 5269-5285 |
+| 1 | The server ends a battle when the first trainer's team faints for the third time and counts it as lost | 5 raids: won 100 / 0 %, 100 / 50 %, 100 / 36 %, 100 / 16 %, and shadow-t5-2 (mostly cause 5) | **PokéChespin**: the other trainers still fight, and the server's own estimate is inside the timer | plays on | `individual_simulator.rs:58`, 4632-4640, 5269-5285 (being fixed in the server) |
 | 2 | Estimate after that stop leaves out the later relobbies | time up to 7 % too short with one Pokémon per team | **PokéChespin** | plays on | `summarizer.rs:314` |
 | 3 | Boss attacks: charged 50 % / 30 %; pause 1.5, 2.0 or 2.5 s / 1.5 or 2.0 s, and 0.5 s before a charged attack | pause in 13 raids, 6 to 11 %; the main cause of the fainted count | **Open.** His newer simulator also uses 30 % (`src/components/RaidStatus.ts:77`) | 3373, 3449 | `strategies/registry.rs:133`, `strategies/defender_random_attack.rs:19-22` |
 | 4 | His boss pauses last 1 ms less than written, so its hits drift ahead of the half-second grid and beat a trainer's hit that would land at the same moment | his battles are 2 to 3 % longer | **Server** on the pause: `-1501` is raised in the same tick and lasts 1499 ms | 3449 with the count at the end of the loop | on the grid |
@@ -33,9 +35,9 @@ To test the causes, the server's rules were put into a throwaway copy of PokéCh
 | 6 | A relobby takes 1 s more on the server (the second after a faint, then the relobby) | 42 raids, 8.5 / 9.5 s to the next hit | **Open** | 3437 | `formulas.rs:21`, `individual_simulator.rs` ~4624 |
 | 7 | Each Party Power takes 0.5 s on the server | 3.7 to 11.2 % longer | **Open.** Charging and doubling agree | 3272 | `individual_simulator.rs:211-243` |
 | 8 | Friendship: his "double friendship bonus" setting | 2 to 12 % longer on the server | **Different setting**: with it off and the other rules in, all five are within 0.5 % | `lib/calculations.ts:526` | normal bonus |
-| 9 | Mega boost of other trainers is fixed when a Pokémon enters | boost-mega-last: first trainer 25 / 202, the others 33 / 263 per hit | **PokéChespin** | per hit | `individual_simulator.rs` ~9502 |
+| 9 | Mega boost of other trainers is fixed when a Pokémon enters | boost-mega-last: first trainer 25 / 202, the others 33 / 263 per hit | **PokéChespin** | per hit | `individual_simulator.rs` ~9502 (to be fixed with the next season of rankings) |
 | 10 | Dodging costs 1 s / 0.5 s | 8 to 10 % shorter on the server | **Open** | 3225 | `formulas.rs:2675` (`MIN_MOVE_MS`) |
-| 11 | The server's average number of fainted Pokémon is rounded down | up to 1 | **PokéChespin** | exact | `ranking/aggregation.rs:270` |
+| 11 | The server's average number of fainted Pokémon is rounded down | up to 1 | **PokéChespin** | exact | `ranking/aggregation.rs:270` (being fixed in the server) |
 
 ### Not explained
 

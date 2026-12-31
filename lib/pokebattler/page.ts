@@ -76,6 +76,7 @@ export type RaidPage = {
   peopleCount: number;
   partyPower: boolean;
   avoidCharged: boolean;
+  energyResolveBug?: boolean;
 };
 
 export function raidFromPage(page: RaidPage): RaidInput {
@@ -109,6 +110,7 @@ export function raidFromPage(page: RaidPage): RaidInput {
     partyPower: page.partyPower,
     relobbySeconds: page.relobbyTime,
     adventureEffect: page.boost as AdventureEffect,
+    energyResolveBug: page.energyResolveBug === true,
     usePurifiedGems: stored("gemless") !== "true",
   };
 }
