@@ -50,11 +50,30 @@ To test the causes, the server's rules were put into a throwaway copy of PokéCh
 
 ## Solo Multi-simulator
 
-**Catch Tank:** the server plays one (its technique `CATCH_TANK`), when the attacking Pokémon all have the same role. Boss HP taken, his / server: Palkia with Mega Rayquaza as the tank 93.2 / 89.5 %, with Eternatus 89.4 / 88.7 %, Kyogre 48.2 / 44.6 %, Rayquaza 97.9 / 90.1 %, a mixed team 49.3 / 39.8 %. Several Catch Tanks, a role for each Pokémon, early swaps and early relobbies follow with the plan for solo raids that the server is getting. In all of these the values stay the server's; only what the trainer does is added.
+Since server version 1.10.6 the roles of the page go to the server as a plan (`toSoloPlan` in `lib/pokebattler/solo.ts`): which Pokémon attack, which are Catch Tanks (several are possible), which ones dodge, that a Pokémon leaves when it will not reach its next charged attack, or right after one when the boss's would be the end of it, and early relobbies. The values of the game stay the server's; only what the trainer does is added.
 
-Four raids are always won on both sides. The average time of the won battles, his / server: Tyranitar 95.0 / 97.7 s, with dodging 101.7 / 102.1 s, Mega Charizard 243.5 / 256.9 s, second charged move 86.0 / 89.7 s.
+Boss HP taken inside the timer: 21 of 29 raids are within 3 % of his. The others:
 
-Boss HP taken inside the timer, his / server: 4 raids equal (both 100 %), 14 more within 8 %, and these stand out: rayquaza -8.1 %, size-1 +14.1 %, mixed -16.4 %, fragile +75.5 %. His trainer swaps out a Pokémon that will not reach its next charged attack and relobbies early (`lib/PoGoAPI.ts` ~5686-5732); the server's stays until it faints and stops after two relobbies. That is read in the code. How much each part contributes was **not tested**.
+| Raid | PokéChespin | Server | Damage |
+|---|---|---|---|
+| dps-fragile | 20.7 % | 26.4 % | +27.6 % (+87.5 % without the plan) |
+| dps-shadow-t3 | 72.5 % | 77.5 % | +6.9 % |
+| ct6-mixed | 49.3 % | 46.3 % | -6.0 % (-19.2 % without) |
+| ct1-palkia | 89.4 % | 94.3 % | +5.5 %, see below |
+| dps-mixed | 46.4 % | 43.9 % | -5.3 % (-15.8 % without) |
+| dps-size-1 | 19.7 % | 19.1 % | -3.2 % (+19.0 % without) |
+| ct6-kyogre | 48.2 % | 46.6 % | -3.2 % (-7.3 % without) |
+| dps-mega-first | 48.8 % | 50.3 % | +3.1 % |
+
+**The share of battles won can differ much where the boss has almost no HP left at the end of the timer.** dps-rayquaza: 98.2 % of the boss and 1 % won in PokéChespin, 1.8 % more damage and 56 % won on the server.
+
+**How long a Catch Tank stays** can be chosen on the page for the server's battle: while it does more damage than the Pokémon it relieved, or for a fixed number of fast attacks.
+
+**Catch Tank with two charged attacks:** up to server version 1.10.6 it uses the cheaper one as soon as it is ready and never reaches the one it stays for (ct1-palkia: 70.1 % of the boss). Until that is corrected the tank goes to the server with its first charged attack only, and the page says so.
+
+**Super Mega Raids** are played without a plan, so the page refuses different roles there.
+
+Average time of the raids that are always won, his / server: Tyranitar 95.0 / 94.5 s, with dodging 101.7 / 99.9 s, with a Catch Tank 97.5 / 97.2 s, Mega Charizard 243.5 / 246.3 s, second charged move 86.0 / 87.8 s.
 
 The button used to send the number of teams, Party Power and friendship to the server although this simulator uses none of them. It now asks for one trainer.
 

@@ -59,8 +59,8 @@ export type RaidInput = {
   adventureEffect: AdventureEffect;
   /** The setting "Energy Resolve Bug": the energy of a fast attack comes 0.6 s late. */
   energyResolveBug?: boolean;
-  /** The place in the team, from 0, of the Pokémon that only comes in to take the boss's charged attack. */
-  catchTank?: number;
+  /** What a trainer alone does with this team. */
+  soloPlan?: SoloPlan;
   /** Purified Gems in a Shadow Raid. */
   usePurifiedGems: boolean;
 };
@@ -132,3 +132,30 @@ export type RaidAnswer = SimulationSummary & {
   /** What the two engines treat differently for exactly this input, in plain words. */
   notes: string[];
 };
+
+/**
+ * What one trainer alone does in a raid, in the words of the server (docs/solo-strategies.md of
+ * pokebattler-fight-rust). Places are counted from 0. The server ignores a plan with a field or
+ * value it does not know, without saying so.
+ */
+export type SoloPlan = {
+  /** The Pokémon that do the damage. */
+  mains: number[];
+  /** The Catch Tanks: they come in only to take the boss's charged attack. */
+  tank?: number[];
+  /** Fast attacks a Catch Tank may add to reach its own charged attack; "worth": as long as it pays. */
+  build?: TankStay;
+  /** Charged attacks a Catch Tank uses before it leaves. */
+  casts?: number;
+  /** A Catch Tank may leave with its energy and attack the next time it comes in. */
+  bank?: boolean;
+  dodge?: "always";
+  dodgeSlots?: number[];
+  /** Swap out a Pokémon that will not reach another charged attack. */
+  leave: boolean;
+  /** Swap out a Pokémon right after its charged attack when the boss's next one would be its end. */
+  leaveAfterCharged: boolean;
+  /** "clean": rejoin when the last attacking Pokémon will not reach another charged attack. */
+  rejoin: "clean";
+};
+export type TankStay = "worth" | number;

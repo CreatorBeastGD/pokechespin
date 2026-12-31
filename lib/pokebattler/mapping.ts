@@ -145,10 +145,10 @@ export function movesOf(input: { team: { pokemon: TeamPokemon[] }; boss: { fastM
 
 /**
  * The places of the page in the order of the server. In a Super Mega Raid the server itself puts the
- * Megas of a team last. A Catch Tank has to be the last Pokémon of the request.
+ * Megas of a team last.
  */
 export function serverOrder(input: RaidInput): number[] {
-  const last = input.team.pokemon.map((p, i) => (input.raidMode === "raid-t7-supermega" ? isMega(p.pokemonId) : i === input.catchTank));
+  const last = input.team.pokemon.map((p) => input.raidMode === "raid-t7-supermega" && isMega(p.pokemonId));
   return [...last.keys()].sort((a, b) => Number(last[a]) - Number(last[b]) || a - b);
 }
 
@@ -162,11 +162,7 @@ export function toRaidFight(input: RaidInput): Record<string, unknown> {
   checkPokemon(input.boss.pokemonId);
 
   const trainers = Math.min(20, Math.max(1, Math.round(input.trainers)));
-  if (input.catchTank !== undefined && (input.team.pokemon.length < 2 || input.raidMode === "raid-t7-supermega")) {
-    throw new UnsupportedError("The Pokebattler server plays a Catch Tank only beside another Pokémon, and not in a Super Mega Raid.");
-  }
-  const places = input.catchTank === undefined ? [...input.team.pokemon.keys()] : serverOrder(input);
-  const attackers = places.map((place) => toServerPokemon(input.team.pokemon[place], input.team.friendship));
+  const attackers = input.team.pokemon.map((p) => toServerPokemon(p, input.team.friendship));
   // The server plays the energy bug of 0.5 s fast attacks (one more fast attack before each charged one)
   // in its usual strategy; "legacy" is the same strategy without it. Dodging is always without it.
   const strategy = input.dodgeCharged ? "DODGE_SPECIALS" : input.energyResolveBug ? "CINEMATIC_ATTACK_WHEN_POSSIBLE" : "LEGACY_RAID_STRATEGY";
@@ -204,7 +200,7 @@ export function toRaidFight(input: RaidInput): Record<string, unknown> {
     rejoinMs: toServerRejoin(input.relobbySeconds),
     numParty,
   };
-  if (input.catchTank !== undefined) fight.soloTechniques = ["CATCH_TANK"];
+  if (input.soloPlan) fight.soloPlan = input.soloPlan;
   if (adventureEffects.length) fight.adventureEffects = adventureEffects;
   if (benchBoost.length) fight.primalAssistants = benchBoost;
   if (input.usePurifiedGems && input.raidMode.endsWith("shadow")) fight.usePurifiedGems = true;
@@ -401,7 +397,9 @@ export function toRaidAnswer(input: RaidInput, answer: ServerResult): RaidAnswer
 
 /** What differs between the engines for exactly this input. */
 export function raidNotes(input: RaidInput): string[] {
-  const notes = ["Pokebattler stops at the raid timer and after two relobbies; longer times are estimates."];
+  // rust#518 and #514: only a trainer alone who follows no plan stops after two relobbies.
+  const limited = input.trainers === 1 && !input.soloPlan;
+  const notes = [`Pokebattler stops at the raid timer${limited ? " and after two relobbies" : ""}; longer times are estimates.`];
   if (input.raidMode.endsWith("shadow")) {
     notes.push("An enraged Shadow boss gets stronger, but it does not get more HP on Pokebattler.");
   }

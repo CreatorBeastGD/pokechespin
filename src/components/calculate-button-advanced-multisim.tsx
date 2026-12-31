@@ -10,7 +10,7 @@ import { Progress } from "./ui/progress";
 import { Slider } from "./ui/slider";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import Image from "next/image";
-import { RAID_TIERS, fullHp, ownSoloSummary, serverSoloSummary, settingNotes, simulateRaid, soloRaidFromPage, stoppedEarlyNotes, type RaidAnswer, type SoloSummary } from "../../lib/pokebattler";
+import { RAID_TIERS, fullHp, ownSoloSummary, serverSoloSummary, settingNotes, simulateRaid, soloRaidFromPage, stoppedEarlyNotes, tankNotes, type RaidAnswer, type SoloSummary, type TankStay } from "../../lib/pokebattler";
 import { usePieceView, useServerQuestion } from "./use-engine";
 import { ServerStatus } from "./engine";
 import { SoloComparison } from "./solo-comparison";
@@ -73,6 +73,8 @@ export default function CalculateButtonMultiSimulateAdvanced({
   
   const [roles, setRoles] = useState<string[]>(Array(attacker.length).fill("dps")); // Default role is "dps" for all attackers
 
+  const [stay, setStay] = useState<TankStay>("worth"); // How long a Catch Tank stays in the server's battle
+
   const [simHasWon, setSimHasWon] = useState<number>(0);
 
   const [simAmount, setSimAmount] = useState<number>(0);
@@ -96,9 +98,9 @@ export default function CalculateButtonMultiSimulateAdvanced({
 
   // This simulator plays one trainer alone, whatever the number of teams above is.
   const askServer = () => run(async (options) =>
-    simulateRaid(soloRaidFromPage({ attacker, defender, quickMove, chargedMove, secondChargedMove, quickMoveDefender, chargedMoveDefender, attackerStats, defenderStats, raidMode, bonusAttacker, boost, relobbyTime }, roles), options));
+    simulateRaid(soloRaidFromPage({ attacker, defender, quickMove, chargedMove, secondChargedMove, quickMoveDefender, chargedMoveDefender, attackerStats, defenderStats, raidMode, bonusAttacker, boost, relobbyTime }, roles, stay), options));
 
-  useEffect(() => cancelSimulation(), [view, roles]);
+  useEffect(() => cancelSimulation(), [view, roles, stay]);
 
   const [dataShow, setDataShow] = useState<string|null>(null);
   
@@ -400,7 +402,7 @@ const typeColors: { [key: string]: string } = {
             server={serverSoloSummary(answer)}
             notes={[
               "This simulator plays one trainer alone: the number of teams, Party Power and friendship do not count in either calculation.",
-              "PokéChespin's trainer here also swaps a Pokémon that will not reach its next charged attack, and relobbies early. Pokebattler's stays until the Pokémon faints.",
+              ...tankNotes(secondChargedMove, roles),
               ...stoppedEarlyNotes(answer),
               ...answer.notes,
               ...settingNotes({ friendship: 0, pokemonIds: attacker.map((p: any) => p.pokemonId), trainers: 1, adventureEffect: boost }),
@@ -464,6 +466,20 @@ const typeColors: { [key: string]: string } = {
           </select>
           </div>
         ))}
+        {view !== "off" && roles.includes("ct") && (
+          <label className="flex flex-col space-y-1">
+            <span>On the Pokebattler server a Catch Tank stays</span>
+            <select
+              value={stay}
+              onChange={(e) => setStay(e.target.value === "worth" ? "worth" : Number(e.target.value))}
+              className="w-full mb-1 rounded-lg border border-gray-300 p-2 bg-gray-50 text-gray-900 focus:border-blue-500 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:focus:border-blue-500 dark:focus:ring-blue-500"
+            >
+              <option value="worth">while it does more damage than the Pokémon it relieved</option>
+              <option value="0">only until its charged attack is used, if it is ready</option>
+              {[1, 2, 3, 4, 6, 8].map((n) => <option key={n} value={n}>for up to {n} fast attack{n > 1 ? "s" : ""} to reach its charged attack</option>)}
+            </select>
+          </label>
+        )}
       </div>
       {view !== "beside" && serverResult}
       {loading && (

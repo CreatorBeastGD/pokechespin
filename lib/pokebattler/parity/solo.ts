@@ -12,6 +12,8 @@ import { ask, loadGameData, used } from "./run";
 import { cases, readAnswer, readGameData, writeAnswer, writeGameData } from "./store";
 
 const CORPUS = "raid-solo-multisim";
+/** How long a Catch Tank stays on the server: STAY=2 for up to two fast attacks. Only for "live". */
+const STAY = process.env.STAY ? Number(process.env.STAY) : "worth";
 
 /** The roles of a case. The address does not hold them: "ct2-..." is a team whose second Pokémon is a Catch Tank. */
 export function rolesOf(name: string, page: Page): string[] {
@@ -51,7 +53,7 @@ async function main() {
     try {
       const page = pageFromAddress(c.address, data);
       const roles = rolesOf(c.name, page);
-      const input = soloRaidFromPage(page, roles);
+      const input = soloRaidFromPage(page, roles, STAY);
       const request = toRaidFight(input);
       const stored = mode === "stored" ? readAnswer(CORPUS, c.name) : await ask(request, movesOf(input));
       if (!stored) throw new Error("no stored answer: record it");
