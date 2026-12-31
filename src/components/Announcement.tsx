@@ -46,8 +46,9 @@ export function Announcement()
     }, []);
     return (
         announcement && (
-            <div className="mx-4 bg-orange-900  p-4 rounded-lg mb-4 border border-gray-400 border-4 flex flex-row space-x-2">
-                <Image
+            <div className="mx-4 bg-gradient-to-r from-green-900 to-orange-800  p-4 rounded-lg mb-4 border border-orange-400 border-4 flex flex-row space-x-2">
+                <div className="flex md:flex-row flex-col justify-center items-center">
+                    <Image
                     unoptimized
                     className={"  mb-4 mt-4  "}
                     src={"https://static.pokebattler.com/assets/pokemon/256/pm/pm645.fTHERIAN.icon.png"}
@@ -56,19 +57,29 @@ export function Announcement()
                     height={80}
                     style={{ objectFit: 'scale-down', width: '80px', height: '80px' }}
                 />
+                <Image
+                    unoptimized
+                    className={"  mb-4 mt-4  "}
+                    src={"https://static.pokebattler.com/assets/pokemon/256/pm/pm652.fMEGA.s.icon.png"}
+                    alt={"Landorus Therian" + " | Pokémon GO Damage Calculator"}
+                    width={80}
+                    height={80}
+                    style={{ objectFit: 'scale-down', width: '80px', height: '80px' }}
+                />
+                </div>
                 <div className="flex flex-col justify-center">
-                    <h2 className="font-bold">Ready to face Landorus Therian?</h2>
+                    <h2 className="font-bold">Ready for a challenge?</h2>
                     <p className="text-sm">
-                        Defeat Landorus Therian in a Solo Raid using the Realtime Raid Player!
+                        Multiple events are available now! Including the PokéChespin's 2nd Anniversary Raid Challenge!
                     </p>
                     <p className="text-sm">
-                        <a href={promoLink} className="underline font-bold text-yellow-200">Click here</a> to accept the challenge!
+                        <a href={"/rtrp-events"} className="underline font-bold text-yellow-200">Click here</a> to check the events!
                     </p>
                     <p className="text-sm">
-                        Winning with this team will unlock the <span className="font-bold">{EventData.EventRefText(currentChallenge)[0]}</span> badge below the Realtime Raid Player.
+                        Winning this challenges will unlock badges below the Realtime Raid Player.
                     </p>
                     <p className="text-lg font-bold">
-                        Completed by {completions} trainer{completions !== 1 ? 's' : ''} so far!
+                        Happy new year!
                     </p>
                     
                 </div>
