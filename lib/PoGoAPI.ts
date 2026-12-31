@@ -3444,7 +3444,7 @@ export class PoGoAPI {
             }
             // Defender has finished casting its move
             if (simGoing && defenderMove !== null && time >= defenderDamageStart + defenderMove.durationMs) {
-                defenderDamageStart = (Math.floor(Math.random() * 3) * -500) - 1501;
+                defenderDamageStart = (Math.floor(Math.random() * 2) * -500) - 2000;
                 defenderMove = null;
 
             }

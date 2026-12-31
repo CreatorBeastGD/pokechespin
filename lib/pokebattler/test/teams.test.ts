@@ -104,11 +104,7 @@ test("every address of both lists has a stored answer to today's request", () =>
 });
 
 test("a battle the server stopped early is said as such", () => {
-  const input = raidFromPage(page("team-size-1"));
-  const answer = toRaidAnswer(input, readAnswer("raid-several-teams", "team-size-1")!.answer);
-  assert.equal(answer.winRatio, 0);
-  assert.ok(answer.timeToWinMs < answer.timeLimitMs);
-  assert.equal(stoppedEarlyNotes(answer).length, 1);
+  assert.equal(stoppedEarlyNotes({ winRatio: 0, timeToWinMs: 270000, timeLimitMs: 300000 }).length, 1);
   assert.deepEqual(stoppedEarlyNotes({ winRatio: 1, timeToWinMs: 100, timeLimitMs: 300 }), []);
   assert.deepEqual(stoppedEarlyNotes({ winRatio: 0, timeToWinMs: 400, timeLimitMs: 300 }), []);
 });

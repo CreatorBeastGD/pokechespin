@@ -9,9 +9,13 @@ Run it again from the recorded answers: `npm run parity:teams`, `npm run parity:
 
 ## Result
 
-Of 75 raids, 13 show no difference and 8 differ only in the averages. The time to win differs by 5.5 % on average.
+Of 75 raids, 13 show no difference and 3 differ only in the averages (server version 1.10.5 and PokéChespin's own code of Dec 31, 2026, `docs/parity-raid-several-teams.txt`). The time to win differs by more than 3 % in 28 raids, the number of fainted Pokémon by more than the limit in 8 (30 before), and the share of battles won in one, shadow-t5-2. PokéChespin's boss now waits 2.0 or 2.5 s between attacks and uses a charged attack half the time; the server's waits 1.5 or 2.0 s, 0.5 s more before a charged attack, and uses one 30 % of the time. The number of fainted Pokémon agrees much better since then.
 
-Since then the request counts the relobby from the faint like PokéChespin (cause 6 is gone) and no longer plays the energy bug when it is switched off, and the comparison finds smaller differences in the boss's pauses. `docs/parity-raid-several-teams.txt` is from after that change; the numbers in this document are from before it. An enraged Shadow boss no longer gets 20 % more HP either (a mistake, says the author): in the Shadow raids the time to win now differs by at most 15 %, and with many trainers the server is the slower one.
+**Super Mega bosses:** the largest gap in the time to win (super-mega-no-mega-8 824 / 571 s, super-mega-4 886 / 773 s) is an estimate and not another battle. Neither is won in 300 s. PokéChespin plays on until the boss faints; the server estimates the time from the first 300 s, which include the fast part before the boss is enraged. At 300 s the boss has lost about 11700 / 13300 and 11000 / 11500 HP of 25000, and it is enraged after about 37 / 39 s in the first.
+
+Where only a value of the game differs (a pause, the time of a dodge, a relobby, Party Power), the server's value stays: it is the one Pokebattler measured and uses everywhere. What PokéChespin does differently in the way a trainer plays goes into the server as an option.
+
+The table and the causes below were measured before that version. Fixed since: causes 1, 2 and 11 in the server, cause 6 in the request (the relobby counts from the faint, like on PokéChespin), the energy bug when it is switched off, and the 20 % more HP of an enraged Shadow boss.
 
 To test the causes, the server's rules were put into a throwaway copy of PokéChespin's battle, one after the other:
 
@@ -27,21 +31,20 @@ To test the causes, the server's rules were put into a throwaway copy of PokéCh
 
 | # | Cause | Cases and size | Who is right | PokéChespin (`lib/PoGoAPI.ts`) | Server |
 |---|---|---|---|---|---|
-| 1 | The server ends a battle when the first trainer's team faints for the third time and counts it as lost | 5 raids: won 100 / 0 %, 100 / 50 %, 100 / 36 %, 100 / 16 %, and shadow-t5-2 (mostly cause 5) | **PokéChespin**: the other trainers still fight, and the server's own estimate is inside the timer | plays on | `individual_simulator.rs:58`, 4632-4640, 5269-5285 (being fixed in the server) |
+| 1 | The server ends a battle when the first trainer's team faints for the third time and counts it as lost | 5 raids: won 100 / 0 %, 100 / 50 %, 100 / 36 %, 100 / 16 %, and shadow-t5-2 (mostly cause 5) | **PokéChespin**: the other trainers still fight, and the server's own estimate is inside the timer | plays on | `individual_simulator.rs:58`, 4632-4640, 5269-5285 (fixed in 1.10.5) |
 | 2 | Estimate after that stop leaves out the later relobbies | time up to 7 % too short with one Pokémon per team | **PokéChespin** | plays on | `summarizer.rs:314` |
-| 3 | Boss attacks: charged 50 % / 30 %; pause 1.5, 2.0 or 2.5 s / 1.5 or 2.0 s, and 0.5 s before a charged attack | pause in 13 raids, 6 to 11 %; the main cause of the fainted count | **Open.** His newer simulator also uses 30 % (`src/components/RaidStatus.ts:77`) | 3373, 3449 | `strategies/registry.rs:133`, `strategies/defender_random_attack.rs:19-22` |
+| 3 | Boss attacks: charged 50 % / 30 %; pause 1.5, 2.0 or 2.5 s / 1.5 or 2.0 s, and 0.5 s before a charged attack | pause in 13 raids, 6 to 11 %; the main cause of the fainted count | **Server's value stays.** His newer simulator also uses 30 % (`src/components/RaidStatus.ts:77`) | 3373, 3449 | `strategies/registry.rs:133`, `strategies/defender_random_attack.rs:19-22` |
 | 4 | His boss pauses last 1 ms less than written, so its hits drift ahead of the half-second grid and beat a trainer's hit that would land at the same moment | his battles are 2 to 3 % longer | **Server** on the pause: `-1501` is raised in the same tick and lasts 1499 ms | 3449 with the count at the end of the loop | on the grid |
 | 5 | Shadow boss: 20 % more HP when enraged / none; gems one per trainer every 5 s until 8 / always calm after 10 s; enraged damage | 2 to 5 trainers 7 to 23 % shorter on the server; won 0 / 86 % in shadow-t5-2 | **HP: server**, the author has removed it. **Gems: PokéChespin** follows the number of trainers; the server's 10 s is marked as an assumption | 3342, 3268, 3278 | `formulas.rs:175`, 179-180, `simulate_port.rs:2407` |
-| 6 | A relobby takes 1 s more on the server (the second after a faint, then the relobby) | 42 raids, 8.5 / 9.5 s to the next hit | **Open** | 3437 | `formulas.rs:21`, `individual_simulator.rs` ~4624 |
-| 7 | Each Party Power takes 0.5 s on the server | 3.7 to 11.2 % longer | **Open.** Charging and doubling agree | 3272 | `individual_simulator.rs:211-243` |
+| 6 | A relobby takes 1 s more on the server (the second after a faint, then the relobby) | 42 raids, 8.5 / 9.5 s to the next hit | **Server's value stays** | 3437 | `formulas.rs:21`, `individual_simulator.rs` ~4624 |
+| 7 | Each Party Power takes 0.5 s on the server | 3.7 to 11.2 % longer | **Server's value stays.** Charging and doubling agree | 3272 | `individual_simulator.rs:211-243` |
 | 8 | Friendship: his "double friendship bonus" setting | 2 to 12 % longer on the server | **Different setting**: with it off and the other rules in, all five are within 0.5 % | `lib/calculations.ts:526` | normal bonus |
 | 9 | Mega boost of other trainers is fixed when a Pokémon enters | boost-mega-last: first trainer 25 / 202, the others 33 / 263 per hit | **PokéChespin** | per hit | `individual_simulator.rs` ~9502 (to be fixed with the next season of rankings) |
-| 10 | Dodging costs 1 s / 0.5 s | 8 to 10 % shorter on the server | **Open** | 3225 | `formulas.rs:2675` (`MIN_MOVE_MS`) |
-| 11 | The server's average number of fainted Pokémon is rounded down | up to 1 | **PokéChespin** | exact | `ranking/aggregation.rs:270` (being fixed in the server) |
+| 10 | Dodging costs 1 s / 0.5 s | 8 to 10 % shorter on the server | **Server's value stays** | 3225 | `formulas.rs:2675` (`MIN_MOVE_MS`) |
+| 11 | The server's average number of fainted Pokémon is rounded down | up to 1 | **PokéChespin** | exact | `ranking/aggregation.rs:270` (fixed in 1.10.5) |
 
 ### Not explained
 
-- super-mega-4: 9 % shorter on the server. The enraged charged hit differs too (21 / 29).
 - team-fragile: 15 % longer on the server once all rules are in; 3 % as shown on the page.
 - Party raids keep about 3 % (party-4-shadow 4.5 %), boost-mega-last 6 % (cause 9 was not put into the copy).
 
@@ -71,11 +74,3 @@ iMac, Intel Core i9-10910 3.6 GHz, macOS, headless Chrome, built site; server fi
 Browser: 5 clicks (Solo: 3). The two right columns are 5 requests each from Node with an open connection, network included. The first click in the page is one measurement and also opens the connection. Clicking again with the same input does not ask the server again. For one battle the browser is faster; the server's time covers 100. The battle counts differ, so the Solo rows compare the waiting time and not the speed per battle: that is about 1.7 ms (Kyogre) and 0.8 ms (Tyranitar) in the browser, 0.9 and 0.8 ms on the server with the network.
 
 `node scripts/browser/look-teams.mjs teams/trainers-3 solo/dps-kyogre` measures the browser again.
-
-## Questions for the author
-
-1. (Answered: no 20 % more HP for an enraged Shadow boss.)
-2. Charged attacks 50 % or 30 %, and which pauses? The two simulators differ.
-3. Does using Party Power cost time? Does a dodge cost 1 s or 0.5 s?
-4. Is there an extra second between the last faint and the relobby?
-5. Is the double friendship bonus meant to be on by default?
