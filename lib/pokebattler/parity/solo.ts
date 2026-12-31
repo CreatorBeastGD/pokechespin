@@ -13,6 +13,12 @@ import { cases, readAnswer, readGameData, writeAnswer, writeGameData } from "./s
 
 const CORPUS = "raid-solo-multisim";
 
+/** The roles of a case. The address does not hold them: "ct2-..." is a team whose second Pokémon is a Catch Tank. */
+export function rolesOf(name: string, page: Page): string[] {
+  const tank = Number(/^ct(\d)-/.exec(name)?.[1] ?? 0) - 1;
+  return page.attacker.map((_, i) => (i === tank ? "ct" : page.avoidCharged ? "dpsd" : "dps"));
+}
+
 /** As the button calls it. Its random numbers come from the clock (RaidStatus.rngSeed), so the clock is the seed. */
 export async function ownSoloBattles(page: Page, types: any[], roles: string[], runs: number) {
   const { now } = Date;
@@ -44,9 +50,7 @@ async function main() {
   for (const c of all.filter((x) => x.name.includes(filter))) {
     try {
       const page = pageFromAddress(c.address, data);
-      // "ct2-..." is a team whose second Pokémon is a Catch Tank: the address does not hold the roles.
-      const tank = Number(/^ct(\d)-/.exec(c.name)?.[1] ?? 0) - 1;
-      const roles = page.attacker.map((_, i) => (i === tank ? "ct" : page.avoidCharged ? "dpsd" : "dps"));
+      const roles = rolesOf(c.name, page);
       const input = soloRaidFromPage(page, roles);
       const request = toRaidFight(input);
       const stored = mode === "stored" ? readAnswer(CORPUS, c.name) : await ask(request, movesOf(input));

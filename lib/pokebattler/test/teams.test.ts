@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { UnsupportedError, onPage, partySize, toRaidAnswer, toRaidFight } from "../mapping";
 import { ownSoloSummary, serverSoloSummary, soloRaidFromPage } from "../solo";
+import { rolesOf } from "../parity/solo";
 import type { RaidAnswer } from "../types";
 import { firstVisit, ownBattles, pageFromAddress } from "../parity/pages";
 import { ownBattle, serverAverages } from "../parity/steps";
@@ -96,7 +97,7 @@ test("every address of both lists has a stored answer to today's request", () =>
     const known = readGameData(corpus);
     for (const c of cases(corpus)) {
       const p = pageFromAddress(c.address, known);
-      const input = corpus === "raid-solo-multisim" ? soloRaidFromPage(p, p.attacker.map(() => (p.avoidCharged ? "dpsd" : "dps"))) : raidFromPage(p);
+      const input = corpus === "raid-solo-multisim" ? soloRaidFromPage(p, rolesOf(c.name, p)) : raidFromPage(p);
       assert.deepEqual(readAnswer(corpus, c.name)?.request, JSON.parse(JSON.stringify(toRaidFight(input))), c.name);
     }
   }
