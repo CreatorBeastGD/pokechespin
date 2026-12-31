@@ -4439,7 +4439,7 @@ export class PoGoAPI {
 
         for (let i = 0; i < attackerMaxMoves.length; i++) {
             if (advEffects[i] === "cannon") {
-                for (let j = 1; j < 3; j++) {
+                for (let j = 0; j < 3; j++) {
                     if (attackers[i][j].pokemonId !== "ZACIAN_CROWNED_SWORD_FORM" && attackers[i][j].pokemonId !== "ZAMAZENTA_CROWNED_SHIELD_FORM") {
                         attackerMaxMoves[i][j][1]++;
                         attackerMaxMoves[i][j][2]++;
