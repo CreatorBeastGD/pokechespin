@@ -21,6 +21,8 @@ To test the causes, the server's rules were put into a throwaway copy of PokéCh
 | roles (causes 7, 8) | 6.3 % | 8.2 % | 9 | 0 |
 | both | 2.0 % | 8.3 % | 9 | 0 |
 
+**His choice of who stays in is worth something.** Over the 45 battles PokéChespin's copy wins 64 % with its own choice and 58 % with the server's, everything else equal. His is better against Gigantamax Gengar (100 / 0 %), Blastoise (100 / 25 %) and Snorlax (50 / 0 %), the server's with a healer in the team (25 / 38 %). In his battle a swap costs no time, so part of it may go away. It is going to be tried as a strategy of the server.
+
 ## Causes
 
 | # | Cause | Cases and size | Who is right | PokéChespin (`lib/PoGoAPI.ts`) | Server |

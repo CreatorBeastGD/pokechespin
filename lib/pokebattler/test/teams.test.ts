@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { UnsupportedError, partySize, toRaidAnswer, toRaidFight } from "../mapping";
+import { UnsupportedError, onPage, partySize, toRaidAnswer, toRaidFight } from "../mapping";
 import { ownSoloSummary, serverSoloSummary, soloRaidFromPage } from "../solo";
 import type { RaidAnswer } from "../types";
 import { firstVisit, ownBattles, pageFromAddress } from "../parity/pages";
@@ -65,8 +65,22 @@ test("the Solo Multi-simulator asks for one trainer without party and friends", 
   assert.equal(input.team.friendship, 0);
   assert.equal(input.dodgeCharged, true);
   assert.equal((toRaidFight(input) as any).assistants, undefined);
-  assert.throws(() => soloRaidFromPage(p, ["ct", "dps"]), UnsupportedError);
+  assert.throws(() => soloRaidFromPage(p, Array(6).fill("ct")), UnsupportedError);
+  assert.throws(() => soloRaidFromPage(p, ["ct", "ct", "dps", "dps", "dps", "dps"]), UnsupportedError);
   assert.throws(() => soloRaidFromPage(p, ["dpsd", "dps"]), UnsupportedError);
+});
+
+test("a Catch Tank goes last to the server and back to its place on the page", () => {
+  const input = soloRaidFromPage(page("team-mixed"), ["dps", "ct", "dps", "dps", "dps", "dps"]);
+  const ids = input.team.pokemon.map((p) => p.pokemonId);
+  const fight = toRaidFight(input) as any;
+  assert.equal(input.catchTank, 1);
+  assert.deepEqual(fight.soloTechniques, ["CATCH_TANK"]);
+  assert.deepEqual(fight.attackers.map((a: any) => a.pokemonId), [0, 2, 3, 4, 5, 1].map((i) => ids[i]));
+  const hit = (index: number) => ({ attacker: { type: "COMBATANT_ATTACKER", index }, defender: { type: "COMBATANT_DEFENDER" }, damage: 5, attackMove: "TACKLE_FAST", currentTime: 1000 });
+  const seen = onPage(input, { combatResult: [hit(5), hit(1)] } as any).combatResult!.map((e) => e.attacker?.index);
+  assert.deepEqual(seen, [1, 2]);
+  assert.equal((toRaidFight(soloRaidFromPage(page("team-mixed"), Array(6).fill("dps"))) as any).soloTechniques, undefined);
 });
 
 test("the summary of the Solo Multi-simulator", () => {

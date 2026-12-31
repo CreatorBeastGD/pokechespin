@@ -44,7 +44,9 @@ async function main() {
   for (const c of all.filter((x) => x.name.includes(filter))) {
     try {
       const page = pageFromAddress(c.address, data);
-      const roles = page.attacker.map(() => (page.avoidCharged ? "dpsd" : "dps"));
+      // "ct2-..." is a team whose second Pokémon is a Catch Tank: the address does not hold the roles.
+      const tank = Number(/^ct(\d)-/.exec(c.name)?.[1] ?? 0) - 1;
+      const roles = page.attacker.map((_, i) => (i === tank ? "ct" : page.avoidCharged ? "dpsd" : "dps"));
       const input = soloRaidFromPage(page, roles);
       const request = toRaidFight(input);
       const stored = mode === "stored" ? readAnswer(CORPUS, c.name) : await ask(request, movesOf(input));

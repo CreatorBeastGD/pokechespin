@@ -57,6 +57,8 @@ export type RaidInput = {
   adventureEffect: AdventureEffect;
   /** The setting "Energy Resolve Bug": the energy of a fast attack comes 0.6 s late. */
   energyResolveBug?: boolean;
+  /** The place in the team, from 0, of the Pokémon that only comes in to take the boss's charged attack. */
+  catchTank?: number;
   /** Purified Gems in a Shadow Raid. */
   usePurifiedGems: boolean;
 };

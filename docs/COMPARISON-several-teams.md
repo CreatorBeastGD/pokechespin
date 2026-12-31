@@ -3,7 +3,7 @@
 Compared on Dec 31, 2026 with fight-beta. PokéChespin's calculation is the reference and is shown first; the server's stands beside it (`raidSeveralTeams: "beside"` in `lib/pokebattler/pieces.ts`).
 
 - **Advanced simulation (random)** with 2 to 20 teams: `PoGoAPI.advancedSimulationMultiTeam`. 75 raids, 40 of his battles against 100 of ours.
-- **Solo Multi-simulator**: `PoGoAPI.RaidSimulatorSTATUS`, one trainer. 22 raids, 200 of his battles against 100 of ours.
+- **Solo Multi-simulator**: `PoGoAPI.RaidSimulatorSTATUS`, one trainer. 29 raids, 200 of his battles against 100 of ours.
 
 Run it again from the recorded answers: `npm run parity:teams`, `npm run parity:solo`. Full output: `docs/parity-raid-several-teams.txt`, `docs/parity-raid-solo-multisim.txt`. Server lines are from pokebattler-fight-rust 97fa968f, `crates/pb-core/src`.
 
@@ -46,6 +46,8 @@ To test the causes, the server's rules were put into a throwaway copy of PokéCh
 - Party raids keep about 3 % (party-4-shadow 4.5 %), boost-mega-last 6 % (cause 9 was not put into the copy).
 
 ## Solo Multi-simulator
+
+**Catch Tank:** the server plays one (its technique `CATCH_TANK`), when the attacking Pokémon all have the same role. Boss HP taken, his / server: Palkia with Mega Rayquaza as the tank 93.2 / 89.5 %, with Eternatus 89.4 / 88.7 %, Kyogre 48.2 / 44.6 %, Rayquaza 97.9 / 90.1 %, a mixed team 49.3 / 39.8 %. Several Catch Tanks, a role for each Pokémon, early swaps and early relobbies follow with the plan for solo raids that the server is getting. In all of these the values stay the server's; only what the trainer does is added.
 
 Four raids are always won on both sides. The average time of the won battles, his / server: Tyranitar 95.0 / 97.7 s, with dodging 101.7 / 102.1 s, Mega Charizard 243.5 / 256.9 s, second charged move 86.0 / 89.7 s.
 

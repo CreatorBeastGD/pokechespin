@@ -143,6 +143,15 @@ export function movesOf(input: { team: { pokemon: TeamPokemon[] }; boss: { fastM
     .map(toServerMove);
 }
 
+/**
+ * The places of the page in the order of the server. In a Super Mega Raid the server itself puts the
+ * Megas of a team last. A Catch Tank has to be the last Pokémon of the request.
+ */
+function serverOrder(input: RaidInput): number[] {
+  const last = input.team.pokemon.map((p, i) => (input.raidMode === "raid-t7-supermega" ? isMega(p.pokemonId) : i === input.catchTank));
+  return [...last.keys()].sort((a, b) => Number(last[a]) - Number(last[b]) || a - b);
+}
+
 /** The body of `POST /fights`. */
 export function toRaidFight(input: RaidInput): Record<string, unknown> {
   const raid = RAID_TIERS[input.raidMode];
@@ -153,7 +162,11 @@ export function toRaidFight(input: RaidInput): Record<string, unknown> {
   checkPokemon(input.boss.pokemonId);
 
   const trainers = Math.min(20, Math.max(1, Math.round(input.trainers)));
-  const attackers = input.team.pokemon.map((p) => toServerPokemon(p, input.team.friendship));
+  if (input.catchTank !== undefined && (input.team.pokemon.length < 2 || input.raidMode === "raid-t7-supermega")) {
+    throw new UnsupportedError("The Pokebattler server plays a Catch Tank only beside another Pokémon, and not in a Super Mega Raid.");
+  }
+  const places = input.catchTank === undefined ? [...input.team.pokemon.keys()] : serverOrder(input);
+  const attackers = places.map((place) => toServerPokemon(input.team.pokemon[place], input.team.friendship));
   // The server plays the energy bug of 0.5 s fast attacks (one more fast attack before each charged one)
   // in its usual strategy; "legacy" is the same strategy without it. Dodging is always without it.
   const strategy = input.dodgeCharged ? "DODGE_SPECIALS" : input.energyResolveBug ? "CINEMATIC_ATTACK_WHEN_POSSIBLE" : "LEGACY_RAID_STRATEGY";
@@ -191,6 +204,7 @@ export function toRaidFight(input: RaidInput): Record<string, unknown> {
     rejoinMs: toServerRejoin(input.relobbySeconds),
     numParty,
   };
+  if (input.catchTank !== undefined) fight.soloTechniques = ["CATCH_TANK"];
   if (adventureEffects.length) fight.adventureEffects = adventureEffects;
   if (benchBoost.length) fight.primalAssistants = benchBoost;
   if (input.usePurifiedGems && input.raidMode.endsWith("shadow")) fight.usePurifiedGems = true;
@@ -257,13 +271,11 @@ const isBoss = (c?: Combatant) => c?.type === "COMBATANT_DEFENDER";
 const SWAP_MS = 1000;
 
 /**
- * The server's answer as the page needs it: the Pokémon in the places of the page (in a Super Mega Raid
- * the server puts the Megas of a team last), and without the hits on a Pokémon that is not in yet: the
+ * The server's answer as the page needs it: the Pokémon in the places of the page, and without the hits on a Pokémon that is not in yet: the
  * server lists them, but they take no HP.
  */
 export function onPage(input: RaidInput, result: ServerResult): ServerResult {
-  const mega = input.team.pokemon.map((p) => input.raidMode === "raid-t7-supermega" && isMega(p.pokemonId));
-  const order = [...mega.keys()].sort((a, b) => Number(mega[a]) - Number(mega[b]) || a - b);
+  const order = serverOrder(input);
   const placed = (c?: Combatant) => (c && !isBoss(c) ? { ...c, index: order[c.index ?? 0] ?? c.index } : c);
   const inAt = new Map<number, number>();
   return {

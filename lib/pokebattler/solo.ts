@@ -12,10 +12,13 @@ import type { RaidAnswer, RaidInput } from "./types";
 export type SoloRole = "dps" | "dpsd" | "ct";
 
 export function soloRaidFromPage(page: Omit<RaidPage, "peopleCount" | "partyPower" | "avoidCharged">, roles: string[]): RaidInput {
-  if (roles.includes("ct")) throw new UnsupportedError("The Pokebattler server has no Catch Tank in a raid of this site.");
-  if (new Set(roles).size > 1) throw new UnsupportedError("The Pokebattler server plays one role for the whole team.");
-  const input = raidFromPage({ ...page, peopleCount: 1, partyPower: false, avoidCharged: roles[0] === "dpsd" });
-  return { ...input, team: { ...input.team, friendship: 0 } };
+  const catchTank = roles.indexOf("ct");
+  if (catchTank !== roles.lastIndexOf("ct")) throw new UnsupportedError("The Pokebattler server plays one Catch Tank, not several.");
+  const others = [...new Set(roles.filter((role) => role !== "ct"))];
+  if (others.length === 0) throw new UnsupportedError("A Catch Tank needs another Pokémon that attacks.");
+  if (others.length > 1) throw new UnsupportedError("On the Pokebattler server either all attacking Pokémon dodge or none.");
+  const input = raidFromPage({ ...page, peopleCount: 1, partyPower: false, avoidCharged: others[0] === "dpsd" });
+  return { ...input, team: { ...input.team, friendship: 0 }, ...(catchTank >= 0 ? { catchTank } : {}) };
 }
 
 /** The numbers that both have for one trainer alone. */
