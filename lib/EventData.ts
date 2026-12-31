@@ -141,6 +141,31 @@ export class EventData {
         }
     }
 
+    static eventSprites(eventRef: string) {
+        switch (eventRef) {
+            case "pokechespin-anniversary-raid":
+                return ["https://static.pokebattler.com/assets/pokemon/256/pm/pm652.fMEGA.s.icon.png"];
+            case "sra-weekly-puzzle-2":
+                return ["https://static.pokebattler.com/assets/pokemon/256/pm/pm645.fTHERIAN.icon.png"]; 
+            case "sra-weekly-puzzle-1":
+                return ["https://static.pokebattler.com/assets/pokemon/256/pm/pm894.icon.png"]; 
+            case "landorus-t-solo-raid-1":
+                return ["https://static.pokebattler.com/assets/pokemon/256/pm/pm645.fTHERIAN.icon.png"];    
+            case "darkrai-solo-raid":
+                return ["https://static.pokebattler.com/assets/pokemon/256/pokemon_icon_491_00.png"];
+            case "metagross-solo-raid-1":
+                return ["https://static.pokebattler.com/assets/pokemon/256/pm/pm376.fMEGA.s.icon.png"];
+            case "terrakion-solo-raid-1":
+                return ["https://static.pokebattler.com/assets/pokemon/256/pokemon_icon_639_00.png"];
+            case "hooh-solo-raid-1":
+                return ["https://static.pokebattler.com/assets/pokemon/256/pokemon_icon_250_00.png"];
+            case "skarmory-solo-raid-1":
+                return ["https://static.pokebattler.com/assets/pokemon/256/pm/pm227.fMEGA.icon.png"];
+            default:
+                return [];
+        }
+    }
+
     static EventRefBgColor(eventRef: string) {
         switch (eventRef) {
             case "darkrai-solo-raid":

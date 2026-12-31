@@ -131,16 +131,33 @@ export default function WhatsNewPage() {
                     <CardContent>
                         {currentEventsToShow.length > 0 ? (
                             <ul className="list-disc list-inside">
-                                {currentEventsToShow.map((event, index) => (    
-                                    <Card key={index} className={"mb-4 flex flex-row relative p-4 " + EventData.EventRefBgColor(event[1])[0] + " rounded-lg " + EventData.EventRefBgColor(event[1])[1]}>
+                                {currentEventsToShow.map((event, index) => 
+                                {
+                                    const silhouetteColor = EventData.EventRefBgColor(event[1])[0].startsWith("bg-white") ? "brightness(0%)" : "brightness(1000000000%)";
+                                    
+                                    return (    
+                                    <Card key={index} className={"mb-4 flex relative flex-row relative p-4 " + EventData.EventRefBgColor(event[1])[0] + " rounded-lg " + EventData.EventRefBgColor(event[1])[1]}>
                                         <Badge variant="secondary" className={"absolute text-xs top-0 right-0 rounded-tr-lg rounded-bl-lg bg-black hover:bg-black px-1"}>
                                             {EventData.EventDifficulty(event[1])}⭐
                                         </Badge>
-                                        <div>
+                                        <div className="z-10">
                                             {event[0]}
                                             <p className="text-sm">Completed by {GetCompletionAmountForEvent(event[1])} trainers</p>
                                             <p className="text-xs">From {EventData.EventRefDateStart(event[1]).getDate()}/{EventData.EventRefDateStart(event[1]).getMonth() + 1}/{EventData.EventRefDateStart(event[1]).getFullYear()} to {EventData.EventRefDateLimit(event[1]).getDate()}/{EventData.EventRefDateLimit(event[1]).getMonth() + 1}/{EventData.EventRefDateLimit(event[1]).getFullYear()}</p>
                                         </div>
+
+                                        {EventData.eventSprites(event[1]).length > 0 && (
+                                        <div className="pointer-events-none isolate absolute inset-0 overflow-hidden">
+                                            <img
+                                                className="pointer-events-none absolute left-1 bottom-0 z-0 opacity-25 mask-substract"
+                                                src={EventData.eventSprites(event[1])[0]}
+                                                alt=""
+                                                style={{ objectFit: 'contain', width: '90px', height: '100px', filter: silhouetteColor }}
+                                            />
+                                        </div>
+                                    )}
+
+                                            
 
                                         <div className="ml-auto">
                                             
@@ -160,7 +177,7 @@ export default function WhatsNewPage() {
                                             </a>
                                         </div>
                                     </Card>
-                                ))}
+                                )})}
                             </ul>
                         ) : (
                             <p>No current events.</p>
@@ -180,46 +197,61 @@ export default function WhatsNewPage() {
                     <CardContent>
                         {pastEventsToShow.length > 0 ? (
                             <ul className="list-disc list-inside">
-                                {pastEventsToShow.map((event, index) => (
-                                <Card key={index} className={"mb-4 flex relative flex-row p-4 " + EventData.EventRefBgColor(event[1])[0] + " rounded-lg " + EventData.EventRefBgColor(event[1])[1]}>
-                                    <Badge variant="secondary" className={"absolute text-xs top-0 right-0 rounded-tr-lg rounded-bl-lg bg-black hover:bg-black px-1"}>
-                                            {EventData.EventDifficulty(event[1])}⭐
-                                        </Badge>
-                                    <div>
-                                        {event[0]}
-                                        {event[1] === "darkrai-solo-raid" ? (
-                                            <>
-                                                <p className="text-sm">Untracked</p>
-                                            <p className="text-xs italic">Completions after deadline: {GetLegacyCompletionAmountForEvent(event[1])}</p>
-                                            </>
-                                            ) : (
+                                {pastEventsToShow.map((event, index) => 
+                                {
+                                    const silhouetteColor = EventData.EventRefBgColor(event[1])[0].startsWith("bg-white") ? "brightness(0%)" : "brightness(1000000000%)";
+                                    return (
+                                    <Card key={index} className={"mb-4 relative flex relative flex-row p-4 " + EventData.EventRefBgColor(event[1])[0] + " rounded-lg " + EventData.EventRefBgColor(event[1])[1]}>
+                                        <Badge variant="secondary" className={"absolute text-xs top-0 right-0 rounded-tr-lg rounded-bl-lg bg-black hover:bg-black px-1"}>
+                                                {EventData.EventDifficulty(event[1])}⭐
+                                            </Badge>
+                                        <div>
+                                            {event[0]}
+                                            {event[1] === "darkrai-solo-raid" ? (
                                                 <>
-                                                    <p className="text-sm">Completed by {GetCompletionAmountForEvent(event[1])} trainers</p>
-                                                    <p className="text-xs italic">Completions after deadline: {GetLegacyCompletionAmountForEvent(event[1])}</p>
+                                                    <p className="text-sm">Untracked</p>
+                                                <p className="text-xs italic">Completions after deadline: {GetLegacyCompletionAmountForEvent(event[1])}</p>
                                                 </>
-                                            )}
-                                        <p className="text-xs">From {EventData.EventRefDateStart(event[1]).getDate()}/{EventData.EventRefDateStart(event[1]).getMonth() + 1}/{EventData.EventRefDateStart(event[1]).getFullYear()} to {EventData.EventRefDateLimit(event[1]).getDate()}/{EventData.EventRefDateLimit(event[1]).getMonth() + 1}/{EventData.EventRefDateLimit(event[1]).getFullYear()}</p>
-                                    </div>
+                                                ) : (
+                                                    <>
+                                                        <p className="text-sm">Completed by {GetCompletionAmountForEvent(event[1])} trainers</p>
+                                                        <p className="text-xs italic">Completions after deadline: {GetLegacyCompletionAmountForEvent(event[1])}</p>
+                                                    </>
+                                                )}
+                                            <p className="text-xs">From {EventData.EventRefDateStart(event[1]).getDate()}/{EventData.EventRefDateStart(event[1]).getMonth() + 1}/{EventData.EventRefDateStart(event[1]).getFullYear()} to {EventData.EventRefDateLimit(event[1]).getDate()}/{EventData.EventRefDateLimit(event[1]).getMonth() + 1}/{EventData.EventRefDateLimit(event[1]).getFullYear()}</p>
+                                        </div>
 
-                                    <div className="ml-auto">
-                                        
-                                        <a href={event[2]} className="underline text-blue-500 ml-10">
-                                            <Button variant="secondary" size="sm" className="ml-4 h-full bg-black hover:bg-gray-700 text-white border border-4 border-gray-500 rounded-lg">
-                                                <div className="flex flex-col items-center justify-center">
-                                                    <p>
-                                                        Play here!
-                                                    </p>
-                                                    {IsEventCompleted(event[1]) ? (
-                                                        <p className="text-xs text-green-500">Completed</p>
-                                                    ) : (
-                                                        <p className="text-xs text-red-500">Not Completed</p>
-                                                    )}
-                                                </div>
-                                            </Button>
-                                        </a>
-                                    </div>
-                                </Card>
-                                ))}
+                                        {EventData.eventSprites(event[1]).length > 0 && (
+                                        <div className="pointer-events-none isolate inset-0" >
+                                            <div className="pointer-events-none" />
+                                            <img
+                                                className={"pointer-events-none absolute left-1 bottom-0  z-0 opacity-25"}
+                                                src={EventData.eventSprites(event[1])[0]}
+                                                alt={""}
+                                                style={{ objectFit: 'scale-down', width: '100px', height: '100px', filter: silhouetteColor}}
+                                            />
+                                        </div> )}
+
+                                        <div className="ml-auto">
+                                            
+                                            <a href={event[2]} className="underline text-blue-500 ml-10">
+                                                <Button variant="secondary" size="sm" className="ml-4 h-full bg-black hover:bg-gray-700 text-white border border-4 border-gray-500 rounded-lg">
+                                                    <div className="flex flex-col items-center justify-center">
+                                                        <p>
+                                                            Play here!
+                                                        </p>
+                                                        {IsEventCompleted(event[1]) ? (
+                                                            <p className="text-xs text-green-500">Completed</p>
+                                                        ) : (
+                                                            <p className="text-xs text-red-500">Not Completed</p>
+                                                        )}
+                                                    </div>
+                                                </Button>
+                                            </a>
+                                        </div>
+                                    </Card>
+                                    )
+                                })}
                             </ul>
                         ) : (
                             <p>No past events.</p>
