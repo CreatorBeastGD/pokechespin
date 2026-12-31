@@ -5519,11 +5519,31 @@ export class PoGoAPI {
         const esCT = (i: number) => roles?.[i] === "ct";
         // "dpsd": un DPS que además esquiva los cargados
         const esquiva = (i: number) => !!avoids || roles?.[i] === "dpsd";
-        const tieneEnergia = (i: number) =>
-            gamestatus!.allyEnergy[i] >= -attackersCinematicMove[i].energyDelta;
-
         // Nombre de la acción del segundo cargado en TurnBasedSimulatorAllyTurnRaid
         const ACCION_SEGUNDO = "charged2";
+
+        // El mejor de los dos cargados de cada atacante: el que más DPS da en su ciclo
+        // (rápidos para cargarlo + el cargado). Usa el daño real; si no lo hay, el power.
+        const principal = attackers.map((_: any, i: number) => {
+            const rapido = attackersQuickMove[i];
+            const danios = (gamestatus as any).allyDamageValues?.[i];
+            const opciones = [
+                { accion: "charged", indice: 1, move: attackersCinematicMove[i] },
+                { accion: ACCION_SEGUNDO, indice: 2, move: attackersSecondCinematicMove?.[i] },
+            ].filter(o => o.move && o.move.energyDelta < 0);
+
+            const dps = (o: (typeof opciones)[number]) => {
+                const n = -o.move.energyDelta / rapido.energyDelta;
+                const danioRapido = danios ? danios[0] : rapido.power;
+                const danioCargado = danios ? danios[o.indice] : o.move.power;
+                return (n * danioRapido + danioCargado) / (n * rapido.durationMs + o.move.durationMs);
+            };
+            return opciones.reduce((mejor, o) => dps(o) > dps(mejor) ? o : mejor);
+        });
+
+        const tieneEnergia = (i: number) =>
+            gamestatus!.allyEnergy[i] >= -principal[i].move.energyDelta;
+
 
         // Cargado con energía suficiente que remata al jefe; si hay varios, el más rápido.
         // allyDamageValues[i] = [rápido, cargado 1, cargado 2] (daño de cada uno al jefe)
@@ -5544,12 +5564,12 @@ export class PoGoAPI {
         // Lo que cuesta salir y volver a entrar (dos cambios)
         const TURNOS_DOBLE_CT = 2;
         const rapidosNecesarios = (i: number, energia: number = gamestatus!.allyEnergy[i]) =>
-            Math.ceil(Math.max(0, -attackersCinematicMove[i].energyDelta - energia) / attackersQuickMove[i].energyDelta);
+            Math.ceil(Math.max(0, -principal[i].move.energyDelta - energia) / attackersQuickMove[i].energyDelta);
 
         // Daño por ms de gastar n rápidos y un cargado
         const rendimiento = (i: number, n: number, danios: number[]) =>
-            (n * danios[0] + danios[1]) /
-            (n * attackersQuickMove[i].durationMs + attackersCinematicMove[i].durationMs);
+            (n * danios[0] + danios[principal[i].indice]) /
+            (n * attackersQuickMove[i].durationMs + principal[i].move.durationMs);
 
         // Cuántos rápidos le compensa dar a ESTE CT por otro cargado: mientras rinda
         // al menos tanto como el ciclo del atacante que volvería a entrar.
@@ -5563,7 +5583,7 @@ export class PoGoAPI {
             if (!tabla?.[i] || !tabla[relevo]) return MAX_RAPIDOS;  // sin datos de daño
 
             const ciclo = (j: number) =>
-                Math.ceil(-attackersCinematicMove[j].energyDelta / attackersQuickMove[j].energyDelta);
+                Math.ceil(-principal[j].move.energyDelta / attackersQuickMove[j].energyDelta);
             const referencia = rendimiento(relevo, ciclo(relevo), tabla[relevo]);
             let mejor = 0;
             for (let n = 1; n <= ciclo(i); n++) {
@@ -5655,8 +5675,8 @@ export class PoGoAPI {
                 if (ct !== -1) {
                     // Turnos que el DPS puede seguir atacando antes de ceder el sitio
                     const holgura = turnosLibres() - margenCT(ct);
-                    if (tieneEnergia(activo) && turnosMovimiento(attackersCinematicMove[activo]) <= holgura) {
-                        ExecuteAction("charged");
+                    if (tieneEnergia(activo) && turnosMovimiento(principal[activo].move) <= holgura) {
+                        ExecuteAction(principal[activo].accion);
                         continue;
                     }
                     // El DPS puede pasarse un turno: mejor eso que dejar al CT sin atacar
@@ -5683,8 +5703,8 @@ export class PoGoAPI {
 
                 // No aguanta el nuevo golpe, pero le da tiempo a lanzar antes de salir
                 if (cargadoRival && !golpeAtrapado && tieneEnergia(activo)
-                    && turnosMovimiento(attackersCinematicMove[activo]) <= turnosLibres()) {
-                    ExecuteAction("charged");
+                    && turnosMovimiento(principal[activo].move) <= turnosLibres()) {
+                    ExecuteAction(principal[activo].accion);
                     continue;
                 }
 
@@ -5743,7 +5763,7 @@ export class PoGoAPI {
 
             // 5. Atacar
             const lanza = tieneEnergia(activo);
-            ExecuteAction(lanza ? "charged" : "fast");
+            ExecuteAction(lanza ? principal[activo].accion : "fast");
         }
 
         return {
