@@ -1,0 +1,220 @@
+Max rankings, stored answers of 2026-12-31. PokeChespin / Pokebattler
+
+## attackers: in PokeChespin's top 5, not ranked by the server
+  14 x URSHIFU_RAPID_STRIKE_FORM
+  13 x AZELF
+  11 x URSHIFU_SINGLE_STRIKE_FORM
+  9 x GRIMMSNARL_GIGANTAMAX
+  7 x DIALGA
+  4 x PALKIA
+  CENTISKORCH
+  BUTTERFREE_GIGANTAMAX
+  GARBODOR_GIGANTAMAX
+
+## attackers: fast move
+  1844 x same
+  386 x another of the same type
+  325 x another type
+
+## attackers: charged move
+  1279 x only PokeChespin uses one
+  716 x same
+  284 x another
+  276 x only the server uses one
+
+## tanks: in PokeChespin's top 5, not ranked by the server
+  22 x MELMETAL
+  14 x PALKIA
+  7 x DIALGA
+  3 x UXIE
+  REGIDRAGO
+  URSHIFU_RAPID_STRIKE_FORM
+  URSHIFU_SINGLE_STRIKE_FORM
+
+## tanks: fast move
+  1786 x same
+  504 x another type
+  265 x another of the same type
+
+## tanks: charged move
+  1680 x same
+  427 x only PokeChespin uses one
+  285 x another
+  163 x only the server uses one
+
+## tanks: purified-only charged move on the server
+  27 x LUGIA AEROBLAST_PLUS_PLUS
+  24 x HO_OH SACRED_FIRE_PLUS_PLUS
+
+## only the server ranks
+  85 x TOXTRICITY_LOW_KEY_FORM
+  3 x MEOWSTIC_FEMALE_FORM
+
+## chargers: in PokeChespin's top 5, not ranked by the server
+  6 x URSHIFU_SINGLE_STRIKE_FORM
+  4 x URSHIFU_RAPID_STRIKE_FORM
+  4 x DIALGA
+  2 x AZELF
+  2 x PALKIA
+  CENTISKORCH
+  BUTTERFREE_GIGANTAMAX
+  GRIMMSNARL_GIGANTAMAX
+
+## chargers: fast move
+  1700 x same
+  545 x another type
+  297 x another of the same type
+
+## chargers: charged move
+  1300 x same
+  750 x only PokeChespin uses one
+  369 x another
+  123 x only the server uses one
+
+## boss HP
+  MACHOP T2: 5000 / 5600
+  DARUMAKA T2: 5000 / 5600
+  WAILMER T2: 5000 / 5600
+  SHUCKLE T2: 5000 / 5600
+  EEVEE T2: 5000 / 5600
+  FEEBAS T2: 5000 / 5600
+  TOXTRICITY T4: 20000 / 30000
+  LAPRAS_GIGANTAMAX T6: 80000 / 90000
+  DURALUDON_GIGANTAMAX T6: 50000 / 60000
+
+## attackers: purified-only charged move on the server
+  5 x HO_OH SACRED_FIRE_PLUS_PLUS
+  2 x LUGIA AEROBLAST_PLUS_PLUS
+
+## chargers: purified-only charged move on the server
+  11 x LUGIA AEROBLAST_PLUS_PLUS
+  8 x HO_OH SACRED_FIRE_PLUS_PLUS
+
+## boss without a ranking on the server
+  SNEASEL T2
+  EXCADRILL T3
+  DURALUDON T4
+  UXIE T5
+  MESPRIT T5
+  AZELF T5
+  DIALGA T5
+  PALKIA T5
+  REGIDRAGO T5
+
+## averages (number of bosses)
+  ZACIAN_CROWNED_SWORD_FORM: server's damage per minute / own hit, against the middle of the list: 1.47 (83)
+  ZAMAZENTA_CROWNED_SHIELD_FORM: server's damage per minute / own hit, against the middle of the list: 1.46 (60)
+  attackers T1 order: PokeChespin's value: 0.87 (34)
+  attackers T1 order: value x energy per second x time on field: 0.84 (34)
+  attackers T1 order: value x server's energy per second: 0.84 (34)
+  attackers T1 same first: 0.76 (34)
+  attackers T1 same in top 10: 0.83 (34)
+  attackers T1 same in top 5: 0.75 (34)
+  attackers T2 order: PokeChespin's value: 0.82 (6)
+  attackers T2 order: value x energy per second x time on field: 0.79 (6)
+  attackers T2 order: value x server's energy per second: 0.79 (6)
+  attackers T2 same first: 0.33 (6)
+  attackers T2 same in top 10: 0.73 (6)
+  attackers T2 same in top 5: 0.70 (6)
+  attackers T3 order: PokeChespin's value: 0.62 (13)
+  attackers T3 order: value x energy per second x time on field: 0.66 (13)
+  attackers T3 order: value x server's energy per second: 0.67 (13)
+  attackers T3 same first: 0.46 (13)
+  attackers T3 same in top 10: 0.62 (13)
+  attackers T3 same in top 5: 0.55 (13)
+  attackers T4 order: PokeChespin's value: 0.91 (1)
+  attackers T4 order: value x energy per second x time on field: 0.62 (1)
+  attackers T4 order: value x server's energy per second: 0.60 (1)
+  attackers T4 same first: 1.00 (1)
+  attackers T4 same in top 10: 1.00 (1)
+  attackers T4 same in top 5: 0.80 (1)
+  attackers T5 order: PokeChespin's value: 0.69 (13)
+  attackers T5 order: value x energy per second x time on field: 0.71 (13)
+  attackers T5 order: value x server's energy per second: 0.67 (13)
+  attackers T5 same first: 0.62 (13)
+  attackers T5 same in top 10: 0.63 (13)
+  attackers T5 same in top 5: 0.68 (13)
+  attackers T6 order: PokeChespin's value: 0.60 (19)
+  attackers T6 order: value x energy per second x time on field: 0.75 (19)
+  attackers T6 order: value x server's energy per second: 0.67 (19)
+  attackers T6 same first: 0.63 (19)
+  attackers T6 same in top 10: 0.62 (19)
+  attackers T6 same in top 5: 0.62 (19)
+  chargers T1 like with like, without Max Mushroom: 0.51 (34)
+  chargers T1 like with like: EPT / energy per second: 0.50 (34)
+  chargers T1 order: PokeChespin's value: 0.51 (34)
+  chargers T1 same first: 0.15 (34)
+  chargers T1 same in top 10: 0.51 (34)
+  chargers T1 same in top 5: 0.40 (34)
+  chargers T1 share that always survives (server): 1.00 (34)
+  chargers T2 like with like, without Max Mushroom: 0.73 (6)
+  chargers T2 like with like: EPT / energy per second: 0.67 (6)
+  chargers T2 order: PokeChespin's value: 0.75 (6)
+  chargers T2 same first: 0.17 (6)
+  chargers T2 same in top 10: 0.60 (6)
+  chargers T2 same in top 5: 0.53 (6)
+  chargers T2 share that always survives (server): 1.00 (6)
+  chargers T3 like with like, without Max Mushroom: -0.09 (13)
+  chargers T3 like with like: EPT / energy per second: 0.04 (13)
+  chargers T3 order: PokeChespin's value: 0.23 (13)
+  chargers T3 same first: 0.31 (13)
+  chargers T3 same in top 10: 0.35 (13)
+  chargers T3 same in top 5: 0.31 (13)
+  chargers T3 share that always survives (server): 1.00 (13)
+  chargers T4 like with like, without Max Mushroom: 0.20 (1)
+  chargers T4 like with like: EPT / energy per second: -0.36 (1)
+  chargers T4 order: PokeChespin's value: 0.27 (1)
+  chargers T4 same first: 1.00 (1)
+  chargers T4 same in top 10: 0.20 (1)
+  chargers T4 same in top 5: 0.40 (1)
+  chargers T4 share that always survives (server): 1.00 (1)
+  chargers T5 like with like, without Max Mushroom: 0.62 (13)
+  chargers T5 like with like: EPT / energy per second: 0.64 (13)
+  chargers T5 order: PokeChespin's value: 0.20 (13)
+  chargers T5 same first: 0.08 (13)
+  chargers T5 same in top 10: 0.26 (13)
+  chargers T5 same in top 5: 0.22 (13)
+  chargers T5 share that always survives (server): 0.28 (13)
+  chargers T6 like with like, without Max Mushroom: 0.35 (19)
+  chargers T6 like with like: EPT / energy per second: 0.61 (19)
+  chargers T6 order: PokeChespin's value: 0.56 (19)
+  chargers T6 same first: 0.32 (19)
+  chargers T6 same in top 10: 0.43 (19)
+  chargers T6 same in top 5: 0.48 (19)
+  chargers T6 share that always survives (server): 0.94 (19)
+  tanks T1 like with like: hits to faint / time until it faints: 0.07 (34)
+  tanks T1 order: PokeChespin's value: 0.20 (34)
+  tanks T1 same first: 0.03 (34)
+  tanks T1 same in top 10: 0.21 (34)
+  tanks T1 same in top 5: 0.12 (34)
+  tanks T1 share that always survives (server): 1.00 (34)
+  tanks T2 like with like: hits to faint / time until it faints: -0.08 (6)
+  tanks T2 order: PokeChespin's value: 0.06 (6)
+  tanks T2 same first: 0.00 (6)
+  tanks T2 same in top 10: 0.15 (6)
+  tanks T2 same in top 5: 0.07 (6)
+  tanks T2 share that always survives (server): 1.00 (6)
+  tanks T3 like with like: hits to faint / time until it faints: 0.44 (13)
+  tanks T3 order: PokeChespin's value: 0.18 (13)
+  tanks T3 same first: 0.08 (13)
+  tanks T3 same in top 10: 0.22 (13)
+  tanks T3 same in top 5: 0.18 (13)
+  tanks T3 share that always survives (server): 1.00 (13)
+  tanks T4 like with like: hits to faint / time until it faints: 0.95 (1)
+  tanks T4 order: PokeChespin's value: -0.12 (1)
+  tanks T4 same first: 0.00 (1)
+  tanks T4 same in top 10: 0.10 (1)
+  tanks T4 same in top 5: 0.00 (1)
+  tanks T4 share that always survives (server): 1.00 (1)
+  tanks T5 like with like: hits to faint / time until it faints: 0.39 (13)
+  tanks T5 order: PokeChespin's value: 0.51 (13)
+  tanks T5 same first: 0.23 (13)
+  tanks T5 same in top 10: 0.52 (13)
+  tanks T5 same in top 5: 0.40 (13)
+  tanks T5 share that always survives (server): 0.27 (13)
+  tanks T6 like with like: hits to faint / time until it faints: 0.68 (19)
+  tanks T6 order: PokeChespin's value: 0.08 (19)
+  tanks T6 same first: 0.05 (19)
+  tanks T6 same in top 10: 0.26 (19)
+  tanks T6 same in top 5: 0.14 (19)
+  tanks T6 share that always survives (server): 0.94 (19)

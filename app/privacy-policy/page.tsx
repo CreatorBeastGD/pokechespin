@@ -16,6 +16,7 @@ const PokebattlerSitePolicy = () => (
     <h2 className="text-xl font-bold mt-4">What is sent</h2>
     <ul className="list-disc list-inside">
       <li>When the Pokebattler server calculates, the chosen Pokémon, moves, levels and battle settings go to it. Nothing says who you are.</li>
+      <li>Only if you import from a Pokebox: the Pokebattler name or number you typed goes to the Pokebattler server, which answers with that public profile. The name or number stays in your browser until you remove it.</li>
       <li>Like every web server, ours see the IP address and browser type of a request and keep them for a while in their logs, to run and protect the service.</li>
       <li>Game data and pictures are loaded from pokemon-go-api.github.io, i.imgur.com, github.com and soloraidarchive.github.io. These sites see the same of your request.</li>
     </ul>

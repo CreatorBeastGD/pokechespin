@@ -10,6 +10,7 @@ import CookieBanner from "@/components/cookie-banner";
 import Navbar from "@/components/navbar";
 import ServiceWorkerRegister from "@/components/sw-register";
 import ThemeProvider from "@/components/theme-provider";
+import { PokeboxFromAddress } from "@/components/use-pokebox";
 import { IS_POKEBATTLER_SITE, ORIGINAL_SITE } from "../lib/site";
 
 const geistSans = localFont({
@@ -58,6 +59,7 @@ export default function RootLayout({
 
         <ThemeProvider />
         <ServiceWorkerRegister />
+        <PokeboxFromAddress />
         
         <Suspense fallback={
           

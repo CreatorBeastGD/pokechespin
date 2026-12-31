@@ -22,6 +22,7 @@ import { PoGoAPI } from "../../lib/PoGoAPI";
 import { Button } from "./ui/button";
 import { Moon, Sun } from "lucide-react";
 import { IS_POKEBATTLER_SITE } from "../../lib/site";
+import { saveOwner, watchOwner } from "../../lib/pokebox/owner";
 import TrialNote from "./trial-note";
 
 const Navbar = () => {
@@ -46,6 +47,7 @@ const Navbar = () => {
     let [customPokemonToRankings, setCustomPokemonToRankings] = useState("");
     let [showCustomPokemonOnRankings, setShowCustomPokemonOnRankings] = useState(false);
     let [pokeboxID, setPokeboxID] = useState<string>("");
+    useEffect(() => watchOwner(setPokeboxID), []);
     let [showOnlyCustomPokemonOnRankings, setShowOnlyCustomPokemonOnRankings] = useState(false);
     let [selfMegaBoost, setSelfMegaBoost] = useState(false);
     let [showDPSOnSoloRaid, setShowDPSOnSoloRaid] = useState(false);
@@ -106,7 +108,6 @@ const Navbar = () => {
         const gemlessStorage = localStorage.getItem("gemless");
         const slowerSwapsStorage = localStorage.getItem("slowerSwaps");
         const maxOrbBoostStorage = localStorage.getItem("maxOrbBoost");
-        const pokeboxIDStorage = localStorage.getItem("pokeboxId");
         const usePokeboxOnRankingsStorage = localStorage.getItem("usePokeboxOnRankings");
         const customBladeBoostAffectsMovesStorage = localStorage.getItem("customBladeBoostAffectsMoves");
         const showSparkOnClickSimulationStorage = localStorage.getItem("showSparkOnClickSimulation");
@@ -206,9 +207,6 @@ const Navbar = () => {
             localStorage.setItem("ignoreCompletions", "false");
         }
 
-        if (pokeboxIDStorage) {
-            setPokeboxID(pokeboxIDStorage);
-        } 
 
         if (showCustomPokemonOnRankingsStorage) {
             setShowCustomPokemonOnRankings(showCustomPokemonOnRankingsStorage === "true");
@@ -447,7 +445,7 @@ const Navbar = () => {
         localStorage.setItem("showIDs", showIDs.toString());
         localStorage.setItem("addAllGmaxesToGeneralRankings", addAllGmaxesToGeneralRankings.toString());
         localStorage.setItem("simplifyCalculationText", simplifyCalculationText.toString());
-        localStorage.setItem("pokeboxId", pokeboxID);
+        saveOwner(pokeboxID);
         localStorage.setItem("usePokeboxOnRankings", usePokeboxOnRankings.toString());
         localStorage.setItem("maxOrbBoost", maxOrbBoost);
         localStorage.setItem("customBladeBoostAffectsMoves", bladeBoostAffectsMoves.toString());
@@ -524,7 +522,7 @@ const Navbar = () => {
         localStorage.setItem("simplifyCalculationText", "false");
         localStorage.setItem("gemless", "false");
         localStorage.setItem("slowerSwaps", "false");
-        localStorage.setItem("pokeboxId", "");
+        saveOwner("");
         localStorage.setItem("usePokeboxOnRankings", "false");
         localStorage.setItem("maxOrbBoost", "x1");
         localStorage.setItem("customBladeBoostAffectsMoves", "false");
