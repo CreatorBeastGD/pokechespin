@@ -4875,8 +4875,8 @@ export class PoGoAPI {
                   )  / 2) * (1 + shieldHPMAX[i][j] / 60);
                   
                 // Highest HP
-                let healthFactor = (attackerMaxMoves[i][activePokemon[i]][2] === 1) ? 0.08 : (attackerMaxMoves[i][activePokemon[i]][2] === 2 ? 0.12 : (attackerMaxMoves[i][activePokemon[i]][2] === 3 ? 0.16 : (attackerMaxMoves[i][activePokemon[i]][2] === 4 ? 0.2 : 0)));
-                let healAmount = Math.floor(healthFactor * Calculator.getEffectiveStamina(attackers[i][activePokemon[i]].stats.baseStamina, attackersStats[i][activePokemon[i]][3], attackersStats[i][activePokemon[i]][0]));
+                let healthFactor = (attackerMaxMoves[i][j][2] === 1) ? 0.08 : (attackerMaxMoves[i][j][2] === 2 ? 0.12 : (attackerMaxMoves[i][j][2] === 3 ? 0.16 : (attackerMaxMoves[i][j][2] === 4 ? 0.2 : 0)));
+                let healAmount = Math.floor(healthFactor * Calculator.getEffectiveStamina(attackers[i][j].stats.baseStamina, attackersStats[i][j][3], attackersStats[i][j][0]));
                 healScore[i][j] = healAmount
             }
         }
