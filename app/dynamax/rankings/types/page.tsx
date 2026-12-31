@@ -15,6 +15,7 @@ import { parse } from "path";
 import Navbar from "@/components/navbar";
 import TypeBadge from "@/components/TypeBadge";
 import { Slider } from "@/components/ui/slider";
+import { IS_POKEBATTLER_SITE } from "../../../../lib/site";
 
 
 
@@ -65,6 +66,7 @@ export default function rankingsPage() {
     const sp = useParams();
 
     async function postRankingEntry(pokemonId: string) {
+        if (IS_POKEBATTLER_SITE) return; // no visitor statistics
         try {
             const res = await fetch(`/api/ranking/${pokemonId}`, {
                 method: 'POST',

@@ -15,7 +15,6 @@ import TypeBadge from "./TypeBadge";
 import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
 import { Type } from "lucide-react";
 import WeaknessResistanceTable from "./WeaknessResistanceTable";
-import { set } from "mongoose";
 import { Select } from "./ui/select";
 import { SelectItem } from "@radix-ui/react-select";
 

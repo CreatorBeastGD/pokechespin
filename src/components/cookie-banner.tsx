@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { IS_POKEBATTLER_SITE } from "../../lib/site";
 
 declare global {
   interface Window {
@@ -52,7 +53,7 @@ const CookieBanner = () => {
     if (parts.length === 2) return parts.pop()?.split(';').shift();
   };
 
-  if (!showBanner) return null;
+  if (IS_POKEBATTLER_SITE || !showBanner) return null; // no analytics, no cookies
 
   return (
     <div className="fixed bottom-0 left-0 right-0 bg-gray-800 text-white p-4">

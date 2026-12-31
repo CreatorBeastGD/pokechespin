@@ -17,6 +17,7 @@ import { Slider } from "@/components/ui/slider";
 import { useHotkeys } from "@mantine/hooks";
 import { Metadata } from "next";
 import { EventData } from "../../lib/EventData";
+import { IS_POKEBATTLER_SITE } from "../../lib/site";
 
 type PlayerConfig = {
   attackers: any[];
@@ -862,6 +863,7 @@ export default function PlayerPage() {
   };
 
   async function postChallengeEntry(challengeCode: string) {
+        if (IS_POKEBATTLER_SITE) return; // completions stay in this browser
         try {
             const res = await fetch(`/api/challenge/${encodeURIComponent(challengeCode)}`, {
                 method: 'POST',

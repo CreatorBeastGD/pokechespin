@@ -25,9 +25,10 @@ import { Slider } from "@/components/ui/slider";
 import CalculateButtonSimulateTurnBased from "@/components/calculate-button-turn-based";
 import CalculateButtonMaxBoss from "@/components/calculate-button-maxboss";
 import CalculateButtonMultiSimulateAdvanced from "@/components/calculate-button-advanced-multisim";
-import { AnyARecord } from "dns";
 import { Announcement } from "@/components/Announcement";
 import { Button } from "@/components/ui/button";
+import { EngineSwitch } from "@/components/engine";
+import { onThisSite } from "../lib/site";
 
 export default function Home() {
     const searchParams = useSearchParams();
@@ -850,7 +851,7 @@ export default function Home() {
               <button onClick={copyLinkToClipboard} className="w-full py-2 text-white bg-primary rounded-lg space-y-4 mb-4">
                 Copy setup link
               </button>
-              <a href={"https://pokemongo-damage-calculator.vercel.app"} className="w-full py-2 text-center text-white bg-primary rounded-lg space-y-4 mb-4">
+              <a href={onThisSite("https://pokemongo-damage-calculator.vercel.app")} className="w-full py-2 text-center text-white bg-primary rounded-lg space-y-4 mb-4">
                 Clean this setup
               </a>
               <button onClick={checkBreakpoints} className="w-full py-2 text-white bg-primary rounded-lg space-y-4 mb-4">
@@ -959,6 +960,9 @@ export default function Home() {
                 bladeBoost={advEffect === "blade"}
                 dynamicBoost={advEffect === "dynamic"}
                 />
+            </CardContent>
+            <CardContent>
+              <EngineSwitch />
             </CardContent>
             <CardContent>
               <CardDescription> Advanced simulation (random)</CardDescription>

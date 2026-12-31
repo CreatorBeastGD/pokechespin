@@ -21,6 +21,8 @@ import { ScrollArea } from "./ui/scroll-area";
 import { PoGoAPI } from "../../lib/PoGoAPI";
 import { Button } from "./ui/button";
 import { Moon, Sun } from "lucide-react";
+import { IS_POKEBATTLER_SITE } from "../../lib/site";
+import TrialNote from "./trial-note";
 
 const Navbar = () => {
     const [darkMode, setDarkMode] = useState(false);
@@ -653,6 +655,7 @@ const Navbar = () => {
     }
    
     return (
+        <>
         <NavigationMenu className="w-full max-w-full px-2 sm:px-0">
             <NavigationMenuList className="bg-black text-white border-b-2 border-white border-opacity-10 rounded-lg flex flex-wrap justify-center sm:flex-nowrap sm:justify-between items-center gap-x-1 gap-y-0 mb-4 px-1 sm:px-0 w-full sm:w-auto">
                 <NavigationMenuItem className="flex items-center justify-center px-1 py-2 sm:p-2 allign-center">
@@ -1213,7 +1216,7 @@ const Navbar = () => {
                                     </div>
                                 </div>
                             </div>
-                            <div className="flex flex-col ">
+                            {!IS_POKEBATTLER_SITE && <div className="flex flex-col ">
                                 <label className="text-sm">Send bug report</label>
                                 <div className="space-x-2">
                                     <p className="text-xs text-muted-foreground mb-2">
@@ -1226,7 +1229,7 @@ const Navbar = () => {
                                         <SheetClose className="w-full mx-2 text-xs bg-green-500 p-2 rounded-lg" onClick={SendBugReport}>Send Bug Report</SheetClose>
                                     </div>
                                 </div>
-                            </div>      
+                            </div>}      
                         </div>
                     </ScrollArea>
                     </SheetContent>
@@ -1244,6 +1247,8 @@ const Navbar = () => {
                 </NavigationMenuItem>
             </NavigationMenuList>
         </NavigationMenu>
+        <TrialNote />
+        </>
     );
 };
 

@@ -26,6 +26,7 @@ import Navbar from "@/components/navbar";
 import Image from "next/image";
 import CalculateButtonSimulateTurnBasedDynamax from "@/components/calculate-button-turn-based-dynamax";
 import { Announcement } from "@/components/Announcement";
+import { onThisSite } from "../../lib/site";
 
 export default function Home() {
   
@@ -867,7 +868,7 @@ const handleLoadImportFromLink = (member: any, slot: any) => {
               <button onClick={copyLinkToClipboard} className="w-full py-2 text-white bg-primary rounded-lg space-y-4 mb-4">
                 Copy setup link
               </button>
-              <a href={"https://pokemongo-damage-calculator.vercel.app/dynamax"} className="w-full py-2 text-center text-white bg-primary rounded-lg space-y-4 mb-4">
+              <a href={onThisSite("https://pokemongo-damage-calculator.vercel.app/dynamax")} className="w-full py-2 text-center text-white bg-primary rounded-lg space-y-4 mb-4">
                 Clean this setup
               </a>
               <button onClick={checkBreakpoints} className="w-full py-2 text-white bg-primary rounded-lg space-y-4 mb-4">

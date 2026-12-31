@@ -10,6 +10,7 @@ import CookieBanner from "@/components/cookie-banner";
 import Navbar from "@/components/navbar";
 import ServiceWorkerRegister from "@/components/sw-register";
 import ThemeProvider from "@/components/theme-provider";
+import { IS_POKEBATTLER_SITE, ORIGINAL_SITE } from "../lib/site";
 
 const geistSans = localFont({
   src: "./fonts/GeistVF.woff",
@@ -28,7 +29,13 @@ export const metadata: Metadata = {
   icons: {
     icon: "/favicon.ico",
     apple: "/apple-icon.png",
-  }
+  },
+  // "./" is the page itself: each page names the same page of the original site.
+  ...(IS_POKEBATTLER_SITE && {
+    metadataBase: new URL(ORIGINAL_SITE),
+    alternates: { canonical: "./" },
+    robots: { index: false, follow: false },
+  }),
 };
 
 export const viewport: Viewport = {
@@ -43,7 +50,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <head>
-        <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2398840545137307" crossOrigin="anonymous"></script>
+        {!IS_POKEBATTLER_SITE && <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2398840545137307" crossOrigin="anonymous"></script>}
       </head>
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased `}
@@ -84,7 +91,7 @@ export default function RootLayout({
           </a>
           
         </div>
-        <Analytics />
+        {!IS_POKEBATTLER_SITE && <Analytics />}
       </body>
     </html>
   );

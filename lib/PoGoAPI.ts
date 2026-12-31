@@ -1,5 +1,4 @@
 
-import { float } from "html2canvas/dist/types/css/property-descriptors/float";
 import nextConfig from "../next.config";
 import { Calculator } from "./calculations";
 import { GameStatus } from "../src/components/GameStatus";

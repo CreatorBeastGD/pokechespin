@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import PlayerClient from "./PlayerClient";
+import { SITE_URL } from "../../lib/site";
 import { createPlayerPreviewParams, formatPreviewName } from "../../lib/player-preview";
 
 type PlayerPageProps = {
@@ -21,7 +22,7 @@ export async function generateMetadata({
   ).filter(Boolean).length;
   const title = `Realtime Battle against ${defenderName} | PokéChespin`;
   const description = `Pokémon GO real-time raid simulation with ${attackerCount || 1} Pokémon against ${defenderName}.`;
-  const imageUrl = new URL("https://pokechespin.net/player/preview");
+  const imageUrl = new URL("/player/preview", SITE_URL);
   imageUrl.search = previewParams.toString();
   imageUrl.searchParams.set("preview", "mobile-v3");
 

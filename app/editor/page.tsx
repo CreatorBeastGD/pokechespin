@@ -28,7 +28,6 @@ import SearchBarMoveEditor from "@/components/search-bar-editor-move";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import MyCustomMoves from "@/components/my-custom-moves";
-import { set } from "mongoose";
 import SearchBarMoveEditorSuperMega from "@/components/search-bar-editor-move-supermega";
 
 export default function Home() {

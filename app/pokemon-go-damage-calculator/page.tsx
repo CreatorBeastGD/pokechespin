@@ -7,6 +7,8 @@ import Image from "next/image";
 import { useEffect, useState } from "react";
 import { Separator } from "@/components/ui/separator";
 import { Announcement } from "@/components/Announcement";
+import TrialNote from "@/components/trial-note";
+import { IS_POKEBATTLER_SITE } from "../../lib/site";
 
 async function getRankings(func: (data: any) => void) {
     try {
@@ -78,6 +80,9 @@ export default function Page() {
             setTimeout(() => {setAllDataLoaded(true);}, 1);
         };
 
+        // Everything loaded here is for the popularity list below.
+        if (IS_POKEBATTLER_SITE) return;
+
         try {
             getRankings(setRankings);
             
@@ -99,6 +104,7 @@ export default function Page() {
             <h1 className="title">Pokémon GO Damage Calculator | PokéChespin <span className="text-lg">v{PoGoAPI.getVersion()}</span></h1>
             <p className="text-white text-lg px-4">Calculate the damage output of your Pokémon in Pokémon GO! Simulate battles and raids, and find out the best moveset for your Pokémon.</p>
             
+            <TrialNote />
             <Announcement/>
             
             <a href={"/"} className="w-full py-2 text-center text-white bg-primary rounded-lg space-y-4 mb-4">
@@ -130,7 +136,7 @@ export default function Page() {
                 <span className="text-white text-sm px-4">Made by SpiritedBloom. A community-driven project for storing all solo raids and sharing strategies.</span>
             </a>
 
-            {allDataLoaded ? (
+            {IS_POKEBATTLER_SITE ? null : allDataLoaded ? (
                 <div className="py-2 items-center justify-center w-full flex flex-col">
                     <p className="text-white text-lg px-4 ">Most visited Max Rankings <span className="italic text-xs">(Last 2 weeks.)</span></p>
                     {rankings.length === 0 ? (

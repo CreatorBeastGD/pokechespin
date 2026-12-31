@@ -10,6 +10,9 @@ import { Progress } from "./ui/progress";
 import { Slider } from "./ui/slider";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import Image from "next/image";
+import { UnsupportedError, raidFromPage, settingNotes, simulateRaid, type RaidAnswer } from "../../lib/pokebattler";
+import { usePieceView, useServerQuestion } from "./use-engine";
+import { EngineComparison, ServerStatus } from "./engine";
 
 export default function CalculateButtonMultiSimulateAdvanced({
   attacker,
@@ -82,6 +85,22 @@ export default function CalculateButtonMultiSimulateAdvanced({
   const [showLog, setShowLog] = useState<boolean>(false);
 
   const runIdRef = useRef(0);
+
+  const view = usePieceView("raidSeveralTeams");
+  const { question, run, reset } = useServerQuestion<RaidAnswer>("raid-many");
+  const answer = question.status === "done" ? question.answer : null;
+
+  const askServer = () => {
+    cancelSimulation();
+    return run(async (options) => {
+      if (roles.includes("ct") || new Set(roles).size > 1) {
+        throw new UnsupportedError("The Pokebattler server plays one role for the whole team, and it has no Catch Tank.");
+      }
+      return simulateRaid(raidFromPage({ attacker, defender, quickMove, chargedMove, secondChargedMove, quickMoveDefender, chargedMoveDefender, attackerStats, defenderStats, raidMode, bonusAttacker, boost, relobbyTime, peopleCount, partyPower, avoidCharged: roles[0] === "dpsd" }), options);
+    });
+  };
+
+  useEffect(() => cancelSimulation(), [view, roles]);
 
   const [dataShow, setDataShow] = useState<string|null>(null);
   
@@ -181,7 +200,7 @@ const typeColors: { [key: string]: string } = {
         }
       }
 
-  const calculateDamage = async () => {
+  const calculateDamage = async (useServer = view === "pokebattler") => {
     if (!attacker || !defender || !quickMove || !chargedMove || !quickMoveDefender || !chargedMoveDefender) return;
     for (let i = 0; i < attacker.length; i++) {
       if (attacker[i]) {
@@ -198,6 +217,12 @@ const typeColors: { [key: string]: string } = {
         return;
       }
     }
+
+    if (useServer) {
+      await askServer();
+      return;
+    }
+    if (!answer) reset();
 
     const yieldToBrowser = () => new Promise<void>(resolve => setTimeout(resolve, 0));
 
@@ -225,8 +250,6 @@ const typeColors: { [key: string]: string } = {
         //console.log(`Simulation run ${currentRunId} cancelled at iteration ${i}`);
         break;
       }
-
-      console.log(roles);
 
       const { success, totalTDO, turns, log } = await PoGoAPI.RaidSimulatorSTATUS(attacker, defender, quickMove, chargedMove, secondChargedMove, quickMoveDefender, chargedMoveDefender, attackerStats, defenderStats, raidMode, bonusAttacker, defenderBonusesMod, teamCount, allTypes, false, relobbyTime, raidMode.endsWith("shadow"), peopleCount, partyPower, boost, false, null ,roles);
       completedSimulations += 1;
@@ -290,6 +313,7 @@ const typeColors: { [key: string]: string } = {
   function cancelSimulation() {
     // bump run id to invalidate current run
     runIdRef.current += 1;
+    reset();
     setLoading(false);
     setSimAmount(0);
     setWinAmount(0);
@@ -359,7 +383,7 @@ const typeColors: { [key: string]: string } = {
 
   return (
     <>
-      <Button onClick={calculateDamage} className="w-full py-2 text-white bg-primary rounded-lg">
+      <Button onClick={() => calculateDamage()} className="w-full py-2 text-white bg-primary rounded-lg">
         Simulate
       </Button>
       <div className="italic  text-sm my-2 space-y-2 flex flex-col">
@@ -384,6 +408,37 @@ const typeColors: { [key: string]: string } = {
           </div>
         ))}
       </div>
+      <ServerStatus question={question} onUseOwn={() => calculateDamage(false)} onRetry={() => calculateDamage(true)} />
+      {answer && (
+        <>
+          <EngineComparison
+            results={[answer]}
+            notes={[
+              ...answer.notes,
+              ...settingNotes({ friendship: Number(bonusAttacker[0][3]) || 0, pokemonIds: attacker.map((p: any) => p.pokemonId), trainers: peopleCount, adventureEffect: boost }),
+            ]}
+          />
+          <div className="mt-4 rounded-lg border border-gray-400 p-3 text-sm">
+            <p className="font-semibold pb-2">Your Pokémon in one typical battle ({answer.typicalBattle.won ? "won" : "not won in time"})</p>
+            <table className="w-full text-left tabular-nums">
+              <thead><tr><th className="font-normal">Pokémon</th><th className="font-normal">Damage</th><th className="font-normal">DPS</th><th className="font-normal">Fainted</th></tr></thead>
+              <tbody>
+                {answer.typicalBattle.pokemon.map((p) => (
+                  <tr key={p.slot} className="border-t border-gray-400/40">
+                    <th scope="row" className="py-1 pr-2 font-semibold">{PoGoAPI.getPokemonNamePB(p.pokemonId, allEnglishText)}</th>
+                    <td>{p.damage}</td><td>{p.dps.toFixed(1)}</td><td>{p.deaths}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {!loading && simAmount === 0 && (
+            <Button onClick={() => calculateDamage(false)} className="w-full py-2 mt-4 text-white bg-primary rounded-lg">
+              Compare with {TOTAL_SIM_AMOUNT} battles of PokéChespin
+            </Button>
+          )}
+        </>
+      )}
       {loading && (
         <div className="flex flex-col items-center justify-center space-y-2 mt-4">
           <Image unoptimized src="https://i.imgur.com/aIGLQP3.png" alt="Favicon" className="inline-block mr-2 favicon" width={32} height={32} />
@@ -391,10 +446,11 @@ const typeColors: { [key: string]: string } = {
           <Progress value={100 * simAmount / TOTAL_SIM_AMOUNT} className="w-full" color="bg-grass" />
         </div>
       )}
-      {!loading && (
+      {!loading && (question.status === "idle" || answer) && (
         <div className="mt-4 space-y-4">
           {simAmount > 0 ? (
           <>
+            {answer && <p className="font-semibold">PokéChespin, {simAmount} battles:</p>}
             <p>
               {simHasWon.toFixed(2)}% of simulations resulted in your team winning the raid. {winAmount} out of {simAmount} simulations were won in the process.
             </p>
@@ -464,7 +520,7 @@ const typeColors: { [key: string]: string } = {
               </div>
             )}
           </>
-          ) : (
+          ) : !answer && (
           <p>
             No simulations run yet. Click the simulate button to start.
           </p>

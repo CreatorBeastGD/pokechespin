@@ -1,0 +1,26 @@
+*
+!app
+!config
+!lib
+!public
+!src
+!components.json
+!next.config.ts
+!package.json
+!package-lock.json
+!postcss.config.mjs
+!tailwind.config.ts
+!tsconfig.json
+!LICENSE.md
+!VERSION
+
+# Not on pokechespin.pokebattler.com: they need a MongoDB, or belong to the author's advertising.
+app/ads.txt
+app/api
+lib/mongodb.ts
+lib/mongodb.ts.bak
+
+# Not needed to build
+lib/**/test
+**/.DS_Store
+**/.env*

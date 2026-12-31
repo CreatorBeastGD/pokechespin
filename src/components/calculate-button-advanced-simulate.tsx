@@ -10,6 +10,9 @@ import { Progress } from "./ui/progress";
 import { Slider } from "./ui/slider";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import Image from "next/image";
+import { ownRaidSummary, raidFromPage, settingNotes, simulateRaid, type RaidAnswer, type SimulationSummary } from "../../lib/pokebattler";
+import { usePieceView, useServerQuestion } from "./use-engine";
+import { EngineComparison, ServerStatus } from "./engine";
 
 export default function CalculateButtonSimulateAdvanced({
   attacker,
@@ -62,6 +65,23 @@ export default function CalculateButtonSimulateAdvanced({
   const [peopleCount, setPeopleCount] = useState<number>(parseInt(searchParams.get("teams_number") ?? "1"));
   const [partyPower, setPartyPower] = useState<boolean>(searchParams.get("party_power") === "true");
   const [energyResolveBug, setEnergyResolveBug] = useState<boolean>(searchParams.get("energy_resolve_bug") === "true");
+
+  const view = usePieceView(peopleCount > 1 ? "raidSeveralTeams" : "raidOneTeam");
+  const { question, run, reset } = useServerQuestion<RaidAnswer>("raid");
+  // Whose battle the result below shows, and the numbers of both.
+  const [shown, setShown] = useState<RaidAnswer | null>(null);
+  const [own, setOwn] = useState<SimulationSummary | null>(null);
+
+  const forgetResults = () => {
+    reset();
+    setShown(null);
+    setOwn(null);
+  };
+
+  useEffect(() => {
+    setTime(0);
+    forgetResults();
+  }, [view]);
   
   useEffect(() => {
     const loadParams = () => {
@@ -109,6 +129,7 @@ export default function CalculateButtonSimulateAdvanced({
     setQau(0);
     setCau(0);
     setGraphic(null);
+    forgetResults();
 
   }, [attacker, defender, quickMove, chargedMove, bonusAttacker, bonusDefender, attackerStats, defenderStats, raidMode, quickMoveDefender, chargedMoveDefender, boost]);
 
@@ -142,7 +163,14 @@ export default function CalculateButtonSimulateAdvanced({
     }
   }
 
-  const calculateDamage = async () => {
+  const settingsForServer = () => ({ attacker, defender, quickMove, chargedMove, quickMoveDefender, chargedMoveDefender, attackerStats, defenderStats, raidMode, bonusAttacker, boost, relobbyTime, peopleCount, partyPower, avoidCharged });
+
+  const askServer = () => run(async (options) => simulateRaid(raidFromPage(settingsForServer()), options));
+  // PokéChespin's result is the one on the page; the server's stands beside it when it comes.
+  const beside = view === "beside" && question.status === "done" ? question.answer : null;
+  const server = shown ?? beside;
+
+  const calculateDamage = async (useServer = view === "pokebattler") => {
     if (!attacker || !defender || !quickMove || !chargedMove || !quickMoveDefender || !chargedMoveDefender) return;
     for (let i = 0; i < attacker.length; i++) {
       if (attacker[i]) {
@@ -162,10 +190,34 @@ export default function CalculateButtonSimulateAdvanced({
     setLoading(true);
     // Both should have the same weather boost.
     const defenderBonusesMod = [bonusAttacker[0][0], bonusDefender[1], raidMode === "normal" ? bonusDefender[2] : false, raidMode === "normal" ? bonusDefender[3] : 0];
+    setTime(0);
+    setShown(null);
+    setOwn(null);
+    const answer = useServer ? await askServer() : null;
+    if (useServer && !answer) {
+      setLoading(false);
+      return;
+    }
+    if (!useServer) {
+      if (view === "beside" && raidMode !== "normal") void askServer();
+      else reset();
+    }
+    const ownStart = performance.now();
     const {time, attackerQuickAttackUses, attackerChargedAttackUses, defenderQuickAttackUses, defenderChargedAttackUses, battleLog, attackerFaints, attackerDamage, neededRelobbies} = 
       await PoGoAPI.advancedSimulationMultiTeam(attacker, defender, quickMove, chargedMove, quickMoveDefender, chargedMoveDefender, attackerStats, defenderStats, raidMode, bonusAttacker, defenderBonusesMod, teamCount, allTypes, avoidCharged, relobbyTime, raidMode.endsWith("shadow"), peopleCount, partyPower, boost, energyResolveBug);
     setLoading(false);
     setVisibleEntries(50);
+    const calculationMs = performance.now() - ownStart;
+    if (raidMode !== "normal") setOwn({ ...ownRaidSummary({ time, attackerDamage, attackerFaints, neededRelobbies }, raidMode, peopleCount), calculationMs });
+    if (answer) {
+      setShown(answer);
+      setRelobby(answer.relobbies);
+      setTime(answer.timeToWinMs);
+      setFaints(answer.deaths);
+      setGraphic(answer.typicalBattle.log);
+      setAttackerDamage(answer.bossHp);
+      return;
+    }
     setRelobby(neededRelobbies);
     setTime(time);
     setQau({attackerQuickAttackUses, defenderQuickAttackUses});
@@ -203,6 +255,7 @@ export default function CalculateButtonSimulateAdvanced({
     setGraphic(null);
     setAttackerDamage(0);
     setRelobby(0);
+    forgetResults();
   }, [teamCount, relobbyTime, avoidCharged, peopleCount, partyPower, energyResolveBug]);
 
   useEffect(() => {
@@ -233,7 +286,7 @@ export default function CalculateButtonSimulateAdvanced({
 
   return (
     <>
-      <Button onClick={calculateDamage} className="w-full py-2 text-white bg-primary rounded-lg">
+      <Button onClick={() => calculateDamage()} className="w-full py-2 text-white bg-primary rounded-lg">
         Simulate
       </Button>
       <div className="italic  text-sm my-2 space-y-2 flex flex-col">
@@ -254,6 +307,20 @@ export default function CalculateButtonSimulateAdvanced({
           <Image unoptimized src="https://i.imgur.com/aIGLQP3.png" alt="Favicon" className="inline-block mr-2 favicon" width={32} height={32} />
           <p className=" text-lg">Loading...</p>
         </div>
+      )}
+      {view === "beside"
+        ? <ServerStatus question={question} onRetry={askServer} />
+        : <ServerStatus question={question} onUseOwn={() => calculateDamage(false)} onRetry={() => calculateDamage(true)} />}
+      {!loading && time !== 0 && raidMode !== "normal" && view !== "off" && (server || own) && (
+        <EngineComparison
+          results={[own, server].filter((s): s is SimulationSummary => s !== null)}
+          notes={server ? [
+            "PokéChespin plays one random battle each time, so its numbers change a little with every simulation.",
+            ...server.notes,
+            ...settingNotes({ friendship: Number(bonusAttacker[0][3]) || 0, pokemonIds: attacker.map((p: any) => p.pokemonId), trainers: peopleCount, adventureEffect: boost }),
+            ...(energyResolveBug ? ['The "Energy Resolve Bug" counts only in the PokéChespin calculation.'] : []),
+          ] : []}
+        />
       )}
       {!loading && time !== 0 && attacker && defender && quickMove && chargedMove && quickMoveDefender && chargedMoveDefender && (
         <div className="mt-4 space-y-4">
@@ -299,6 +366,7 @@ export default function CalculateButtonSimulateAdvanced({
           <Card className="mt-4">
             <CardHeader>
               <CardTitle>Attack Sequence</CardTitle>
+              {shown && <CardDescription>One typical battle on the Pokebattler server ({shown.typicalBattle.won ? "won" : "not won in time"}), not the average of all {shown.battles}.</CardDescription>}
               <CardDescription>Showing {visibleEntries > graphic.length ? graphic.length : visibleEntries} of {graphic.length} steps.</CardDescription>
             </CardHeader>
             <CardContent>

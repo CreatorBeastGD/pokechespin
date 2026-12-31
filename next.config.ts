@@ -1,5 +1,20 @@
 import type { NextConfig } from "next";
-import { createProxyMiddleware } from 'http-proxy-middleware';
+import { IS_POKEBATTLER_SITE } from "./lib/site";
+
+// Only for pokechespin.pokebattler.com, see lib/site.ts.
+const pokebattlerSite: NextConfig = {
+  // A container with only the files the server needs.
+  output: "standalone",
+  // "route.site.ts" files exist only on that site.
+  pageExtensions: ["site.ts", "tsx", "ts"],
+  // Pictures come straight from their own servers: no picture service here, and no sharp in the container.
+  images: { unoptimized: true },
+  outputFileTracingExcludes: { "*": ["node_modules/@img/**", "node_modules/sharp/**"] },
+  poweredByHeader: false,
+  async headers() {
+    return [{ source: "/(.*)", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] }];
+  },
+};
 
 const nextConfig: NextConfig = {
   experimental: {
@@ -51,6 +66,7 @@ const nextConfig: NextConfig = {
       },
     ];
   },
+  ...(IS_POKEBATTLER_SITE ? pokebattlerSite : {}),
 };
 
 export default nextConfig;

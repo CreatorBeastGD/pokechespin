@@ -5,6 +5,7 @@ import Image from "next/image";
 import { PBPokemonData } from "./PokemonData";
 import { useEffect, useState } from "react";
 import { EventData } from "../../lib/EventData";
+import { IS_POKEBATTLER_SITE } from "../../lib/site";
 
 
 export function Announcement()
@@ -40,7 +41,7 @@ export function Announcement()
             }
         }
 
-        fetchCompletions();
+        if (!IS_POKEBATTLER_SITE) fetchCompletions();
 
         setAnnouncement(isActive);
     }, []);

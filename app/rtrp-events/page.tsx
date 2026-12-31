@@ -7,6 +7,7 @@ import Image from "next/image";
 import { EventData } from "../../lib/EventData";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { IS_POKEBATTLER_SITE } from "../../lib/site";
 
 // Simbolo de flechita: →
 
@@ -82,7 +83,7 @@ export default function WhatsNewPage() {
         };
 
         fetchEnglishText();
-        fetchCompletions();
+        if (!IS_POKEBATTLER_SITE) fetchCompletions();
 
         setLimitedRaidCompletions(JSON.parse(localStorage.getItem("limitedChallengeCompletions") || "[]"));
 
@@ -142,7 +143,7 @@ export default function WhatsNewPage() {
                                         </Badge>
                                         <div className="z-10">
                                             {event[0]}
-                                            <p className="text-sm">Completed by {GetCompletionAmountForEvent(event[1])} trainers</p>
+                                            {!IS_POKEBATTLER_SITE && <p className="text-sm">Completed by {GetCompletionAmountForEvent(event[1])} trainers</p>}
                                             <p className="text-xs">From {EventData.EventRefDateStart(event[1]).getDate()}/{EventData.EventRefDateStart(event[1]).getMonth() + 1}/{EventData.EventRefDateStart(event[1]).getFullYear()} to {EventData.EventRefDateLimit(event[1]).getDate()}/{EventData.EventRefDateLimit(event[1]).getMonth() + 1}/{EventData.EventRefDateLimit(event[1]).getFullYear()}</p>
                                         </div>
 
@@ -207,7 +208,7 @@ export default function WhatsNewPage() {
                                             </Badge>
                                         <div>
                                             {event[0]}
-                                            {event[1] === "darkrai-solo-raid" ? (
+                                            {IS_POKEBATTLER_SITE ? null : event[1] === "darkrai-solo-raid" ? (
                                                 <>
                                                     <p className="text-sm">Untracked</p>
                                                 <p className="text-xs italic">Completions after deadline: {GetLegacyCompletionAmountForEvent(event[1])}</p>
