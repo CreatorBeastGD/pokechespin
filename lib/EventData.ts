@@ -143,11 +143,11 @@ export class EventData {
             case "terrakion-solo-raid-1":
                 return ["bg-orange-800", "text-rock", "text-white", "text-fighting"];
             case "hooh-solo-raid-1":
-                return ["bg-red-800", "text-fire", "text-white", "text-red-300"];
+                return ["bg-red-800 border-2 border-green-400", "text-red-300", "text-white", "text-red-300"];
             case "skarmory-solo-raid-1":
-                return ["bg-gray-800", "text-steel", "text-white", "text-gray-300"];
+                return ["bg-gray-800 border-2 border-yellow-300", "text-steel", "text-white", "text-gray-300"];
             case "landorus-t-solo-raid-1":
-                return ["bg-green-800", "text-ground", "text-white", "text-green-300"];
+                return ["bg-orange-900 border-2 border-gray-400", "text-white", "text-white", "text-green-300"];
             default:
                 return ["bg-gray-800", "text-white", "text-slate-400", "text-red-300"];
         }
