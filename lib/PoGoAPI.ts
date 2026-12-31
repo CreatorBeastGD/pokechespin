@@ -5462,7 +5462,12 @@ export class PoGoAPI {
     ) {
         let gamestatus: RaidStatus | null = null;
 
+        // Quién acaba de lanzar un cargado (null si después ha hecho otra cosa)
+        let lanzadoPor: number | null = null;
+
         const ExecuteAction = (action: string) => {
+            if (action.startsWith("charged")) lanzadoPor = gamestatus!.activeAllyIndex;
+            else if (action !== "next") lanzadoPor = null;
             gamestatus = this.TurnBasedSimulatorAllyTurnRaid(
                 attackers,
                 defender,
@@ -5563,6 +5568,8 @@ export class PoGoAPI {
         const MAX_RAPIDOS = 3;
         // Lo que cuesta salir y volver a entrar (dos cambios)
         const TURNOS_DOBLE_CT = 2;
+        // Segundos que el jefe espera de media entre ataques (ajustar al simulador)
+        const ESPERA_JEFE = 2;
         const rapidosNecesarios = (i: number, energia: number = gamestatus!.allyEnergy[i]) =>
             Math.ceil(Math.max(0, -principal[i].move.energyDelta - energia) / attackersQuickMove[i].energyDelta);
 
@@ -5654,6 +5661,14 @@ export class PoGoAPI {
                 continue;
             }
 
+            // Si han caído todos los DPS, relobby aunque queden CT vivos
+            if (attackers.some((_: any, i: number) => !esCT(i))
+                && !attackers.some((_: any, i: number) => !esCT(i) && vida(i) > 0)) {
+                volverA = null;
+                ExecuteAction("relobby");
+                continue;
+            }
+
             const activo = gamestatus!.activeAllyIndex;
 
             if (DEBUG_CT) {
@@ -5666,6 +5681,54 @@ export class PoGoAPI {
             const remate = cargadoQueRemata(activo);
             if (remate) {
                 ExecuteAction(remate.accion);
+                continue;
+            }
+
+            // Acaba de lanzar, no aguanta otro golpe y no tiene energía para repetir: sale ya.
+            // Si no hay otro DPS que aguante, se queda solo si un CT puede cubrirle.
+            if (lanzadoPor === activo && !esCT(activo) && !tieneEnergia(activo)) {
+                const aguanta = (i: number) => vida(i) > (esquiva(i)
+                    ? gamestatus!.enemyDamageValuesReduced[i][1]
+                    : gamestatus!.enemyDamageValues[i][1]);
+                if (!aguanta(activo)) {
+                    const otro = attackers.findIndex((_: any, i: number) =>
+                        i !== activo && !esCT(i) && vida(i) > 0 && aguanta(i));
+                    if (otro !== -1) {
+                        ExecuteAction("switch" + otro);
+                        continue;
+                    }
+                    if (elegirCT(activo) === -1) {
+                        ExecuteAction("relobby");
+                        continue;
+                    }
+                }
+            }
+
+            // ¿Sigue vivo hasta que caiga su próximo cargado, contando los rápidos del jefe?
+            const turnosHastaCargado = (i: number) =>
+                rapidosNecesarios(i) * turnosMovimiento(attackersQuickMove[i])
+                + turnosMovimiento(principal[i].move);
+            const llegaALanzar = (i: number) => {
+                const segundos = turnosHastaCargado(i) * SEG_POR_TURNO;
+                const intervaloJefe = defenderQuickMove.durationMs / 1000 + ESPERA_JEFE;
+                const golpes = Math.ceil(segundos / intervaloJefe);
+                return vida(i) > golpes * gamestatus!.enemyDamageValues[i][0];
+            };
+            const hayCT = cargadoRival && !golpeAtrapado && elegirCT(activo) !== -1;
+
+            if (!esCT(activo) && !hayCT && !llegaALanzar(activo)) {
+                const otro = attackers.findIndex((_: any, i: number) =>
+                    i !== activo && !esCT(i) && vida(i) > 0 && llegaALanzar(i));
+                if (otro !== -1) {
+                    ExecuteAction("switch" + otro);
+                    continue;
+                }
+                if (elegirCT(activo) === -1) {
+                    ExecuteAction("relobby");
+                    continue;
+                }
+                // Queda un CT que cubre: sigue con rápidos, sin empezar un cargado que no llega
+                ExecuteAction("fast");
                 continue;
             }
 
@@ -5742,14 +5805,24 @@ export class PoGoAPI {
                 }
             }
 
-            // 3. Sacar al activo si no aguanta un cargado (los CT se gestionan arriba)
-            if (gamestatus!.chargedMoveEnd == true && !esCT(activo)) {
-                const danio = esquiva(activo)
-                    ? gamestatus!.enemyDamageValuesReduced[activo][1]
-                    : gamestatus!.enemyDamageValues[activo][1];
-                if (vida(activo) <= danio) {
-                    const siguiente = attackers.findIndex((_: any, i: number) => i > activo && !esCT(i) && vida(i) > 0);
-                    ExecuteAction(siguiente !== -1 ? "switch" + siguiente : "relobby");
+            // 3. Rescate: viene un cargado que el DPS no aguanta y ningún CT puede absorber.
+            // Apura mientras pueda lanzar otro cargado antes del golpe; si no, sale.
+            if (cargadoRival && !golpeAtrapado && !esCT(activo) && elegirCT(activo) === -1) {
+                const aguanta = (i: number) => vida(i) > (esquiva(i)
+                    ? gamestatus!.enemyDamageValuesReduced[i][1]
+                    : gamestatus!.enemyDamageValues[i][1]);
+                if (!aguanta(activo)) {
+                    // Se queda solo si le da tiempo a cargar y lanzar otro ataque cargado
+                    const faltan = rapidosNecesarios(activo);
+                    const turnosOtro = faltan * turnosMovimiento(attackersQuickMove[activo])
+                        + turnosMovimiento(principal[activo].move);
+                    if (turnosOtro <= turnosLibres() - TURNOS_CAMBIO) {
+                        ExecuteAction(faltan === 0 ? principal[activo].accion : "fast");
+                        continue;
+                    }
+                    const otro = attackers.findIndex((_: any, i: number) =>
+                        i !== activo && !esCT(i) && vida(i) > 0 && aguanta(i));
+                    ExecuteAction(otro !== -1 ? "switch" + otro : "relobby");
                     continue;
                 }
             }
