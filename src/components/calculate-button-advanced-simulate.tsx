@@ -10,9 +10,10 @@ import { Progress } from "./ui/progress";
 import { Slider } from "./ui/slider";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import Image from "next/image";
-import { ownRaidSummary, raidFromPage, settingNotes, simulateRaid, stoppedEarlyNotes, type RaidAnswer, type SimulationSummary } from "../../lib/pokebattler";
+import { fullHp, ownRaidSummary, raidFromPage, settingNotes, simulateRaid, stoppedEarlyNotes, type RaidAnswer, type SimulationSummary } from "../../lib/pokebattler";
 import { usePieceView, useServerQuestion } from "./use-engine";
 import { EngineComparison, ServerStatus } from "./engine";
+import { WatchBattle } from "./watch-battle";
 
 export default function CalculateButtonSimulateAdvanced({
   attacker,
@@ -321,6 +322,14 @@ export default function CalculateButtonSimulateAdvanced({
             ...settingNotes({ friendship: Number(bonusAttacker[0][3]) || 0, pokemonIds: attacker.map((p: any) => p.pokemonId), trainers: peopleCount, adventureEffect: boost }),
             ...(energyResolveBug && avoidCharged ? ['With dodging, the "Energy Resolve Bug" counts only in the PokéChespin calculation.'] : []),
           ] : []}
+        />
+      )}
+      {!loading && time !== 0 && raidMode !== "normal" && view !== "off" && server?.battle && (
+        <WatchBattle
+          battle={{ ...server.battle, hp: Array(peopleCount).fill(fullHp(attacker, attackerStats)) }}
+          boss={defender}
+          bossTitle={PoGoAPI.raidSurname(raidMode) + " Raid Boss"}
+          allEnglishText={allEnglishText}
         />
       )}
       {!loading && time !== 0 && attacker && defender && quickMove && chargedMove && quickMoveDefender && chargedMoveDefender && (

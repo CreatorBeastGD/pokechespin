@@ -59,6 +59,10 @@ export function teamFromPage(page: {
   });
 }
 
+/** Full HP of each Pokémon, for the realtime player. */
+export const fullHp = (pokemon: { stats: { baseStamina: number } }[], stats: PageStats[]): number[] =>
+  pokemon.map((p, i) => Math.floor(Calculator.getEffectiveStamina(p.stats.baseStamina, Number(stats[i][3]), Number(stats[i][0]))));
+
 export type RaidPage = {
   attacker: PagePokemon[];
   defender: PagePokemon;

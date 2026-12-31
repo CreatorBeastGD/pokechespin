@@ -2,11 +2,12 @@
 
 import { useEffect, useState } from "react";
 import {
-  maxFromPage, maxSettingNotes, ownBoss, ownMaxSummary, simulateMax,
+  fullHp, maxFromPage, maxSettingNotes, ownBoss, ownMaxSummary, simulateMax,
   type MaxAnswer, type MaxPage, type MaxSummary,
 } from "../../lib/pokebattler";
 import { PoGoAPI } from "../../lib/PoGoAPI";
 import { EngineComparison, ServerStatus } from "./engine";
+import { WatchBattle } from "./watch-battle";
 import { usePieceView, useServerQuestion } from "./use-engine";
 
 type OwnResult = Parameters<typeof ownMaxSummary>[0];
@@ -16,7 +17,7 @@ type OwnResult = Parameters<typeof ownMaxSummary>[0];
  * `start` asks the server at the same time, `showOwn` takes the numbers of the page's own battle, and
  * `box` shows both next to each other. A failure of the server is only a note.
  */
-export function useMaxComparison(page: MaxPage) {
+export function useMaxComparison(page: MaxPage, bossTitle: string, allEnglishText: any) {
   const view = usePieceView("maxBattle");
   const { question, run, reset } = useServerQuestion<MaxAnswer>("max");
   const [own, setOwn] = useState<MaxSummary | null>(null);
@@ -63,6 +64,14 @@ export function useMaxComparison(page: MaxPage) {
           ...maxSettingNotes(page),
         ] : []}
       />
+      {server?.battle && (
+        <WatchBattle
+          battle={{ ...server.battle, hp: page.attacker.map((team, i) => fullHp(team, page.attackerStats[i])) }}
+          boss={page.defender}
+          bossTitle={bossTitle}
+          allEnglishText={allEnglishText}
+        />
+      )}
     </>
   );
   return { start, showOwn, box };

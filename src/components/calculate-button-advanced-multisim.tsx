@@ -10,10 +10,11 @@ import { Progress } from "./ui/progress";
 import { Slider } from "./ui/slider";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import Image from "next/image";
-import { RAID_TIERS, ownSoloSummary, serverSoloSummary, settingNotes, simulateRaid, soloRaidFromPage, stoppedEarlyNotes, type RaidAnswer, type SoloSummary } from "../../lib/pokebattler";
+import { RAID_TIERS, fullHp, ownSoloSummary, serverSoloSummary, settingNotes, simulateRaid, soloRaidFromPage, stoppedEarlyNotes, type RaidAnswer, type SoloSummary } from "../../lib/pokebattler";
 import { usePieceView, useServerQuestion } from "./use-engine";
 import { ServerStatus } from "./engine";
 import { SoloComparison } from "./solo-comparison";
+import { WatchBattle } from "./watch-battle";
 
 export default function CalculateButtonMultiSimulateAdvanced({
   attacker,
@@ -418,6 +419,14 @@ const typeColors: { [key: string]: string } = {
                 ))}
               </tbody>
             </table>
+            {answer.battle && (
+              <WatchBattle
+                battle={{ ...answer.battle, hp: [fullHp(attacker, attackerStats)] }}
+                boss={defender}
+                bossTitle={PoGoAPI.raidSurname(raidMode) + " Raid Boss"}
+                allEnglishText={allEnglishText}
+              />
+            )}
           </div>
           {view !== "beside" && !loading && simAmount === 0 && (
             <Button onClick={() => calculateDamage(false)} className="w-full py-2 mt-4 text-white bg-primary rounded-lg">

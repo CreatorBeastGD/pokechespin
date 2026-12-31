@@ -147,7 +147,7 @@ export function movesOf(input: { team: { pokemon: TeamPokemon[] }; boss: { fastM
  * The places of the page in the order of the server. In a Super Mega Raid the server itself puts the
  * Megas of a team last. A Catch Tank has to be the last Pokémon of the request.
  */
-function serverOrder(input: RaidInput): number[] {
+export function serverOrder(input: RaidInput): number[] {
   const last = input.team.pokemon.map((p, i) => (input.raidMode === "raid-t7-supermega" ? isMega(p.pokemonId) : i === input.catchTank));
   return [...last.keys()].sort((a, b) => Number(last[a]) - Number(last[b]) || a - b);
 }

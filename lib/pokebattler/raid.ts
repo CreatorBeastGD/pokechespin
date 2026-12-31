@@ -1,5 +1,5 @@
 import { answerTime, ask, readJson, sendPatiently, type AskOptions } from "./client";
-import { movesOf, toRaidAnswer, toRaidFight, type ServerResult } from "./mapping";
+import { movesOf, serverOrder, toRaidAnswer, toRaidFight, type ServerResult } from "./mapping";
 import { checkMoves } from "./moves";
 import type { RaidAnswer, RaidInput } from "./types";
 
@@ -10,7 +10,8 @@ import type { RaidAnswer, RaidInput } from "./types";
  * `PokebattlerError` when it does not answer, and an `AbortError` when it was cancelled.
  */
 export async function simulateRaid(input: RaidInput, options: AskOptions): Promise<RaidAnswer> {
-  const body = JSON.stringify(toRaidFight(input));
+  const request = toRaidFight(input);
+  const body = JSON.stringify(request);
   return ask(`fights ${body}`, options, async (signal) => {
     const start = performance.now();
     await checkMoves(movesOf(input));
@@ -20,7 +21,8 @@ export async function simulateRaid(input: RaidInput, options: AskOptions): Promi
       signal,
       options.onWait,
     );
-    const answer = toRaidAnswer(input, await readJson<ServerResult>(response));
-    return { ...answer, calculationMs: answerTime("fights", start) };
+    const result = await readJson<ServerResult>(response);
+    const answer = toRaidAnswer(input, result);
+    return { ...answer, battle: { request, result, places: serverOrder(input) }, calculationMs: answerTime("fights", start) };
   });
 }

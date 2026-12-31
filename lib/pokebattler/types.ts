@@ -4,6 +4,8 @@
  * Nothing in this folder needs an account, a key or a cookie: every address it calls is public.
  */
 
+import type { PlayedBattle } from "./replay";
+
 /** Who made a result. Every result that is shown says so. */
 export type Engine = "pokebattler" | "pokechespin";
 
@@ -125,6 +127,8 @@ export type RaidAnswer = SimulationSummary & {
     pokemon: PokemonShare[];
     log: BattleLogEntry[];
   };
+  /** The typical battle as the server sent it, for the realtime player. */
+  battle?: PlayedBattle;
   /** What the two engines treat differently for exactly this input, in plain words. */
   notes: string[];
 };

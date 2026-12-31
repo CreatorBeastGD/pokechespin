@@ -6,6 +6,7 @@
 import { answerTime, ask, readJson, sendPatiently, type AskOptions } from "./client";
 import { UnsupportedError, checkPokemon, movesOf, toServerEffects, toServerMove, toServerPokemon, toServerWeather, type ServerResult } from "./mapping";
 import { checkMoves } from "./moves";
+import type { PlayedBattle } from "./replay";
 import type { AdventureEffect, SimulationSummary, TeamPokemon } from "./types";
 
 /** `max` is the level of Max Attack (1 to 3), Max Guard and Max Spirit (0 to 3) on this page. */
@@ -273,6 +274,8 @@ export type MaxAnswer = MaxSummary & {
   engine: "pokebattler";
   /** From ONE typical battle, not from the average. */
   typicalBattle: { won: boolean; timeMs: number; log: MaxLogEntry[]; damage: number[][] };
+  /** The typical battle as the server sent it, for the realtime player. */
+  battle?: PlayedBattle;
   notes: string[];
 };
 
@@ -322,7 +325,8 @@ export const maxMovesOf = (input: MaxInput) =>
 
 /** Plays a Max battle on the server, 30 times. Throws as `simulateRaid` does. */
 export async function simulateMax(input: MaxInput, options: AskOptions): Promise<MaxAnswer> {
-  const body = JSON.stringify(toMaxFight(input));
+  const request = toMaxFight(input);
+  const body = JSON.stringify(request);
   return ask(`fights ${body}`, options, async (signal) => {
     const start = performance.now();
     await checkMoves(maxMovesOf(input));
@@ -332,7 +336,8 @@ export async function simulateMax(input: MaxInput, options: AskOptions): Promise
       signal,
       options.onWait,
     );
-    const answer = toMaxAnswer(input, await readJson<ServerMaxResult>(response));
-    return { ...answer, calculationMs: answerTime("fights", start) };
+    const result = await readJson<ServerMaxResult>(response);
+    const answer = toMaxAnswer(input, result);
+    return { ...answer, battle: { request, result }, calculationMs: answerTime("fights", start) };
   });
 }

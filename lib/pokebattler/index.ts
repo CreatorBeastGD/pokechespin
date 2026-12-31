@@ -9,3 +9,4 @@ export { maxFromPage, maxSettingNotes, ownBoss, ownMaxSummary, type MaxPage } fr
 export { maxRanking, toOwnName, type MaxList, type MaxRankingInput, type RankedPokemon } from "./rankings";
 export * from "./solo";
 export * from "./limits";
+export type { PlayedBattle } from "./replay";

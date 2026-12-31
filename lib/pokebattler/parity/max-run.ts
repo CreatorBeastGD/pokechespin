@@ -24,7 +24,7 @@ const DATA = new URL("max-battles-data.json.gz", import.meta.url);
 
 export type MaxOutcome = { name: string; differences: MaxDifference[]; own?: MaxAverages; server?: MaxAverages; problem?: string };
 
-const readData = (): GameData => JSON.parse(gunzipSync(readFileSync(DATA)).toString("utf8"));
+export const readData = (): GameData => JSON.parse(gunzipSync(readFileSync(DATA)).toString("utf8"));
 
 /** Only what the addresses use, and every Max move. */
 function used(data: GameData): GameData {

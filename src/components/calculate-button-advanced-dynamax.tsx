@@ -146,11 +146,6 @@ export default function CalculateButtonSimulateAdvancedDynamax({
 
   }, [attacker, defender, quickMove, chargedMove, secondChargedMove, bonusAttacker, bonusDefender, attackerStats, defenderStats, raidMode, largeAttack, targetAttack, customBossHP, customBossCPM, customBossAtkMult, strategy, shroom, friendship, prioritiseEnergy, advEffect, customEnergyGainMult]);
 
-  const comparison = useMaxComparison({
-    attacker, defender, quickMove, chargedMove, secondChargedMove, attackerStats, largeAttack, targetAttack, raidMode, maxMoves, strategy, shroom, weather, helperBonus, friendship, prioritiseEnergy, advEffect,
-    customBossHP: customBossHP ? customBossHP : 10000, customBossCPM: customBossCPM ? customBossCPM : 1, customBossAtkMult: customBossAtkMult ? customBossAtkMult : 1, customEnergyGainMult,
-  });
-
   const raidSurname = (raidMode: string) => {
     if (raidMode === "raid-t1-dmax") {
       return "Tier 1 Dynamax";
@@ -173,6 +168,11 @@ export default function CalculateButtonSimulateAdvancedDynamax({
     }
   }
   
+  const comparison = useMaxComparison({
+    attacker, defender, quickMove, chargedMove, secondChargedMove, attackerStats, largeAttack, targetAttack, raidMode, maxMoves, strategy, shroom, weather, helperBonus, friendship, prioritiseEnergy, advEffect,
+    customBossHP: customBossHP ? customBossHP : 10000, customBossCPM: customBossCPM ? customBossCPM : 1, customBossAtkMult: customBossAtkMult ? customBossAtkMult : 1, customEnergyGainMult,
+  }, raidSurname(raidMode) + (raidMode.startsWith("raid-custom") ? "" : " Boss"), allEnglishText);
+
   const sumAllDamage = () => {
     let sum = 0;
     for (let i = 0; i < attackerDamage.length; i++) {
