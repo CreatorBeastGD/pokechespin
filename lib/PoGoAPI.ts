@@ -3340,7 +3340,7 @@ export class PoGoAPI {
                 if (simGoing && enraged && ((defenderHealth - attackerDamage) / defenderHealth) <= 0.6 && !hasEnraged) {
                     hasEnraged = true;
                     isEnraged = true;
-                    defenderHealth = defenderHealth * 1.2;
+                    defenderHealth = defenderHealth;
                     //console.log("Defender enrages at time " + time);
                     battleLog.push({"turn": time, "attacker": "defender", "enraged": true});
                 }
