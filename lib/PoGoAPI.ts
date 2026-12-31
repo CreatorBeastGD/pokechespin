@@ -4901,7 +4901,7 @@ export class PoGoAPI {
                             [weather, false, false, 0], 
                             "normal", 
                             this.getEnrageMultiplier(raidMode, desperate), 
-                            (attackerEvades[target] ? 1 : 2) * ((raidMode === "raid-custom-dmax" || raidMode === "raid-custom-gmax") ? ((advEffects[target] === "bash" ? (1/ Calculator.BashBoost(raidMode)) : 1 ) * customBossAtkMult * this.getDamageMultiplier(raidMode, defender.pokemonId)) : this.getDamageMultiplier(raidMode, defender.pokemonId)) * (advEffects[target] === "bash" ? (1/ Calculator.BashBoost(raidMode)) : 1),
+                            (attackerEvades[target] ? 1 : 2) * ((raidMode === "raid-custom-dmax" || raidMode === "raid-custom-gmax") ? (customBossAtkMult * this.getDamageMultiplier(raidMode, defender.pokemonId)) : this.getDamageMultiplier(raidMode, defender.pokemonId)) * (advEffects[target] === "bash" ? (1/ Calculator.BashBoost(raidMode)) : 1),
                             isCustomDmax
                         );
                         const finalDamage = Math.floor(projectedDamageDefender);
@@ -4935,7 +4935,7 @@ export class PoGoAPI {
                                 [weather, false, false, 0], 
                                 "normal", 
                                 this.getEnrageMultiplier(raidMode, desperate),
-                                ((raidMode === "raid-custom-dmax" || raidMode === "raid-custom-gmax") ? ((advEffects[target] === "bash" ? (1/ Calculator.BashBoost(raidMode)) : 1 ) * customBossAtkMult * this.getDamageMultiplier(raidMode, defender.pokemonId)) : this.getDamageMultiplier(raidMode, defender.pokemonId  )) * (advEffects[i] === "bash" ? (1/ Calculator.BashBoost(raidMode)) : 1),
+                                ((raidMode === "raid-custom-dmax" || raidMode === "raid-custom-gmax") ? (customBossAtkMult * this.getDamageMultiplier(raidMode, defender.pokemonId)) : this.getDamageMultiplier(raidMode, defender.pokemonId  )) * (advEffects[i] === "bash" ? (1/ Calculator.BashBoost(raidMode)) : 1),
                                 isCustomDmax
                             );
                             const finalDamage = Math.floor(projectedDamageDefender);
