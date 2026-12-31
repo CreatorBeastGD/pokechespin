@@ -3152,6 +3152,8 @@ export class PoGoAPI {
         
         let attackerFaints = 0;
         let attackerEvades = false;
+        // The next attacker is not on the field yet (after a faint or during a relobby)
+        let attackerEntering = false;
         let attackerFaint = Array(teamCount).fill(false);
 
         let attackerDamage = 0;
@@ -3211,6 +3213,7 @@ export class PoGoAPI {
             // Attacker can cast a move
             if (attackerDamageStart == -1) {
                 attackerFaint[currentAttackerIndex] = false;
+                attackerEntering = false;
                 // Defender has casted a charged move, attacker may try to evade it
                 if (avoids === true && defenderDamageStart != -1 && !attackerEvades && defenderMove != null) {
                     const projectedDamageDefender = Math.floor(0.25 * this.getDamage(defender, attacker[currentAttackerIndex], defenderMove, types, defenderStats, attackerStats[currentAttackerIndex], bonusDefender, bonusAttacker[currentAttackerIndex], "normal", 1, boost === "bash" ? (1/Calculator.BashBoost(raidMode)) : 1));
@@ -3405,7 +3408,7 @@ export class PoGoAPI {
                     this.getDamageEnraged(defender, attacker[currentAttackerIndex], defenderMove, types, defenderStats, attackerStats[currentAttackerIndex], bonusDefender, bonusAttacker[currentAttackerIndex], "normal", true, (boost === "bash" ? (1/Calculator.BashBoost(raidMode)) : 1)) :
                     this.getDamage(defender, attacker[currentAttackerIndex], defenderMove, types, defenderStats, attackerStats[currentAttackerIndex], bonusDefender, bonusAttacker[currentAttackerIndex], "normal", 1, (boost === "bash" ? (1/Calculator.BashBoost(raidMode)) : 1))
                 )
-                const finalDamage = Math.floor(((attackerFaint[currentAttackerIndex]) ? 0 : (attackerEvades ? 0.25 : 1)) * projectedDamageDefender);
+                const finalDamage = Math.floor((attackerEntering ? 0 : (attackerEvades ? 0.25 : 1)) * projectedDamageDefender);
                 //console.log("Final damage: " + finalDamage);
                 
                 defenderDamage[currentAttackerIndex] += finalDamage
@@ -3428,6 +3431,7 @@ export class PoGoAPI {
                     attackerFaints++;
                     defenderDamage[currentAttackerIndex] = 0;
                     attackerFaint[currentAttackerIndex] = true;
+                    attackerEntering = true;
                     attackerMove = null;
                     // Attacker has a 1.5 second delay before the next attacker is sent.
                     // If the attacker faints teamCount times, the attacker will have a 10 second delay before the next attacker is sent.
