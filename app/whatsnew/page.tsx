@@ -1453,7 +1453,7 @@ export default function WhatsNewPage() {
 				<div className="w-full">
 					<div className="space-y-4">
 						{novedades.map((item, idx) => (
-							<Card key={idx} className={idx === 0 ? "bg-pink-900 font-bold border border-pink-500 border-4" : ""}>
+							<Card key={idx} className={idx === 0 ? "bg-pink-900 font-bold border border-pink-500 border-4 text-white" : ""}>
 								<CardHeader>
 									<div className="flex justify-between items-center">
 										<h2 className="text-xl font-semibold">{item.title}</h2>

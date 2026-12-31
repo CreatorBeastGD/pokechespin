@@ -5493,7 +5493,6 @@ export class PoGoAPI {
         let volverA: number | null = null;   // atacante que estaba antes de meter el CT
         let golpeAtrapado = false;           // ya hemos decidido quién recibe este cargado
 
-        let ctHaLanzado = false;             // el CT activo ya ha devuelto su cargado
         const DEBUG_CT = false;
 
         const SEG_POR_TURNO = 0.5;
@@ -5542,8 +5541,36 @@ export class PoGoAPI {
 
         // Ataques rápidos que un CT puede quedarse a dar para llegar a su cargado
         const MAX_RAPIDOS = 3;
+        // Lo que cuesta salir y volver a entrar (dos cambios)
+        const TURNOS_DOBLE_CT = 2;
         const rapidosNecesarios = (i: number, energia: number = gamestatus!.allyEnergy[i]) =>
             Math.ceil(Math.max(0, -attackersCinematicMove[i].energyDelta - energia) / attackersQuickMove[i].energyDelta);
+
+        // Daño por ms de gastar n rápidos y un cargado
+        const rendimiento = (i: number, n: number, danios: number[]) =>
+            (n * danios[0] + danios[1]) /
+            (n * attackersQuickMove[i].durationMs + attackersCinematicMove[i].durationMs);
+
+        // Cuántos rápidos le compensa dar a ESTE CT por otro cargado: mientras rinda
+        // al menos tanto como el ciclo del atacante que volvería a entrar.
+        const maxRapidos = (i: number) => {
+            const tabla = (gamestatus as any).allyDamageValues;
+            const activo = gamestatus!.activeAllyIndex;
+            const relevo: number = !esCT(activo) ? activo
+                : volverA !== null && vida(volverA) > 0 ? volverA
+                : attackers.findIndex((_: any, j: number) => !esCT(j) && vida(j) > 0);
+            if (relevo === -1) return Infinity;           // no hay a quién volver
+            if (!tabla?.[i] || !tabla[relevo]) return MAX_RAPIDOS;  // sin datos de daño
+
+            const ciclo = (j: number) =>
+                Math.ceil(-attackersCinematicMove[j].energyDelta / attackersQuickMove[j].energyDelta);
+            const referencia = rendimiento(relevo, ciclo(relevo), tabla[relevo]);
+            let mejor = 0;
+            for (let n = 1; n <= ciclo(i); n++) {
+                if (rendimiento(i, n, tabla[i]) >= referencia) mejor = n;
+            }
+            return mejor;
+        };
 
         // Ataques rápidos que le faltarán al CT después de recibir el golpe
         const faltanTrasGolpe = (i: number) => {
@@ -5558,7 +5585,7 @@ export class PoGoAPI {
             const caben = Math.max(0, Math.floor((turnosLibres() - TURNOS_CAMBIO) / duracion));
             const faltan = faltanTrasGolpe(i);
             // Si ni dando los que caben podrá lanzar pronto, solo absorbe: entra lo más tarde posible
-            const rapidos = faltan - caben > MAX_RAPIDOS ? 0 : faltan;
+            const rapidos = faltan - caben > maxRapidos(i) ? 0 : faltan;
             return TURNOS_CAMBIO + rapidos * duracion;
         };
 
@@ -5608,12 +5635,11 @@ export class PoGoAPI {
             }
 
             const activo = gamestatus!.activeAllyIndex;
-            if (!esCT(activo)) ctHaLanzado = false;
 
             if (DEBUG_CT) {
                 console.log(`activo=${activo} energia=${gamestatus!.allyEnergy[activo]} vida=${vida(activo)} ` +
                     `cargadoRival=${cargadoRival} enemyCooldown=${gamestatus!.enemyCooldown} ` +
-                    `atrapando=${golpeAtrapado} ctHaLanzado=${ctHaLanzado}`);
+                    `atrapando=${golpeAtrapado}`);
             }
 
             // 0. Si se puede rematar ya, no hay nada más que pensar
@@ -5655,6 +5681,13 @@ export class PoGoAPI {
                     golpeAtrapado = true;
                 }
 
+                // No aguanta el nuevo golpe, pero le da tiempo a lanzar antes de salir
+                if (cargadoRival && !golpeAtrapado && tieneEnergia(activo)
+                    && turnosMovimiento(attackersCinematicMove[activo]) <= turnosLibres()) {
+                    ExecuteAction("charged");
+                    continue;
+                }
+
                 // No aguanta el nuevo golpe: encadenar con otro CT si lo hay
                 if (cargadoRival && !golpeAtrapado && turnosLibres() >= TURNOS_CAMBIO) {
                     const relevo = elegirCT(activo);
@@ -5665,13 +5698,17 @@ export class PoGoAPI {
                     }
                 }
 
-                // Sale si no aguanta el nuevo golpe, o si le queda demasiado para su cargado.
-                // La energía se conserva, así que puede atrapar varios golpes antes de lanzar.
-                // Tras devolver el cargado sale siempre, aunque el rival siga en su animación
-                // (salvo que lo haya lanzado antes de recibir el golpe que venía a atrapar).
-                const golpePendiente = cargadoRival && golpeAtrapado && turnosLibres() > 0;
-                const debeSalir = (ctHaLanzado && !golpePendiente)
-                    || (cargadoRival ? !golpeAtrapado : rapidosNecesarios(activo) > MAX_RAPIDOS);
+                // Sale si no aguanta el nuevo golpe, o si le queda demasiado para otro cargado.
+                // Mientras tenga energía, o le compense cargarla, se queda y lanza.
+                // Doble catch: si aguanta otro golpe y con él se ahorra más de
+                // TURNOS_DOBLE_CT turnos de rápidos, sale y lanza en la siguiente entrada.
+                const turnosAhorrados = (rapidosNecesarios(activo) - faltanTrasGolpe(activo))
+                    * turnosMovimiento(attackersQuickMove[activo]);
+                const convieneDoble = !tieneEnergia(activo) && sobreviveCargado(activo)
+                    && turnosAhorrados > TURNOS_DOBLE_CT;
+                const debeSalir = cargadoRival
+                    ? !golpeAtrapado
+                    : convieneDoble || rapidosNecesarios(activo) > maxRapidos(activo);
                 if (debeSalir) {
                     const destino: number = volverA !== null && vida(volverA) > 0
                         ? volverA
@@ -5706,7 +5743,6 @@ export class PoGoAPI {
 
             // 5. Atacar
             const lanza = tieneEnergia(activo);
-            if (lanza && esCT(activo)) ctHaLanzado = true;
             ExecuteAction(lanza ? "charged" : "fast");
         }
 
@@ -5717,7 +5753,6 @@ export class PoGoAPI {
             log: gamestatus!.simulationLog,
         };
     }
-
 
 
     static raidSurname = (raidMode: string) => {
