@@ -11,6 +11,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Calculator } from "../../lib/calculations";
 import { Switch } from "./ui/switch";
 import Image from "next/image";
+import { useMaxComparison } from "./max-comparison";
 
 export default function CalculateButtonSimulateAdvancedDynamax({
   attacker,
@@ -145,6 +146,11 @@ export default function CalculateButtonSimulateAdvancedDynamax({
 
   }, [attacker, defender, quickMove, chargedMove, secondChargedMove, bonusAttacker, bonusDefender, attackerStats, defenderStats, raidMode, largeAttack, targetAttack, customBossHP, customBossCPM, customBossAtkMult, strategy, shroom, friendship, prioritiseEnergy, advEffect, customEnergyGainMult]);
 
+  const comparison = useMaxComparison({
+    attacker, defender, quickMove, chargedMove, secondChargedMove, attackerStats, largeAttack, targetAttack, raidMode, maxMoves, strategy, shroom, weather, helperBonus, friendship, prioritiseEnergy, advEffect,
+    customBossHP: customBossHP ? customBossHP : 10000, customBossCPM: customBossCPM ? customBossCPM : 1, customBossAtkMult: customBossAtkMult ? customBossAtkMult : 1, customEnergyGainMult,
+  });
+
   const raidSurname = (raidMode: string) => {
     if (raidMode === "raid-t1-dmax") {
       return "Tier 1 Dynamax";
@@ -181,10 +187,15 @@ export default function CalculateButtonSimulateAdvancedDynamax({
     if (!attacker || !defender || !quickMove || !chargedMove || !largeAttack || !targetAttack) return;
 
     setLoading(true);
+    comparison.start();
     // Both should have the same weather boost.
+    const ownStart = performance.now();
     const { time, attackerQuickAttackUses, attackerChargedAttackUses, defenderLargeAttackUses, defenderTargetAttackUses, battleLog, attackerFaints, attackerDamage, win, dynamaxPhases} = 
     await PoGoAPI.AdvancedSimulationDynamax(attacker, defender, quickMove, chargedMove, attackerStats, largeAttack, targetAttack, raidMode, JSON.parse(JSON.stringify(maxMoves)), strategy, shroom, weather, helperBonus, friendship, prioritiseEnergy, advEffect, customBossHP ? (customBossHP) : 10000, customBossCPM ? (customBossCPM) : 1, customBossAtkMult ? (customBossAtkMult) : 1, customEnergyGainMult, secondChargedMove);
-    setTypes(await PoGoAPI.getTypes());
+    const calculationMs = performance.now() - ownStart;
+    const types = await PoGoAPI.getTypes();
+    setTypes(types);
+    comparison.showOwn({ time, win, dynamaxPhases, attackerDamage, attackerFaints }, types, calculationMs);
     setLoading(false);
     setVisibleEntries(50);
     setTime(time);
@@ -328,6 +339,7 @@ export default function CalculateButtonSimulateAdvancedDynamax({
           <p className=" text-lg">Loading...</p>
         </div>
       )}
+      {!loading && time !== 0 && comparison.box}
       {!loading && time !== 0 && attacker && defender && quickMove && chargedMove && largeAttack && targetAttack && (
         <div className="mt-4 space-y-4">
           {raidMode == "normal" ? (

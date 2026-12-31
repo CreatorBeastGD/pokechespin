@@ -12,7 +12,7 @@ export type PieceState = "off" | "beside" | "default";
 export const PIECES = {
   raidOneTeam: "beside",
   raidSeveralTeams: "beside",
-  maxBattle: "off",
+  maxBattle: "beside",
   maxRankings: "beside",
   raidRankings: "off",
 } as const satisfies Record<string, PieceState>;

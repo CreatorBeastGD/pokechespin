@@ -1,4 +1,4 @@
-import { ask, readJson, sendPatiently, type AskOptions } from "./client";
+import { answerTime, ask, readJson, sendPatiently, type AskOptions } from "./client";
 import { movesOf, toRaidAnswer, toRaidFight, type ServerResult } from "./mapping";
 import { checkMoves } from "./moves";
 import type { RaidAnswer, RaidInput } from "./types";
@@ -21,6 +21,6 @@ export async function simulateRaid(input: RaidInput, options: AskOptions): Promi
       options.onWait,
     );
     const answer = toRaidAnswer(input, await readJson<ServerResult>(response));
-    return { ...answer, calculationMs: performance.now() - start };
+    return { ...answer, calculationMs: answerTime("fights", start) };
   });
 }

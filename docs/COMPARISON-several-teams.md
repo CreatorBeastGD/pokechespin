@@ -57,12 +57,12 @@ iMac, Intel Core i9-10910 3.6 GHz, macOS, headless Chrome, built site; server fi
 
 | Case | PokéChespin in the browser | Server, first click in the page | Server, new battle | Server, same again |
 |---|---|---|---|---|
-| 3 teams | 9 ms for 1 battle (first click 21) | 220 ms for 100 battles | 112 ms | 106 ms |
-| 10 teams | 8 ms for 1 (first 11) | 234 ms for 100 | 103 ms | 104 ms |
-| Shadow Tier 5, 3 teams | 11 ms for 1 (first 23) | 212 ms for 100 | 93 ms | 94 ms |
-| 4 teams of one Pokémon | 10 ms for 1 (first 25) | 234 ms for 100 | 88 ms | 87 ms |
-| Solo Multi-simulator, Kyogre | 3.3 s for 2000 battles | 445 ms for 100 | 86 ms | 87 ms |
-| Solo Multi-simulator, Tyranitar Tier 3 | 1.6 s for 2000 battles | 341 ms for 100 | 82 ms | 83 ms |
+| 3 teams | 9 ms for 1 battle (first click 21) | 112 ms for 100 battles | 112 ms | 106 ms |
+| 10 teams | 8 ms for 1 (first 11) | 106 ms for 100 | 103 ms | 104 ms |
+| Shadow Tier 5, 3 teams | 11 ms for 1 (first 23) | 108 ms for 100 | 93 ms | 94 ms |
+| 4 teams of one Pokémon | 10 ms for 1 (first 25) | 100 ms for 100 | 88 ms | 87 ms |
+| Solo Multi-simulator, Kyogre | 3.3 s for 2000 battles | 124 ms for 100 | 86 ms | 87 ms |
+| Solo Multi-simulator, Tyranitar Tier 3 | 1.6 s for 2000 battles | 107 ms for 100 | 82 ms | 83 ms |
 
 Browser: 5 clicks (Solo: 3). The two right columns are 5 requests each from Node with an open connection, network included. The first click in the page is one measurement and also opens the connection. Clicking again with the same input does not ask the server again. For one battle the browser is faster; the server's time covers 100. The battle counts differ, so the Solo rows compare the waiting time and not the speed per battle: that is about 1.7 ms (Kyogre) and 0.8 ms (Tyranitar) in the browser, 0.9 and 0.8 ms on the server with the network.
 

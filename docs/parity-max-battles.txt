@@ -1,0 +1,471 @@
+npm run parity:max, RUNS=20. Each line: PokéChespin / Pokebattler server.
+
+same-t1: won 1 / 1, boss HP taken 1 / 1, 6 / 6 s, 1 / 1 phases, fainted 0 / 0
+same-t2: won 1 / 1, boss HP taken 1 / 1, 51.75 / 41.03 s, 1 / 1 phases, fainted 0 / 0
+same-t3: won 1 / 1, boss HP taken 1 / 1, 227.2 / 210.75 s, 3 / 3 phases, fainted 2 / 1
+same-t3-four: won 1 / 1, boss HP taken 1 / 1, 32.32 / 31.16 s, 1 / 1 phases, fainted 0 / 0
+same-t4-two: won 1 / 1, boss HP taken 1 / 1, 104.75 / 97.27 s, 2 / 2 phases, fainted 1.1 / 0
+same-t4-four: won 1 / 1, boss HP taken 1 / 1, 30.3 / 31.25 s, 1 / 1 phases, fainted 0 / 0
+same-t5-one: won 0 / 0, boss HP taken 0.11 / 0.12, 88.86 / 89.1 s, 0.9 / 1 phases, fainted 3 / 3
+same-t5-four: won 0.9 / 0.87, boss HP taken 1 / 1, 121.92 / 112.72 s, 3.9 / 3 phases, fainted 2.2 / 1
+same-t6-four: won 0.15 / 0.17, boss HP taken 0.86 / 0.84, 171.98 / 163.59 s, 11.65 / 13 phases, fainted 2.9 / 2
+same-t6-three: won 0 / 0, boss HP taken 0.15 / 0.17, 63.96 / 64.66 s, 2.55 / 2 phases, fainted 3 / 3
+team-t1: won 1 / 1, boss HP taken 1 / 1, 6 / 6 s, 1 / 1 phases, fainted 0 / 0
+team-t2: won 1 / 1, boss HP taken 1 / 1, 36.12 / 32.73 s, 1 / 1 phases, fainted 0 / 0
+team-t2-two: won 1 / 1, boss HP taken 1 / 1, 18.82 / 18.32 s, 1 / 1 phases, fainted 0 / 0
+team-t3: won 1 / 1, boss HP taken 1 / 1, 199.79 / 213.25 s, 4 / 4 phases, fainted 0 / 0
+team-t3-tank: won 1 / 1, boss HP taken 1 / 1, 332.32 / 229.77 s, 6.15 / 4 phases, fainted 0.6 / 0
+team-t3-heal: won 1 / 1, boss HP taken 1 / 1, 199.79 / 173.38 s, 4 / 3 phases, fainted 0 / 0
+team-t4-two: won 1 / 1, boss HP taken 1 / 1, 89.97 / 95.15 s, 3 / 3 phases, fainted 0 / 0
+team-t4-four: won 1 / 1, boss HP taken 1 / 1, 37.74 / 33.75 s, 2 / 1 phases, fainted 0 / 0
+team-t5-raikou: won 1 / 1, boss HP taken 1 / 1, 101.83 / 83.46 s, 6.5 / 4 phases, fainted 1.45 / 0
+team-t5-raikou-roles: won 1 / 1, boss HP taken 1 / 1, 118.13 / 96.58 s, 7.5 / 5 phases, fainted 1.4 / 0
+team-t5-moltres: won 1 / 1, boss HP taken 1 / 1, 33.74 / 55.1 s, 3 / 3 phases, fainted 0 / 0
+team-t5-zapdos: won 1 / 1, boss HP taken 1 / 1, 52.64 / 67.05 s, 3 / 3 phases, fainted 0.4 / 0
+team-t5-articuno: won 1 / 1, boss HP taken 1 / 1, 89.74 / 82.66 s, 3.95 / 3 phases, fainted 0.45 / 0
+team-t5-suicune: won 1 / 0.97, boss HP taken 1 / 0.99, 76.37 / 108.45 s, 5.05 / 6 phases, fainted 0.3 / 0
+team-t5-latios: won 1 / 1, boss HP taken 1 / 1, 42.99 / 59.88 s, 3 / 3 phases, fainted 0 / 0
+team-t5-lugia: won 1 / 1, boss HP taken 1 / 1, 58.49 / 102.3 s, 4 / 4 phases, fainted 0 / 0
+team-t5-unlisted: won 1 / 1, boss HP taken 1 / 1, 42.84 / 60.94 s, 3 / 3 phases, fainted 0.35 / 0
+gmax-inteleon: won 0.1 / 0.07, boss HP taken 0.75 / 0.78, 178.92 / 183.14 s, 10.45 / 9 phases, fainted 2.9 / 2
+gmax-inteleon-tanks: won 0.35 / 0, boss HP taken 0.96 / 0.8, 243.7 / 256.1 s, 17.2 / 13 phases, fainted 2.1 / 3
+gmax-inteleon-heal: won 0.1 / 0.5, boss HP taken 0.75 / 0.95, 177.94 / 238.09 s, 10.3 / 16 phases, fainted 2.85 / 2
+gmax-inteleon-roles: won 0.1 / 0.27, boss HP taken 0.81 / 0.95, 247.97 / 256.86 s, 15.95 / 14 phases, fainted 2.9 / 2
+gmax-inteleon-mixed: won 0 / 0, boss HP taken 0.6 / 0.64, 253.56 / 242.91 s, 16.1 / 14 phases, fainted 3 / 3
+gmax-inteleon-two: won 0 / 0, boss HP taken 0.16 / 0.18, 133.23 / 144.68 s, 3.9 / 4 phases, fainted 3 / 3
+gmax-charizard: won 1 / 1, boss HP taken 1 / 1, 120.12 / 154.57 s, 9 / 9 phases, fainted 0.9 / 0
+gmax-venusaur: won 0 / 0, boss HP taken 0.62 / 0.63, 205.65 / 195.96 s, 7.4 / 7 phases, fainted 3 / 3
+gmax-blastoise: won 0.75 / 0.27, boss HP taken 0.98 / 0.88, 175.15 / 208.41 s, 12.55 / 13 phases, fainted 2 / 2
+gmax-gengar: won 0.85 / 0, boss HP taken 0.99 / 0.72, 245.37 / 266.37 s, 18.05 / 13 phases, fainted 1.85 / 3
+gmax-snorlax: won 0.5 / 0.1, boss HP taken 0.92 / 0.83, 244.18 / 259.27 s, 13.45 / 11 phases, fainted 2.1 / 2
+gmax-machamp: won 0 / 0, boss HP taken 0.71 / 0.67, 233.68 / 213.27 s, 14.65 / 13 phases, fainted 3 / 3
+gmax-meowth: won 0 / 0, boss HP taken 0.36 / 0.29, 153.5 / 133.15 s, 7.35 / 4 phases, fainted 3 / 3
+gmax-unlisted: won 0 / 0, boss HP taken 0.69 / 0.73, 236.63 / 233.12 s, 10.4 / 10 phases, fainted 3 / 3
+gmax-eternamax: won 0 / 0, boss HP taken 0.36 / 0.27, 202.37 / 170.53 s, 12.2 / 6 phases, fainted 3 / 3
+attack-level-1: won 1 / 1, boss HP taken 1 / 1, 100.87 / 88.38 s, 2 / 2 phases, fainted 0.1 / 0
+attack-level-2: won 1 / 1, boss HP taken 1 / 1, 90.1 / 87.39 s, 2 / 2 phases, fainted 0.05 / 0
+attack-level-3: won 1 / 1, boss HP taken 1 / 1, 90 / 87.39 s, 2 / 2 phases, fainted 0.05 / 0
+guard-level-1: won 0 / 0, boss HP taken 0.31 / 0.4, 143.53 / 116.23 s, 4.35 / 3 phases, fainted 3 / 3
+guard-level-2: won 0 / 0, boss HP taken 0.36 / 0.42, 176.17 / 121.18 s, 5.5 / 4 phases, fainted 3 / 3
+guard-level-3: won 0 / 0, boss HP taken 0.48 / 0.46, 270.32 / 138.34 s, 9.85 / 9 phases, fainted 3 / 3
+spirit-level-1: won 1 / 1, boss HP taken 1 / 1, 107.03 / 96.98 s, 6.85 / 5 phases, fainted 1.2 / 1
+spirit-level-2: won 1 / 1, boss HP taken 1 / 1, 106.88 / 94.61 s, 6.8 / 5 phases, fainted 1.2 / 1
+spirit-level-3: won 1 / 1, boss HP taken 1 / 1, 106.71 / 94.63 s, 6.8 / 5 phases, fainted 1.2 / 1
+level-50: won 1 / 1, boss HP taken 1 / 1, 74.14 / 72.46 s, 4.65 / 4 phases, fainted 0.4 / 0
+level-25: won 1 / 1, boss HP taken 1 / 1, 39.27 / 36.1 s, 2 / 2 phases, fainted 0 / 0
+two-charged: won 1 / 1, boss HP taken 1 / 1, 54.91 / 51.19 s, 1 / 1 phases, fainted 0 / 0
+weather-sunny: won 1 / 1, boss HP taken 1 / 1, 85.31 / 77.75 s, 2 / 2 phases, fainted 0 / 0
+weather-rainy-boss: won 0 / 0.03, boss HP taken 0.57 / 0.66, 133.65 / 148.22 s, 7.65 / 8 phases, fainted 3 / 2
+friendship-4: won 1 / 1, boss HP taken 1 / 1, 85.31 / 77.75 s, 2 / 2 phases, fainted 0 / 0
+friendship-mixed: won 0.1 / 0.1, boss HP taken 0.81 / 0.84, 166.81 / 182.34 s, 9.95 / 10 phases, fainted 2.9 / 2
+shroom: won 1 / 1, boss HP taken 1 / 1, 66.27 / 56.3 s, 1 / 1 phases, fainted 0 / 0
+shroom-all: won 1 / 1, boss HP taken 1 / 1, 86.08 / 111.23 s, 6.95 / 7 phases, fainted 0.65 / 1
+effect-blade: won 1 / 1, boss HP taken 1 / 1, 90 / 87.39 s, 2 / 2 phases, fainted 0.05 / 0
+effect-bash: won 1 / 1, boss HP taken 1 / 1, 120.07 / 110.71 s, 4 / 4 phases, fainted 1.8 / 0
+effect-cannon: won 1 / 1, boss HP taken 1 / 1, 91.49 / 75.97 s, 5.75 / 4 phases, fainted 0.95 / 0
+effect-cannon-low: won 1 / 1, boss HP taken 1 / 1, 90.1 / 87.39 s, 2 / 2 phases, fainted 0.05 / 0
+custom-dmax: won 1 / 1, boss HP taken 1 / 1, 85.69 / 86.44 s, 5.5 / 4 phases, fainted 0.7 / 0
+custom-gmax: won 0.45 / 0.6, boss HP taken 0.95 / 0.96, 166.58 / 179.65 s, 10.75 / 11 phases, fainted 2.25 / 2
+helpers-5: The Pokebattler server has no helper bonus.
+helpers-15: The Pokebattler server has no helper bonus.
+prioritise-energy: The Pokebattler server has no setting to prioritise Max energy.
+
+69 battles, 66 compared, 3 without a difference (PokéChespin / Pokebattler)
+
+## damage: boss, targeted attack, dodged (35)
+  same-t6-four: 87 / 86
+  team-t2-two: 6 / 5
+  team-t3-tank: 17 / 16
+  team-t3-heal: 17 / 16
+  team-t4-two: 54 / 53
+  team-t5-raikou: 153 / 152
+  team-t5-raikou-roles: 153 / 152
+  team-t5-moltres: 106 / 105
+  team-t5-unlisted: 389 / 388
+  gmax-inteleon: 34 / 33
+  gmax-inteleon-tanks: 34 / 33
+  gmax-inteleon-heal: 34 / 33
+  gmax-inteleon-roles: 34 / 33
+  gmax-inteleon-mixed: 52 / 51
+  gmax-inteleon-two: 34 / 33
+  gmax-charizard: 31 / 30
+  gmax-blastoise: 55 / 54
+  gmax-gengar: 25 / 24
+  gmax-snorlax: 14 / 13
+  gmax-machamp: 37 / 36
+  gmax-meowth: 61 / 60
+  gmax-eternamax: 142 / 141
+  guard-level-1: 116 / 115
+  guard-level-2: 116 / 115
+  guard-level-3: 116 / 115
+  spirit-level-2: 153 / 152
+  spirit-level-3: 153 / 152
+  level-50: 144 / 143
+  weather-rainy-boss: 34 / 33
+  friendship-mixed: 34 / 33
+  shroom-all: 34 / 33
+  effect-bash: 73 / 72
+  effect-cannon: 153 / 152
+  custom-dmax: 65 / 64
+  custom-gmax: 29 / 28
+
+## damage: announcement of the boss (9)
+  gmax-inteleon-tanks: 0 / 1
+  gmax-inteleon-heal: 0 / 1
+  gmax-inteleon-roles: 0 / 1
+  gmax-inteleon-mixed: 0 / 1
+  gmax-blastoise: 0 / 1
+  gmax-gengar: 0 / 1
+  gmax-snorlax: 0 / 1
+  gmax-machamp: 0 / 1
+  gmax-unlisted: 0 / 1
+
+## damage: boss, spread attack, desperate (6)
+  gmax-inteleon-tanks: 258 / 253
+  gmax-inteleon-heal: 258 / 402
+  gmax-inteleon-roles: 258 / 402
+  gmax-blastoise: 336 / 333
+  gmax-gengar: 756 / 227
+  gmax-snorlax: 408 / 407
+
+## damage: boss, targeted attack, dodged, desperate (4)
+  gmax-inteleon-heal: 204 / 201
+  gmax-inteleon-roles: 522 / 517
+  gmax-inteleon-mixed: 372 / 371
+  gmax-snorlax: 84 / 78
+
+## damage: Max Attack (3)
+  gmax-inteleon-mixed: 255 / 328
+  friendship-4: 651 / 597
+  friendship-mixed: 737 / 676
+
+## damage: own fast hit (2)
+  friendship-4: 25 / 23
+  friendship-mixed: 4 / 3
+
+## damage: own charged hit (2)
+  friendship-4: 224 / 205
+  friendship-mixed: 69 / 63
+
+## energy: Max energy of the first hits after a Max phase (most in one battle) (60)
+  same-t3: 1 / 0
+  same-t3-four: 1 / 0
+  same-t4-two: 4 / 0
+  same-t5-one: 3.32 / 0
+  same-t5-four: 7.64 / 0
+  same-t6-four: 11.69 / 0
+  same-t6-three: 1 / 0
+  team-t3: 1 / 0
+  team-t3-tank: 1 / 0
+  team-t3-heal: 1 / 0
+  team-t4-two: 1 / 0
+  team-t4-four: 1 / 0
+  team-t5-raikou: 13.95 / 0
+  team-t5-raikou-roles: 2 / 0
+  team-t5-moltres: 3 / 0
+  team-t5-zapdos: 1 / 0
+  team-t5-articuno: 1 / 0
+  team-t5-suicune: 2 / 0
+  team-t5-latios: 1 / 0
+  team-t5-lugia: 10.35 / 0
+  team-t5-unlisted: 1 / 0
+  gmax-inteleon: 7.69 / 0
+  gmax-inteleon-tanks: 23.19 / 0
+  gmax-inteleon-heal: 19.69 / 0
+  gmax-inteleon-roles: 17.74 / 0
+  gmax-inteleon-mixed: 12.69 / 0
+  gmax-inteleon-two: 3.69 / 0
+  gmax-charizard: 12.18 / 0
+  gmax-venusaur: 6.5 / 0
+  gmax-blastoise: 19.08 / 0
+  gmax-gengar: 13.98 / 0
+  gmax-snorlax: 8.4 / 0
+  gmax-machamp: 13.19 / 0
+  gmax-meowth: 4.76 / 0
+  gmax-unlisted: 9.44 / 0
+  gmax-eternamax: 5.7 / 0
+  attack-level-1: 4 / 0
+  attack-level-2: 15 / 0
+  attack-level-3: 1 / 0
+  guard-level-1: 5.53 / 0
+  guard-level-2: 3 / 0
+  guard-level-3: 7.06 / 0
+  spirit-level-1: 16.95 / 0
+  spirit-level-2: 15.95 / 0
+  spirit-level-3: 15.95 / 0
+  level-50: 1 / 0
+  level-25: 1 / 0
+  two-charged: 5 / 0
+  weather-sunny: 1 / 0
+  weather-rainy-boss: 1 / 0
+  friendship-4: 1 / 0
+  friendship-mixed: 12.08 / 0
+  shroom: 1 / 0
+  shroom-all: 1 / 0
+  effect-blade: 1 / 0
+  effect-bash: 4.32 / 0
+  effect-cannon: 10.95 / 0
+  effect-cannon-low: 15 / 0
+  custom-dmax: 13.95 / 0
+  custom-gmax: 12.36 / 0
+
+## energy: own energy after a hit in the moment a Max phase starts (30)
+  same-t3-four: 53 / 44
+  same-t5-four: 14 / 64
+  same-t6-four: 10 / 6
+  same-t6-three: 20 / 14
+  team-t4-four: 32 / 82
+  team-t5-raikou-roles: 25 / 20
+  team-t5-moltres: 5 / 0
+  team-t5-suicune: 6 / 0
+  team-t5-lugia: 8 / 58
+  gmax-inteleon: 26 / 76
+  gmax-inteleon-tanks: 10 / 6
+  gmax-inteleon-heal: 29 / 79
+  gmax-inteleon-roles: 0 / 100
+  gmax-inteleon-mixed: 22 / 16
+  gmax-charizard: 55 / 50
+  gmax-venusaur: 32 / 23
+  gmax-blastoise: 4 / 54
+  gmax-gengar: 10 / 6
+  gmax-snorlax: 57 / 48
+  gmax-machamp: 10 / 60
+  gmax-meowth: 33 / 24
+  gmax-unlisted: 4 / 54
+  guard-level-1: 18 / 68
+  guard-level-2: 10 / 60
+  guard-level-3: 8 / 58
+  level-25: 26 / 17
+  weather-rainy-boss: 0 / 50
+  friendship-mixed: 4 / 54
+  effect-bash: 43 / 30
+  effect-cannon: 10 / 5
+
+## phases: share of Max moves that are Max Guard (9)
+  team-t3-tank: 0.48 / 0.25
+  team-t4-four: 0.18 / 0
+  team-t5-lugia: 0.07 / 0.13
+  gmax-inteleon-tanks: 0.35 / 0.25
+  gmax-inteleon-mixed: 0.14 / 0.07
+  gmax-gengar: 0.12 / 0.2
+  guard-level-1: 0.54 / 0
+  guard-level-2: 0.53 / 0.15
+  guard-level-3: 0.55 / 0.24
+
+## phases: share of Max moves that are Max Spirit (5)
+  team-t5-lugia: 0 / 0.13
+  gmax-inteleon-heal: 0 / 0.13
+  gmax-inteleon-roles: 0 / 0.11
+  spirit-level-1: 0.12 / 0.19
+  effect-cannon: 0.06 / 0
+
+## timing: pause of the boss, spread to targeted (10)
+  same-t5-one: 9500 / 10000
+  same-t5-four: 9500 / 10000
+  team-t5-zapdos: 10500 / 11000
+  team-t5-articuno: 10500 / 11000
+  gmax-meowth: 7000 / 6500
+  guard-level-1: 9500 / 10000
+  guard-level-2: 9500 / 10000
+  guard-level-3: 9500 / 10000
+  effect-bash: 9500 / 10000
+  custom-dmax: 9500 / 10000
+
+## timing: pause of the boss, targeted to spread (10)
+  same-t5-one: 9500 / 9000
+  same-t5-four: 9500 / 9000
+  team-t5-raikou: 9500 / 9000
+  team-t5-zapdos: 9500 / 9000
+  team-t5-lugia: 9500 / 9000
+  team-t5-unlisted: 10000 / 9500
+  spirit-level-2: 9500 / 9000
+  spirit-level-3: 9500 / 9000
+  level-50: 9500 / 9000
+  effect-bash: 9500 / 9000
+
+## timing: pause of the boss after a Max phase, spread (9)
+  same-t5-four: 6998 / 6500
+  team-t5-articuno: 6998 / 6500
+  team-t5-lugia: 6998 / 6500
+  spirit-level-1: 6998 / 6500
+  spirit-level-2: 6998 / 6500
+  spirit-level-3: 6998 / 6500
+  level-50: 6998 / 6500
+  effect-bash: 6998 / 6500
+  custom-dmax: 6998 / 6500
+
+## timing: pause of the boss after a Max phase, targeted (9)
+  same-t5-four: 6998 / 7500
+  team-t5-zapdos: 6998 / 7500
+  team-t5-unlisted: 6998 / 7748
+  gmax-meowth: 4998 / 4500
+  guard-level-1: 6998 / 7500
+  guard-level-2: 6998 / 7500
+  guard-level-3: 6998 / 7500
+  level-50: 6998 / 7500
+  effect-bash: 6998 / 7500
+
+## timing: first attack of the boss (7)
+  team-t5-raikou: 9500 / 9998
+  team-t5-moltres: 10500 / 10998
+  team-t5-lugia: 9000 / 9498
+  gmax-meowth: 7000 / 6498
+  spirit-level-2: 9500 / 9998
+  spirit-level-3: 9500 / 9998
+  level-50: 9500 / 9998
+
+## timing: boss gets desperate (9)
+  gmax-inteleon-tanks: 190000 / 190748
+  gmax-inteleon-heal: 190000 / 194748
+  gmax-inteleon-roles: 190000 / 192748
+  gmax-inteleon-mixed: 190000 / 194742
+  gmax-blastoise: 190000 / 193740
+  gmax-gengar: 190000 / 192740
+  gmax-snorlax: 190000 / 196748
+  gmax-machamp: 190000 / 191240
+  gmax-unlisted: 190000 / 190254
+
+## timing: boss attacks get stronger (8)
+  gmax-inteleon-tanks: 220000 / 222248
+  gmax-inteleon-heal: 220000 / 222248
+  gmax-inteleon-roles: 220000 / 224248
+  gmax-inteleon-mixed: 220000 / 221242
+  gmax-gengar: 220000 / 221738
+  gmax-snorlax: 220000 / 226246
+  gmax-machamp: 220000 / 223740
+  gmax-unlisted: 220000 / 223752
+
+## timing: pause of the boss, targeted to targeted (1)
+  gmax-meowth: 7000 / 6500
+
+## result: length of the battle (41)
+  same-t2: 51745.4 / 41032
+  same-t3: 227198.5 / 210755
+  same-t4-two: 104747 / 97266
+  same-t5-four: 121918.1 / 112722
+  team-t2: 36118.9 / 32731
+  team-t3: 199794.7 / 213246
+  team-t3-tank: 332318.9 / 229766
+  team-t3-heal: 199794.7 / 173382
+  team-t4-two: 89967.3 / 95146
+  team-t4-four: 37744.4 / 33748
+  team-t5-raikou: 101832.4 / 83461
+  team-t5-raikou-roles: 118130.2 / 96582
+  team-t5-moltres: 33743.7 / 55099
+  team-t5-zapdos: 52640.7 / 67046
+  team-t5-articuno: 89740.5 / 82663
+  team-t5-suicune: 76366.1 / 108446
+  team-t5-latios: 42989 / 59878
+  team-t5-lugia: 58487.6 / 102297
+  team-t5-unlisted: 42838.4 / 60939
+  gmax-inteleon-tanks: 243697.7 / 256096
+  gmax-inteleon-heal: 177943.5 / 238094
+  gmax-inteleon-two: 133227 / 144676
+  gmax-charizard: 120120.5 / 154567
+  gmax-blastoise: 175152.9 / 208415
+  gmax-snorlax: 244183.3 / 259267
+  gmax-machamp: 233677.3 / 213272
+  gmax-eternamax: 202374.2 / 170531
+  attack-level-1: 100873.3 / 88384
+  guard-level-1: 143533.6 / 116227
+  guard-level-2: 176166.8 / 121177
+  guard-level-3: 270319.9 / 138344
+  level-25: 39266.6 / 36099
+  two-charged: 54914.7 / 51190
+  weather-sunny: 85314 / 77752
+  friendship-4: 85314 / 77752
+  friendship-mixed: 166808.7 / 182341
+  shroom: 66266.7 / 56300
+  shroom-all: 86082 / 111228
+  effect-bash: 120069.9 / 110707
+  effect-cannon: 91485.5 / 75965
+  custom-gmax: 166575.5 / 179651
+
+## result: fainted Pokémon, first trainer (16)
+  same-t3: 2 / 1
+  same-t4-two: 1.1 / 0
+  same-t5-four: 2.2 / 1
+  same-t6-four: 2.9 / 2
+  team-t5-raikou: 1.45 / 0
+  team-t5-raikou-roles: 1.4 / 0
+  gmax-inteleon: 2.9 / 2
+  gmax-inteleon-tanks: 2.1 / 3
+  gmax-inteleon-heal: 2.85 / 2
+  gmax-inteleon-roles: 2.9 / 2
+  gmax-charizard: 0.9 / 0
+  gmax-gengar: 1.85 / 3
+  weather-rainy-boss: 3 / 2
+  friendship-mixed: 2.9 / 2
+  effect-bash: 1.8 / 0
+  effect-cannon: 0.95 / 0
+
+## result: share of battles won (5)
+  gmax-inteleon-tanks: 0.35 / 0
+  gmax-inteleon-heal: 0.1 / 0.5
+  gmax-blastoise: 0.75 / 0.27
+  gmax-gengar: 0.85 / 0
+  gmax-snorlax: 0.5 / 0.1
+
+## result: share of the boss's HP taken (11)
+  gmax-inteleon-tanks: 0.96 / 0.8
+  gmax-inteleon-heal: 0.75 / 0.95
+  gmax-inteleon-roles: 0.81 / 0.95
+  gmax-blastoise: 0.98 / 0.88
+  gmax-gengar: 0.99 / 0.72
+  gmax-snorlax: 0.92 / 0.83
+  gmax-meowth: 0.36 / 0.29
+  gmax-eternamax: 0.36 / 0.27
+  guard-level-1: 0.31 / 0.4
+  guard-level-2: 0.36 / 0.42
+  weather-rainy-boss: 0.57 / 0.66
+
+
+Server rules in a throwaway copy of AdvancedSimulationDynamax, 8 battles each: seconds, boss HP taken, battles won.
+his = unchanged; rules = orb after the attack in progress, only who is hit is interrupted, 0.5 s for every dodge; roles = who is in the battle and who casts, as on the server.
+
+case                                        his                 roles                 rules           rules+roles                 server
+same-t2                         51.9s 100% w100       44.5s 100% w100       41.9s 100% w100       40.4s 100% w100        41.0s 100% w100
+same-t3                        227.7s 100% w100      223.1s 100% w100      209.8s 100% w100      208.7s 100% w100       210.8s 100% w100
+same-t3-four                    32.4s 100% w100       30.5s 100% w100       32.1s 100% w100       31.2s 100% w100        31.2s 100% w100
+same-t4-two                    105.0s 100% w100      104.8s 100% w100      102.9s 100% w100      102.5s 100% w100        97.3s 100% w100
+same-t4-four                    30.2s 100% w100       30.0s 100% w100       31.7s 100% w100       31.7s 100% w100        31.3s 100% w100
+same-t5-one                        87.7s 10% w0          89.5s 12% w0          89.3s 12% w0          89.6s 12% w0           89.1s 12% w0
+same-t5-four                    122.7s 100% w88       122.5s 100% w88      115.9s 100% w100      115.3s 100% w100        112.7s 100% w87
+same-t6-four                     178.4s 89% w13        177.1s 88% w13        162.6s 90% w38        171.5s 94% w38         163.6s 84% w17
+same-t6-three                      62.5s 15% w0          60.4s 14% w0          62.7s 15% w0          65.2s 17% w0           64.7s 17% w0
+team-t2                         36.4s 100% w100       35.2s 100% w100       30.7s 100% w100       31.3s 100% w100        32.7s 100% w100
+team-t2-two                     19.0s 100% w100       19.2s 100% w100       16.8s 100% w100       18.5s 100% w100        18.3s 100% w100
+team-t3                        201.2s 100% w100      195.1s 100% w100      194.9s 100% w100      188.3s 100% w100       213.2s 100% w100
+team-t3-tank                   316.5s 100% w100      317.1s 100% w100      294.7s 100% w100      290.6s 100% w100       229.8s 100% w100
+team-t3-heal                   201.2s 100% w100      281.6s 100% w100      194.9s 100% w100      254.1s 100% w100       173.4s 100% w100
+team-t4-two                     89.7s 100% w100       97.5s 100% w100       90.5s 100% w100       96.4s 100% w100        95.1s 100% w100
+team-t4-four                    37.5s 100% w100       37.9s 100% w100       39.0s 100% w100       39.3s 100% w100        33.7s 100% w100
+team-t5-raikou                 105.3s 100% w100       82.0s 100% w100      101.8s 100% w100       81.8s 100% w100        83.5s 100% w100
+team-t5-raikou-roles           126.2s 100% w100       92.7s 100% w100      120.4s 100% w100       96.0s 100% w100        96.6s 100% w100
+team-t5-moltres                 33.7s 100% w100       54.4s 100% w100       33.1s 100% w100       50.3s 100% w100        55.1s 100% w100
+team-t5-zapdos                  53.4s 100% w100       74.7s 100% w100       52.0s 100% w100       73.6s 100% w100        67.0s 100% w100
+team-t5-articuno                88.6s 100% w100       73.0s 100% w100       90.0s 100% w100       71.9s 100% w100        82.7s 100% w100
+team-t5-suicune                 74.6s 100% w100       97.7s 100% w100       73.5s 100% w100       99.6s 100% w100         108.4s 99% w97
+team-t5-latios                  43.0s 100% w100       63.1s 100% w100       43.0s 100% w100       61.4s 100% w100        59.9s 100% w100
+team-t5-lugia                   58.3s 100% w100       91.9s 100% w100       57.8s 100% w100       85.1s 100% w100       102.3s 100% w100
+team-t5-unlisted                42.9s 100% w100       59.9s 100% w100       42.6s 100% w100       56.5s 100% w100        60.9s 100% w100
+gmax-inteleon                    189.7s 84% w25         176.9s 74% w0        192.2s 86% w25         186.3s 77% w0          183.1s 78% w7
+gmax-inteleon-tanks              235.7s 98% w63         258.5s 83% w0        233.6s 98% w63         260.9s 84% w0          256.1s 80% w0
+gmax-inteleon-heal               189.5s 84% w25        241.6s 92% w38        193.6s 86% w25        234.0s 98% w63         238.1s 95% w50
+gmax-inteleon-roles              245.9s 90% w13        253.5s 95% w38         248.7s 87% w0        258.3s 97% w25         256.9s 95% w27
+gmax-inteleon-mixed               251.1s 59% w0         243.7s 63% w0         258.5s 59% w0         250.4s 63% w0          242.9s 64% w0
+gmax-inteleon-two                 136.5s 16% w0         138.4s 16% w0         138.7s 17% w0         137.4s 17% w0          144.7s 18% w0
+gmax-charizard                 118.4s 100% w100        151.1s 99% w88      109.3s 100% w100      143.5s 100% w100       154.6s 100% w100
+gmax-venusaur                     200.8s 59% w0         203.5s 60% w0        237.4s 79% w13         224.5s 69% w0          196.0s 63% w0
+gmax-blastoise                 176.7s 100% w100        217.6s 93% w25      166.0s 100% w100        209.1s 93% w25         208.4s 88% w27
+gmax-gengar                    232.1s 100% w100         269.9s 76% w0        242.0s 99% w88         277.2s 82% w0          266.4s 72% w0
+gmax-snorlax                     237.3s 91% w50         267.3s 70% w0        256.8s 95% w38         260.7s 76% w0         259.3s 83% w10
+gmax-machamp                      232.7s 71% w0         223.0s 76% w0         238.9s 72% w0         227.5s 74% w0          213.3s 67% w0
+gmax-meowth                       163.6s 44% w0         160.1s 28% w0         184.3s 49% w0         172.4s 33% w0          133.2s 29% w0
+gmax-unlisted                     239.8s 72% w0         232.8s 70% w0         231.3s 70% w0         229.8s 69% w0          233.1s 73% w0
+gmax-eternamax                    203.9s 38% w0         181.5s 26% w0         209.4s 37% w0         191.7s 27% w0          170.5s 27% w0
+attack-level-1                  99.6s 100% w100       97.9s 100% w100       89.1s 100% w100       90.5s 100% w100        88.4s 100% w100
+guard-level-1                     135.9s 29% w0         106.2s 33% w0         138.5s 31% w0         123.8s 40% w0          116.2s 40% w0
+guard-level-2                     178.9s 35% w0         104.4s 34% w0         192.9s 37% w0         129.3s 43% w0          121.2s 42% w0
+guard-level-3                     263.4s 45% w0         122.2s 35% w0         247.3s 52% w0         128.7s 43% w0          138.3s 46% w0
+effect-cannon                  100.1s 100% w100       75.7s 100% w100       93.6s 100% w100       77.3s 100% w100        76.0s 100% w100

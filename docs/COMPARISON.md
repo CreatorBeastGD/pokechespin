@@ -56,10 +56,10 @@ iMac, Intel Core i9-10910 3.6 GHz, headless Chrome, built site; server fight-bet
 
 | Raid | PokéChespin, 1 battle (first click) | 100 battles, calculated | Server, 100 battles, first click | New battle | Same again |
 |---|---|---|---|---|---|
-| Kyogre, Tier 5 | 15 ms (37) | 1.5 s | 238 ms | 100 ms | 94 ms |
-| Tyranitar, Tier 3 | 4 ms (9) | 0.4 s | 230 ms | 84 ms | 84 ms |
-| Shadow Raikou, Tier 5 | 46 ms (71) | 4.6 s | 264 ms | 87 ms | 89 ms |
-| Mega Mewtwo Y, Super Mega | 93 ms (142) | 9.3 s | 378 ms | 90 ms | 89 ms |
+| Kyogre, Tier 5 | 15 ms (37) | 1.5 s | 118 ms | 100 ms | 94 ms |
+| Tyranitar, Tier 3 | 4 ms (9) | 0.4 s | 89 ms | 84 ms | 84 ms |
+| Shadow Raikou, Tier 5 | 46 ms (71) | 4.6 s | 90 ms | 87 ms | 89 ms |
+| Mega Mewtwo Y, Super Mega | 93 ms (142) | 9.3 s | 104 ms | 90 ms | 89 ms |
 
 PokéChespin: 9 clicks each; the page plays one battle per click, and 100 battles are 100 times the median. The first click on the server is one measurement and also opens the connection. The last two columns are 5 requests each from Node with an open connection. PokéChespin plays lost battles to the end and the server stops early, so the long raids are not the same amount of work.
 

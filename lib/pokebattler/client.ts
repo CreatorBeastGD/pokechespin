@@ -127,6 +127,17 @@ export async function readJson<T>(response: Response): Promise<T> {
   }
 }
 
+/**
+ * How long the server took for the question that began at `start` (performance.now()), with the way
+ * there and back. The browser notes when an answer has arrived; reading the clock here would add the
+ * time in which the page itself was busy with the other calculation.
+ */
+export function answerTime(path: string, start: number): number {
+  const url = new URL(path, serverUrl()).href;
+  const entry = performance.getEntriesByName(url, "resource").at(-1) as PerformanceResourceTiming | undefined;
+  return entry && entry.startTime >= start && entry.responseEnd > 0 ? entry.responseEnd - entry.startTime : performance.now() - start;
+}
+
 function keep(key: string, answer: unknown) {
   answers.delete(key);
   answers.set(key, answer);

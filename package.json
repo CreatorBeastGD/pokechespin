@@ -11,6 +11,7 @@
     "lint": "next lint",
     "test": "node --import ./lib/pokebattler/test/register.mjs --test 'lib/**/*.test.ts'",
     "parity": "NEXT_PUBLIC_POKEBATTLER_API=https://fight-beta.pokebattler.com/ NEXT_PUBLIC_API_URL=https://pokemon-go-api.github.io/pokemon-go-api/api/ node --import ./lib/pokebattler/test/register.mjs lib/pokebattler/parity/cli.ts",
+    "parity:max": "NEXT_PUBLIC_POKEBATTLER_API=https://fight-beta.pokebattler.com/ NEXT_PUBLIC_API_URL=https://pokemon-go-api.github.io/pokemon-go-api/api/ node --import ./lib/pokebattler/test/register.mjs lib/pokebattler/parity/max-cli.ts",
     "parity:rankings": "NEXT_PUBLIC_POKEBATTLER_API=https://fight-beta.pokebattler.com/ NEXT_PUBLIC_API_URL=https://pokemon-go-api.github.io/pokemon-go-api/api/ node --import ./lib/pokebattler/test/register.mjs lib/pokebattler/parity/max-rankings-cli.ts",
     "parity:teams": "CORPUS=raid-several-teams NEXT_PUBLIC_POKEBATTLER_API=https://fight-beta.pokebattler.com/ NEXT_PUBLIC_API_URL=https://pokemon-go-api.github.io/pokemon-go-api/api/ node --import ./lib/pokebattler/test/register.mjs lib/pokebattler/parity/cli.ts",
     "parity:solo": "NEXT_PUBLIC_POKEBATTLER_API=https://fight-beta.pokebattler.com/ NEXT_PUBLIC_API_URL=https://pokemon-go-api.github.io/pokemon-go-api/api/ node --import ./lib/pokebattler/test/register.mjs lib/pokebattler/parity/solo.ts"
