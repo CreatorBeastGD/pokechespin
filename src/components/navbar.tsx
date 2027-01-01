@@ -19,6 +19,7 @@ import { useState, useEffect } from "react";
 import { Separator } from "./ui/separator";
 import { ScrollArea } from "./ui/scroll-area";
 import { PoGoAPI } from "../../lib/PoGoAPI";
+import { ROOM_SERVER } from "./together/room";
 import { Button } from "./ui/button";
 import { Moon, Sun } from "lucide-react";
 import { saveOwner, watchOwner } from "../../lib/pokebox/owner";
@@ -668,6 +669,13 @@ const Navbar = () => {
                         <Link href={`/dynamax`} className="text-xs">Max Battles</Link>
                     </NavigationMenuLink>
                 </NavigationMenuItem>
+                {ROOM_SERVER && (
+                    <NavigationMenuItem className="flex items-center justify-center px-1 py-2 sm:p-2 allign-center">
+                        <NavigationMenuLink asChild>
+                            <Link href="/together" className="text-xs">Play together</Link>
+                        </NavigationMenuLink>
+                    </NavigationMenuItem>
+                )}
                 <NavigationMenuItem className="flex items-center justify-center px-1 py-2 sm:p-2 allign-center">
                     <NavigationMenuLink asChild>
                         <Link href="/dynamax/rankings/types" className="text-xs">Max Ranking By Types</Link>

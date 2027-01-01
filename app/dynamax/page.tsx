@@ -28,6 +28,8 @@ import CalculateButtonSimulateTurnBasedDynamax from "@/components/calculate-butt
 import { Announcement } from "@/components/Announcement";
 import type { SlotPokemon } from "../../lib/pokebox/pokemon";
 import { fillSlots, writeSlot } from "../../lib/pokebox/team";
+import { ROLE_OF_STRATEGY } from "../../lib/max-team";
+import { ROOM_SERVER } from "@/components/together/room";
 
 export default function Home() {
   
@@ -407,6 +409,15 @@ const handleLoadImportFromLink = (member: any, slot: any) => {
     }
   };
 
+  // What a Pokebox team for a role is chosen against. The strategies of the members are in the address.
+  const pokeboxRoles = {
+    battle: defendingPokemon && selectedQuickMoveDefender && selectedChargedMoveDefender
+      ? { raidMode, weather, boss: { pokemonId: defendingPokemon.pokemonId, fastMove: selectedQuickMoveDefender.moveId, chargedMove: selectedChargedMoveDefender.moveId } }
+      : null,
+    types,
+    roleNow: () => ROLE_OF_STRATEGY[new URLSearchParams(window.location.search).get("strategy")?.split(",")[selectedMember - 1] ?? ""],
+  };
+
   // Pokémon of a Pokebox, into the slots of the shown member from `first` on. The picker starts again and reads them.
   const [pokeboxFills, setPokeboxFills] = useState<number>(0);
   const fillFromPokebox = (picks: SlotPokemon[], first: number) => {
@@ -694,6 +705,7 @@ const handleLoadImportFromLink = (member: any, slot: any) => {
                     <SearchBarAttackerDynamax
                       key={`${memberIndex}-${slotIndex}-${pokeboxFills}`}
                       onPokebox={fillFromPokebox}
+                      pokeboxRoles={pokeboxRoles}
                       allEnglishText={allEnglishText}
                       assets={imageLinks}
                       allMoves={allMoves}
@@ -1075,6 +1087,14 @@ const handleLoadImportFromLink = (member: any, slot: any) => {
               </CardContent>
             )
             }
+            {ROOM_SERVER && (
+              <CardContent>
+                <CardDescription>Play this Max Battle with up to three friends. Empty seats are bots.</CardDescription>
+                <Button className="mt-2 w-full py-2 text-white bg-primary rounded-lg" onClick={() => router.push(`/together${window.location.search}`)}>
+                  Play together
+                </Button>
+              </CardContent>
+            )}
             <CardContent>
               <p className="text-sm  italic font-bold">
                 Using the simulator, be aware that there may be a huge difference in the playstyle between the simulation and a real life battle! This can give you an idea of how a max battle will go, but it can be improved by the player in real life!

@@ -1,0 +1,38 @@
+/* Only what the battle of several people adds to the look of the realtime raid player. */
+.together-battle {
+  overscroll-behavior: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+@keyframes together-alarm {
+  from {
+    box-shadow: inset 0 0 0 3px rgba(239, 68, 68, 0.95);
+  }
+  to {
+    box-shadow: inset 0 0 0 8px rgba(239, 68, 68, 0.55);
+  }
+}
+
+/* The moment to dodge. */
+.together-alarm {
+  animation: together-alarm 300ms ease-in-out infinite alternate;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .together-battle * {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+  }
+
+  .together-alarm {
+    animation: none !important;
+    box-shadow: inset 0 0 0 6px rgba(239, 68, 68, 0.95);
+  }
+
+  /* The numbers stay, they just do not move. */
+  .together-battle .damagePanel {
+    animation: none !important;
+  }
+}
