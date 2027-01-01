@@ -25,10 +25,6 @@ const nextConfig: NextConfig = {
         destination: `${process.env.NEXT_PUBLIC_STATIC_POKEBATTLER_API}pokemonImages.json`,
       },
       {
-        source: '/api/pokemonImagesGoldfish',
-        destination: `${process.env.NEXT_PUBLIC_STATIC_POKEBATTLER_API}pokemonImagesGoldfish.json`,
-      },
-      {
         source: '/api/pokemonNames',
         destination: `${process.env.NEXT_PUBLIC_STATIC_POKEBATTLER_API}locales/en-US/constants.json`,
       }

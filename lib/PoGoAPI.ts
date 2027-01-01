@@ -5,7 +5,6 @@ import { GameStatus } from "../src/components/GameStatus";
 import { RaidStatus } from "@/components/RaidStatus";
 import { PBPokemonData } from "@/components/PokemonData";
 import { readBox } from "./pokebox/box";
-import { addGoldfish } from "./goldfish";
 
 const API = (nextConfig as any).API_URL;
 const API_PB = (nextConfig as any).API_PB_URL;
@@ -166,9 +165,9 @@ export class PoGoAPI {
         return (await response.json()).move;
     }
 
-    static async getAllPokemonImagesPB(): Promise<any> {
+    static async getAllPokemonImagesPB() {
         const response = await fetch('/api/pokemonImages');
-        return addGoldfish((await response.json()).pokemon);
+        return (await response.json()).pokemon;
     }
 
     static async getAllEnglishNamesPB() {
@@ -480,10 +479,6 @@ export class PoGoAPI {
 
         if (storage?.getItem("showAllPokemonAsShiny") === "true" || shiny) {
             return "https://static.pokebattler.com/assets/pokemon/256/"+ pokemonImage.shiny;
-        }
-
-        if (pokemonImage.drawing) {
-            return pokemonImage.drawing;
         }
 
         return  "https://static.pokebattler.com/assets/pokemon/256/"+((Math.random() < 1/4096) ? pokemonImage.shiny : pokemonImage.base);
