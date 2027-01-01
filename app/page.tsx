@@ -25,9 +25,11 @@ import { Slider } from "@/components/ui/slider";
 import CalculateButtonSimulateTurnBased from "@/components/calculate-button-turn-based";
 import CalculateButtonMaxBoss from "@/components/calculate-button-maxboss";
 import CalculateButtonMultiSimulateAdvanced from "@/components/calculate-button-advanced-multisim";
-import { AnyARecord } from "dns";
 import { Announcement } from "@/components/Announcement";
 import { Button } from "@/components/ui/button";
+import { EngineSwitch } from "@/components/engine";
+import type { SlotPokemon } from "../lib/pokebox/pokemon";
+import { fillSlots, writeSlot } from "../lib/pokebox/team";
 
 export default function Home() {
     const searchParams = useSearchParams();
@@ -414,6 +416,30 @@ export default function Home() {
     }
   };
 
+  // Pokémon of a Pokebox, into the slots from `first` on. The picker starts again and reads them.
+  const [pokeboxFills, setPokeboxFills] = useState<number>(0);
+  const fillFromPokebox = (picks: SlotPokemon[], first: number) => {
+    const fill = <T,>(values: T[], value: (pick: SlotPokemon) => T, empty: T) => fillSlots(values, picks, first, value, empty);
+    const weather = bonusAttacker[0][0];
+    const team = fill<any>(attackingPokemon, (pick) => pick.pokemon, null);
+    setNumMembers(team.length);
+    setAttackingPokemon(team);
+    setSelectedQuickMoveAttacker(fill<any>(selectedQuickMoveAttacker, (pick) => pick.fastMove, null));
+    setSelectedChargedMoveAttacker(fill<any>(selectedChargedMoveAttacker, (pick) => pick.chargedMove, null));
+    setSelectedSecondChargedMoveAttacker(fill<any>(selectedSecondChargedMoveAttacker, (pick) => pick.secondChargedMove, null));
+    setAttackerStats(fill<any[]>(attackerStats, (pick) => pick.stats, [50, 15, 15, 15]));
+    setBonusAttacker(fill<any[]>(bonusAttacker, (pick) => [weather, pick.shadow, false, friendship], [weather, false, false, friendship]));
+    setMegaLevel(fill<any>(megaLevel, (pick) => pick.megaLevel, 1));
+    setSelectedPokemonSlot(first);
+    setPokeboxFills(pokeboxFills + 1);
+
+    PoGoAPI.updateSearchParams((params) => picks.forEach((pick, index) => {
+      writeSlot(params, String(first + index), pick);
+      params.set(`attacker_bonuses${first + index}`, [weather, pick.shadow, false, friendship].join(","));
+      params.set(`attacker_mega_level${first + index}`, String(pick.megaLevel));
+    }));
+  };
+
   function allPokemonSelected() {
     for (let i = 0; i < numMembers; i++) {
       if (!attackingPokemon[i]) {
@@ -710,7 +736,8 @@ export default function Home() {
             {Array.from({ length: numMembers }, (_, slotIndex) => (
               selectedPokemonSlot === slotIndex + 1 && (
                 <SearchBarAttacker
-                key={slotIndex + 1}
+                key={`${slotIndex + 1}-${pokeboxFills}`}
+                onPokebox={fillFromPokebox}
                 allEnglishText={allEnglishText}
                 assets={imageLinks}
                 allMoves={allMoves}
@@ -959,6 +986,9 @@ export default function Home() {
                 bladeBoost={advEffect === "blade"}
                 dynamicBoost={advEffect === "dynamic"}
                 />
+            </CardContent>
+            <CardContent>
+              <EngineSwitch />
             </CardContent>
             <CardContent>
               <CardDescription> Advanced simulation (random)</CardDescription>

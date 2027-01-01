@@ -11,6 +11,10 @@ import { Slider } from "./ui/slider";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import Image from "next/image";
 import { Calculator } from "../../lib/calculations";
+import { fullHp, ownRaidSummary, raidFromPage, settingNotes, simulateRaid, stoppedEarlyNotes, type RaidAnswer, type SimulationSummary } from "../../lib/pokebattler";
+import { usePieceView, useServerQuestion } from "./use-engine";
+import { EngineComparison, ServerStatus } from "./engine";
+import { WatchBattle } from "./watch-battle";
 
 export default function CalculateButtonSimulateAdvanced({
   attacker,
@@ -67,6 +71,17 @@ export default function CalculateButtonSimulateAdvanced({
   const [peopleCount, setPeopleCount] = useState<number>(parseInt(searchParams.get("teams_number") ?? "1"));
   const [partyPower, setPartyPower] = useState<boolean>(searchParams.get("party_power") === "true");
   const [energyResolveBug, setEnergyResolveBug] = useState<boolean>(searchParams.get("energy_resolve_bug") === "true");
+
+  // PokéChespin's result is the one on the page; the Pokebattler server's stands beside it when it comes.
+  const beside = usePieceView(peopleCount > 1 ? "raidSeveralTeams" : "raidOneTeam") !== "off" && raidMode !== "normal";
+  const { question, run, reset } = useServerQuestion<RaidAnswer>("raid");
+  const [own, setOwn] = useState<SimulationSummary | null>(null);
+  const server = question.status === "done" ? question.answer : null;
+  const askServer = () => run(async (options) => simulateRaid(raidFromPage({ attacker, defender, quickMove, chargedMove, quickMoveDefender, chargedMoveDefender, attackerStats, defenderStats, raidMode, bonusAttacker, boost, relobbyTime, peopleCount, partyPower, avoidCharged, energyResolveBug }), options));
+  const forgetResults = () => {
+    reset();
+    setOwn(null);
+  };
 
   const colors = ["from-red-500", "from-blue-500", "from-green-500", "from-yellow-500", "from-purple-500", "from-pink-500"];
   const opaqueColors = ["bg-red-500/20", "bg-blue-500/20", "bg-green-500/20", "bg-yellow-500/20", "bg-purple-500/20", "bg-pink-500/20"];
@@ -150,6 +165,7 @@ export default function CalculateButtonSimulateAdvanced({
     setBestLog(null);
     setShowLog(false);
     setDataShow(null);
+    forgetResults();
 
   }, [attacker, defender, quickMove, chargedMove, bonusAttacker, bonusDefender, attackerStats, defenderStats, raidMode, quickMoveDefender, chargedMoveDefender, boost]);
 
@@ -206,8 +222,13 @@ export default function CalculateButtonSimulateAdvanced({
     setLoading(true);
     // Both should have the same weather boost.
     const defenderBonusesMod = [bonusAttacker[0][0], bonusDefender[1], raidMode === "normal" ? bonusDefender[2] : false, raidMode === "normal" ? bonusDefender[3] : 0];
+    forgetResults();
+    if (beside) void askServer();
+    const ownStart = performance.now();
     const {time, attackerQuickAttackUses, attackerChargedAttackUses, defenderQuickAttackUses, defenderChargedAttackUses, battleLog, attackerFaints, attackerDamage, neededRelobbies, success, statusLog} =
       await PoGoAPI.advancedSimulationMultiTeam(attacker, defender, quickMove, chargedMove, quickMoveDefender, chargedMoveDefender, attackerStats, defenderStats, raidMode, bonusAttacker, defenderBonusesMod, teamCount, allTypes, avoidCharged, relobbyTime, raidMode.endsWith("shadow"), peopleCount, partyPower, boost, energyResolveBug);
+    const calculationMs = performance.now() - ownStart;
+    if (beside) setOwn({ ...ownRaidSummary({ time, attackerDamage, attackerFaints, neededRelobbies, success }, raidMode, peopleCount), calculationMs });
     setLoading(false);
     setVisibleEntries(50);
     setRelobby(neededRelobbies);
@@ -249,6 +270,7 @@ export default function CalculateButtonSimulateAdvanced({
     setGraphic(null);
     setAttackerDamage(0);
     setRelobby(0);
+    forgetResults();
   }, [teamCount, relobbyTime, avoidCharged, peopleCount, partyPower, energyResolveBug]);
 
   useEffect(() => {
@@ -304,6 +326,28 @@ export default function CalculateButtonSimulateAdvanced({
           <Image unoptimized src="https://i.imgur.com/aIGLQP3.png" alt="Favicon" className="inline-block mr-2 favicon" width={32} height={32} />
           <p className=" text-lg">Loading...</p>
         </div>
+      )}
+      {beside && <ServerStatus question={question} onRetry={askServer} />}
+      {beside && !loading && time !== 0 && (server || own) && (
+        <EngineComparison
+          results={[own, server].filter((s): s is SimulationSummary => s !== null)}
+          notes={server ? [
+            "PokéChespin plays one random battle each time, so its numbers change a little with every simulation.",
+            "PokéChespin takes a Pokémon out when it would faint before its next charged attack. On Pokebattler it stays in, so more Pokémon faint there.",
+            ...stoppedEarlyNotes(server),
+            ...server.notes,
+            ...settingNotes({ friendship: Number(bonusAttacker[0][3]) || 0, pokemonIds: attacker.map((p: any) => p.pokemonId), trainers: peopleCount, adventureEffect: boost }),
+            ...(energyResolveBug && avoidCharged ? ['With dodging, the "Energy Resolve Bug" counts only in the PokéChespin calculation.'] : []),
+          ] : []}
+        />
+      )}
+      {beside && !loading && time !== 0 && server?.battle && (
+        <WatchBattle
+          battle={{ ...server.battle, hp: Array(peopleCount).fill(fullHp(attacker, attackerStats)) }}
+          boss={defender}
+          bossTitle={PoGoAPI.raidSurname(raidMode) + " Raid Boss"}
+          allEnglishText={allEnglishText}
+        />
       )}
       {!loading && time !== 0 && attacker && defender && quickMove && chargedMove && quickMoveDefender && chargedMoveDefender && (
         <div className="mt-4 space-y-4">

@@ -16,7 +16,7 @@ import TypeBadge from "./TypeBadge";
 import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
 import WeaknessResistanceTable from "./WeaknessResistanceTable";
 import { PokeboxButton } from "./ImportFromPokeboxDial";
-import { PBPokemonData } from "./PokemonData";
+import type { SlotPokemon } from "../../lib/pokebox/pokemon";
 
 
 interface SearchBarAttackerProps {
@@ -39,6 +39,7 @@ interface SearchBarAttackerProps {
   member?: any;
   number?: any;
   allTypes?: any;
+  onPokebox?: (picks: SlotPokemon[], first: number) => void;
 }
 
 export default function SearchBarAttackerDynamax({ 
@@ -60,7 +61,8 @@ export default function SearchBarAttackerDynamax({
     paramsLoaded,
     member,
     number,
-    allTypes
+    allTypes,
+    onPokebox
   }: SearchBarAttackerProps, ) {
   const [pokemon, setPokemon] = useState<string>("");
   const [pokemonData, setPokemonData] = useState<any>(null);
@@ -85,7 +87,6 @@ export default function SearchBarAttackerDynamax({
   
   const pathname = usePathname();
   const initialLoad = useRef(false);
-  const importingFromPokebox = useRef(false);
 
 
 
@@ -164,7 +165,6 @@ export default function SearchBarAttackerDynamax({
   }
   
   useEffect(() => {
-    if (importingFromPokebox.current) return;
     onChangedMaxMoveStats(maxMoves, member, number);
     
     const newSearchParams = new URLSearchParams(window.location.search);
@@ -173,7 +173,6 @@ export default function SearchBarAttackerDynamax({
   }, [maxMoves]);
 
   useEffect(() => {
-    if (importingFromPokebox.current) return;
     onChangedStats(stats, member, number);
 
     const newSearchParams = new URLSearchParams(window.location.search);
@@ -371,72 +370,6 @@ export default function SearchBarAttackerDynamax({
     URL.revokeObjectURL(url);
   }
 
-  const importPokemonFromPokebox = async (pokemonData: PBPokemonData) => { 
-      setIsImporting(true);
-      setError(null);
-
-      try {
-        const importedPokemon = PoGoAPI.getPokemonPBByID(pokemonData.pokemonId, pokemonList)[0];
-        if (!importedPokemon) {
-            setError("The selected Pokémon is not available in the current Pokémon list.");
-            return;
-        }
-
-          const importedQuickMove = pokemonData.fastAttackId;
-          const importedChargedMove = pokemonData.chargedAttackId;
-
-          const availableQuickMoves = importedPokemon.quickMoves.concat(importedPokemon.eliteQuickMove);
-          const availableChargedMoves = importedPokemon.cinematicMoves.concat(importedPokemon.eliteCinematicMove);
-        
-          if (!availableQuickMoves.includes(importedQuickMove)) {
-            setError("The selected Quick Move is not available for this Pokémon.");
-            return;
-          }
-          if (!availableChargedMoves.includes(importedChargedMove)) {
-            setError("The selected Charged Move is not available for this Pokémon.");
-            return;
-          }
-          if (pokemonData.secondChargedAttackId && !availableChargedMoves.includes(pokemonData.secondChargedAttackId)) {
-            setError("The selected Second Charged Move is not available for this Pokémon.");
-            return;
-          }
-
-        const importedStats = [
-          pokemonData.stats.level,
-          pokemonData.stats.atk,
-          pokemonData.stats.def,
-          pokemonData.stats.hp,
-        ];
-        const importedMaxMoves = [pokemonData.max.attack, pokemonData.max.guard, pokemonData.max.spirit];
-        setSelectedQuickMove(importedQuickMove);
-        setSelectedChargedMove(importedChargedMove);
-        setSelectedSecondChargedMove(pokemonData.secondChargedAttackId ?? null);
-
-        const urlParams = new URLSearchParams(window.location.search);
-        const prefix = `attacker`;
-
-        urlParams.set(`${prefix}${member}${number}`, importedPokemon.pokemonId);
-        urlParams.set(`${prefix}_stats${member}${number}`, importedStats.join(","));
-        urlParams.set(`${prefix}_max_moves${member}${number}`, importedMaxMoves.join(","));
-        urlParams.set(`${prefix}_fast_attack${member}${number}`, pokemonData.fastAttackId);
-        urlParams.set(`${prefix}_cinematic_attack${member}${number}`, pokemonData.chargedAttackId);
-        const secondChargedMoveKey = `${prefix}_cinematic_attack${member}${number}_2`;
-        if (pokemonData.secondChargedAttackId) {
-          urlParams.set(secondChargedMoveKey, pokemonData.secondChargedAttackId);
-        } else {
-          urlParams.delete(secondChargedMoveKey);
-        }
-
-        PoGoAPI.updateSearchParams(urlParams, pathname);
-
-        setTimeout(() => {
-          onClickedImportButton();
-        }, 100);
-      } finally {
-        setIsImporting(false);
-      }
-  }
-
 const importPokemon = async () => {
     const input = document.createElement("input");
     input.type = "file";
@@ -601,7 +534,7 @@ const importPokemon = async () => {
       <Button onClick={exportPokemon} className=" mb-2 mr-2 text-white">Export</Button>
       <Button onClick={importPokemon} className=" mb-2 mr-2 text-white" disabled={isImporting}>Import</Button>
       <Button onClick={() => clearButton()} className=" mb-2 mr-2 text-white">Clear</Button>
-      <PokeboxButton imageLinks={assets} englishText={allEnglishText} allMoves={allMoves} onSelectPokemon={importPokemonFromPokebox} />
+      {onPokebox && number && <div><PokeboxButton kind="max" slot={number} teamSize={3} pokemonList={pokemonList} allMoves={allMoves} imageLinks={assets} englishText={allEnglishText} onFill={onPokebox} /></div>}
       {loading && (
         <div className="flex flex-col items-center justify-center space-y-2 mt-4">
           <Image unoptimized src="https://i.imgur.com/aIGLQP3.png" alt="Favicon" className="inline-block mr-2 favicon" width={32} height={32} />

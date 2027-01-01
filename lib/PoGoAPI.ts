@@ -1,10 +1,10 @@
 
-import { float } from "html2canvas/dist/types/css/property-descriptors/float";
 import nextConfig from "../next.config";
 import { Calculator } from "./calculations";
 import { GameStatus } from "../src/components/GameStatus";
 import { RaidStatus } from "@/components/RaidStatus";
 import { PBPokemonData } from "@/components/PokemonData";
+import { readBox } from "./pokebox/box";
 
 const API = (nextConfig as any).API_URL;
 const API_PB = (nextConfig as any).API_PB_URL;
@@ -46,21 +46,19 @@ export class PoGoAPI {
     }
 
     static async getAllPokemonFromPokeboxPB(id: string) {
-        const numberID = parseInt(id);
-        if (isNaN(numberID)) { 
-            const response = (await fetch(API_PB + "profiles?search=" + id)).json();
-            if ((await response).trainers.length === 0) { return []; }
-            else {
-                const profileResponse = await fetch(API_PB + "profiles/" + (await response).trainers[0].userId);
-                return (await profileResponse.json()).pokemon;
-            }
-        }
-        else {
-            const response = await fetch(API_PB + "profiles/" + id);
-            return (await response.json()).pokemon;
-        }
+        // The page waits for this: without an answer in time it goes on without a Pokebox.
+        return readBox(id, { signal: AbortSignal.timeout(10_000) }).catch((error): any[] => {
+            console.warn("No Pokebox:", error);
+            return [];
+        });
     }
-    
+
+    /** A Pokémon with a species or move this site does not know yet cannot be ranked. */
+    private static canRank(pokemon: PBPokemonData, pokemonList: any, allMoves: any): boolean {
+        return pokemon.isDynamax
+            && this.getPokemonPBByID(pokemon.pokemonId, pokemonList).length > 0
+            && Boolean(pokemon.fastAttackId && this.getMovePBByID(pokemon.fastAttackId, allMoves).moveId);
+    }
 
     static async getAllPokemonPB() {
         const response = await fetch(API_PB + "pokemon");
@@ -3895,7 +3893,7 @@ export class PoGoAPI {
             const pokeboxID = localStorage.getItem("pokeboxId");
 
             if (pokeboxID) {
-                const myPokemon = pokebox.filter((pokemon: PBPokemonData) => pokemon.isDynamax);
+                const myPokemon = pokebox.filter((pokemon: PBPokemonData) => this.canRank(pokemon, pokemonList, allMoves));
 
                 //console.log("Using pokebox for rankings with " + myPokemon.length + " pokemon.");
 
@@ -4002,7 +4000,7 @@ export class PoGoAPI {
             const pokeboxID = localStorage.getItem("pokeboxId");
 
             if (pokeboxID) {
-                const myPokemon = pokebox.filter((pokemon: PBPokemonData) => pokemon.isDynamax);
+                const myPokemon = pokebox.filter((pokemon: PBPokemonData) => this.canRank(pokemon, pokemonList, allMoves));
 
                 myPokemon.forEach((pokemon: PBPokemonData) => {
                     const pokemonData = this.getPokemonPBByID(pokemon.pokemonId, pokemonList)[0];
@@ -4178,7 +4176,7 @@ export class PoGoAPI {
             const pokeboxID = localStorage.getItem("pokeboxId");
 
             if (pokeboxID) {
-                const myPokemon = pokebox.filter((pokemon: PBPokemonData) => pokemon.isDynamax);
+                const myPokemon = pokebox.filter((pokemon: PBPokemonData) => this.canRank(pokemon, pokemonList, allMoves));
 
                 myPokemon.forEach((pokemon: PBPokemonData) => {
                     const pokemonData = this.getPokemonPBByID(pokemon.pokemonId, pokemonList)[0];

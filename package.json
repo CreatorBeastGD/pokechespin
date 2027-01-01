@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "test": "node --import ./lib/pokebattler/test/register.mjs --test 'lib/**/*.test.ts'"
   },
   "dependencies": {
     "@mantine/core": "^9.8.3",
