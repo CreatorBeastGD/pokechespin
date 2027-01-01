@@ -117,10 +117,14 @@ test("without news the clock stops, and a new beginning sets everything right", 
 });
 
 test("in a Max phase the clock stands still and a choice counts at once", () => {
-  const state: BattleState = { ...createBattle(battle, data).state, t: 9000, stage: "max", maxPhase: 2, maxTurn: 1 };
+  const state: BattleState = { ...createBattle(battle, data).state, t: 9000, stage: "max", maxPhase: 2, maxTurn: 1, maxLeft: 3000 };
   const feed = new BattleFeed(YOU, makeForecast(battle, data));
   feed.begin(state, [], 100);
   assert.equal(feed.look(100)?.chosen, 0);
+  // The clock of the turn runs between the messages; a message that was late does not set it back.
+  assert.equal(feed.look(400)?.left, 2700);
+  feed.change({ maxLeft: 2000 }, [], 1300);
+  assert.equal(feed.look(1300)?.left, 1800);
   feed.act({ seat: YOU, phase: 2, turn: 1, do: "maxGuard" }, 200);
   const look = feed.look(1500);
   assert.equal(look?.chosen, 1);

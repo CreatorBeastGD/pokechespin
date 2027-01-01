@@ -73,7 +73,11 @@ export async function start() {
     page.fights = [];
     page.sockets = 0;
     page.on("websocket", () => page.sockets++);
-    page.on("pageerror", (error) => page.broken.push(String(error)));
+    page.on("pageerror", (error) => {
+      // At once: a check that stops early would not show it.
+      console.log(`${who}: ${error.stack ?? error}`);
+      page.broken.push(String(error));
+    });
     page.on("console", (message) => message.type() === "error" && !/Failed to load resource|WebSocket|ERR_FAILED|Error fetching completions/.test(message.text()) && page.broken.push(message.text()));
     page.on("response", (response) => response.url().endsWith("/fights") && page.fights.push(response.status()));
     page.shot = (name) => page.screenshot({ path: `${SHOTS}/${who}-${name}.png` });

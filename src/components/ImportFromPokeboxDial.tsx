@@ -44,17 +44,17 @@ type PokeboxButtonProps = {
   englishText: any;
   /** Only in Max battles. */
   roles?: RoleFill;
-  /** Fills the slots from `first` on. */
-  onFill: (picks: SlotPokemon[], first: number) => void;
+  /** Fills the slots from `first` on. `role`: it is a team for this role. */
+  onFill: (picks: SlotPokemon[], first: number, role?: TeamRole) => void;
 };
 
 /** One button under the normal search; everything about the Pokebox is behind it. Nothing is asked before it is opened. */
 export function PokeboxButton(props: PokeboxButtonProps) {
   const [open, setOpen] = useState(false);
 
-  const fill = (picks: SlotPokemon[], first: number) => {
+  const fill = (picks: SlotPokemon[], first: number, role?: TeamRole) => {
     setOpen(false);
-    props.onFill(picks, first);
+    props.onFill(picks, first, role);
     // The picker starts again with its new Pokémon, so the button that had the focus is gone.
     setTimeout(() => document.querySelector<HTMLElement>("[data-pokebox-button]")?.focus({ preventScroll: true }), 50);
   };
@@ -185,7 +185,7 @@ function RoleButtons({ box, teamSize, pokemonList, allMoves, englishText, roles,
   const fill = (role: TeamRole) => {
     try {
       const places = chooseTeam(ready.map((one) => one.member), battle, role, { pokemon: pokemonList, moves: allMoves, types });
-      if (places.length) return onFill(places.map((place) => ready[place].pick), 1);
+      if (places.length) return onFill(places.map((place) => ready[place].pick), 1, role);
     } catch (error) {
       console.error(error);
     }

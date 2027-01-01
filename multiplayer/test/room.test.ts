@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Ask } from "../../lib/multiplayer/bots";
+import { MAX_ENTRANCE_MS, MAX_TURN_MS, STEP_MS } from "../../lib/multiplayer/types";
 import { BLISSEY, CINDERACE, CRYOGONAL, META, seat, setup, TOXTRICITY } from "./battles";
 import { Person } from "./people";
 import { create, FAST, join, lobby, open, plays, ready, TEAM } from "./rooms";
@@ -114,7 +115,7 @@ test("who does not choose in the Max phase gets Max attack", async () => {
   await ana.until("the Max phase", (p) => p.state!.stage === "max");
   const started = Date.now();
   await ana.until("the fight goes on", (p) => p.state!.stage === "fight");
-  assert.ok(Date.now() - started >= 150, "there was time to choose");
+  assert.ok(Date.now() - started >= 0.9 * ((MAX_ENTRANCE_MS + 3 * MAX_TURN_MS) / STEP_MS) * FAST.stepEveryMs, "there was time to choose");
   assert.equal(ana.events.filter((e) => e.kind === "hit" && e.move.startsWith("MAX_")).length, 3);
 });
 

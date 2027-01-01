@@ -82,13 +82,12 @@ function inMaxPhase(battle: Battle, seat: number, left: (j: number, damage: numb
   const own = state.seats[seat];
   const team = values.team[seat];
   const phase = state.maxPhase;
-  if (own.chosen >= state.maxTurn) return null;
-  const turn = state.maxTurn as 1 | 2 | 3;
+  const turn = state.maxTurn;
   const role = setup.seats[seat].role ?? "attack";
 
   const attacker = best(state, seat, (j) => team[j].maxAttack.damage);
   const shieldFits = (j: number) => team[j].guard > 0 && own.members[j].shield + team[j].guard <= team[j].maxShield;
-  if (turn === 1) {
+  if (turn === 0) {
     let to = attacker;
     if (role === "tank") {
       const tank = best(state, seat, (j) => (team[j].guard ? 1 : 0) + left(j, (team[j].fromBoss.everybody[strong] + team[j].fromBoss.dodged[strong]) / 2));
@@ -98,9 +97,9 @@ function inMaxPhase(battle: Battle, seat: number, left: (j: number, damage: numb
       const healer = best(state, seat, (j) => team[j].spirit);
       if (team[healer].spirit) to = healer;
     }
-    // The choice of the Pokémon and the first turn are two actions: the swap first.
-    if (to !== own.active) return { seat, phase, do: "maxSwap", to };
+    return to === own.active ? null : { seat, phase, do: "maxSwap", to };
   }
+  if (own.chosen >= turn) return null;
   const hurt = state.seats.some((s) => !isOut(s) && s.members[s.active].hp < s.members[s.active].maxHp);
   if (role === "heal" && team[own.active].spirit && hurt) return { seat, phase, turn, do: "maxSpirit" };
   if (role !== "attack" && shieldFits(own.active)) return { seat, phase, turn, do: "maxGuard" };
@@ -168,13 +167,16 @@ export class Bots {
     const own = state.seats[seat];
     if (isOut(own)) return [];
     if (state.stage === "max") {
-      if (own.chosen >= state.maxTurn) return [];
-      const planned = this.plan.filter((a) => a.seat === seat && "phase" in a && a.phase === state.maxPhase && (!("turn" in a) || a.turn > own.chosen));
-      if (planned.some((a) => "turn" in a && a.turn === own.chosen + 1)) {
-        this.plan = this.plan.filter((a) => !planned.includes(a));
-        return planned;
+      if (state.maxTurn > 0 && own.chosen >= state.maxTurn) return [];
+      const planned = this.plan.filter((a) => a.seat === seat && "phase" in a && a.phase === state.maxPhase);
+      const due = planned.filter((a) => ("turn" in a ? a.turn === state.maxTurn : state.maxTurn === 0));
+      if (due.length) {
+        this.plan = this.plan.filter((a) => !due.includes(a));
+        return due;
       }
-      // A Max phase costs no time on the battle clock: an answer that is under way is waited for.
+      // The one who is out now is the one the plan wants for its turns.
+      if (state.maxTurn === 0 && planned.length) return [];
+      // There is time in a Max phase: an answer that is under way is waited for.
       if (this.question && !this.late()) return [];
       const action = ownRule(battle, seat);
       return action ? [action] : [];

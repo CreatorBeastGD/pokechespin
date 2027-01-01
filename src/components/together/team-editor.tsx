@@ -8,11 +8,12 @@ import { Input } from "@/components/ui/input";
 import { PoGoAPI } from "../../../lib/PoGoAPI";
 import type { TeamMember } from "../../../lib/multiplayer/types";
 import type { SlotPokemon } from "../../../lib/pokebox/pokemon";
-import type { MaxBattle } from "../../../lib/max-team";
+import { jobsOf, startsWith, type MaxBattle } from "../../../lib/max-team";
 import { fillSlots, teamMember } from "../../../lib/pokebox/team";
 import { chargedMovesOf, fastMovesOf, moveName, moveOf, pokemonName, pokemonOf, search, type GameData } from "./data";
 import { Picture, spriteFor } from "./sprites";
-import type { DraftTeam } from "./setup";
+import { JobBox, JobTag, useJobs } from "./jobs";
+import type { DraftTeam, Role } from "./setup";
 import { FIELD } from "./styles";
 
 /** A search field with a short list under it. */
@@ -80,15 +81,18 @@ function Numbers({ names, values, choices, show, onChange }: { names: string[]; 
   );
 }
 
-/** `battle`: what a team for a role is chosen against. */
-export function TeamEditor({ data, team, battle, onChange }: { data: GameData; team: DraftTeam; battle: MaxBattle; onChange: (team: DraftTeam) => void }) {
+type EditorProps = { data: GameData; team: DraftTeam; battle: MaxBattle; role: Role; onChange: (team: DraftTeam, role: Role) => void };
+
+/** `battle`: what a team for a role is chosen against. `role`: what the jobs of the Pokémon depend on. */
+export function TeamEditor({ data, team, battle, role, onChange }: EditorProps) {
+  const jobs = useJobs(data, team, battle, role);
   const [open, setOpen] = useState(() => Math.max(0, team.findIndex((m) => !m)));
   const [problem, setProblem] = useState("");
   const member = team[open];
   const pokemon = member && pokemonOf(data, member.pokemonId);
   const put = (next: TeamMember | null) => {
     setProblem("");
-    onChange(team.map((m, i) => (i === open ? next : m)));
+    onChange(team.map((m, i) => (i === open ? next : m)), role);
   };
   const change = (part: Partial<TeamMember>) => member && put({ ...member, ...part });
   const choose = (id: string) => {
@@ -96,10 +100,18 @@ export function TeamEditor({ data, team, battle, onChange }: { data: GameData; t
     if (next) put(next);
     else setProblem(`${pokemonName(data, id)} has no moves yet.`);
   };
-  const bring = (picks: SlotPokemon[], first: number) => {
+  const bring = (picks: SlotPokemon[], first: number, forRole?: Role) => {
     const ready = picks.filter((pick) => pick.fastMove && pick.chargedMove);
     setProblem(ready.length < picks.length ? "A Pokémon of your Pokebox without attacks was left out." : "");
-    onChange(fillSlots<TeamMember | null>(team, ready, first, teamMember, null));
+    const next = fillSlots<TeamMember | null>(team, ready, first, teamMember, null);
+    onChange(forRole ? inOrder(next, forRole) : next, forRole ?? role);
+  };
+  /** The battle begins with the first one, so that is the one to fight with between the Max phases. */
+  const inOrder = (next: DraftTeam, forRole: Role): DraftTeam => {
+    const whole = next.filter((m): m is TeamMember => m !== null);
+    if (whole.length < next.length) return next;
+    const first = jobsOf(whole, battle, forRole, data).findIndex((job) => job?.job === startsWith(forRole));
+    return first > 0 ? [next[first], ...next.filter((_, i) => i !== first)] : next;
   };
   return (
     <div className="space-y-3">
@@ -114,9 +126,11 @@ export function TeamEditor({ data, team, battle, onChange }: { data: GameData; t
           >
             {m ? <TeamPicture data={data} pokemonId={m.pokemonId} className="h-14 w-14" /> : <span className="flex h-14 items-center text-2xl text-muted-foreground" aria-hidden="true">+</span>}
             <span className="w-full truncate text-center text-xs">{m ? pokemonName(data, m.pokemonId) : `Pokémon ${i + 1}`}</span>
+            {jobs[i] && <JobTag job={jobs[i].job} className="mt-1 text-xs leading-5" />}
           </button>
         ))}
       </div>
+      <JobBox data={data} team={team} jobs={jobs} role={role} onRole={(next) => onChange(team, next)} />
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1"><PokemonSearch key={open} data={data} label={member ? "Choose another Pokémon" : "Search for a Pokémon"} onChoose={choose} /></div>
         {member && (

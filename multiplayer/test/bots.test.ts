@@ -20,10 +20,8 @@ async function play(ask: Ask | null, steps: number, seed = 1) {
   for (let i = 0; i < steps && !isOver(battle.state); i++) {
     const own = bots.actions(battle, [1, 2, 3], events);
     actions.push(...own);
-    // The person on seat 0 does nothing but choose, so that the Max phase goes on.
-    const { stage, maxPhase: phase, maxTurn } = battle.state;
-    const person: Action[] = stage === "max" ? [{ seat: 0, phase, turn: maxTurn as 1, do: "maxAttack" }] : [];
-    ({ battle, events } = step(battle, [...person, ...own]));
+    // The person on seat 0 does nothing.
+    ({ battle, events } = step(battle, own));
     all.push(...events);
     now += STEP_MS;
     await new Promise((resolve) => setImmediate(resolve));

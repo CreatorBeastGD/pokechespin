@@ -2,13 +2,15 @@
 
 /** The battle: the clock of the page, the buttons and the keys. What happens comes from the feed. */
 import { useEffect, useRef, useState, type PointerEvent as FieldEvent, type ReactNode } from "react";
-import { MAX_CHOICE_MS, type Action, type BattleSetup } from "../../../lib/multiplayer/types";
+import { maxPick } from "../../../lib/max-team";
+import { MAX_ENTRANCE_MS, MAX_TURN_MS, type Action, type BattleSetup } from "../../../lib/multiplayer/types";
 import { BattleView, KeyHint, isOut, onPress } from "./battle-view";
-import type { GameData } from "./data";
+import { pokemonName, type GameData } from "./data";
 import type { BattleFeed, Look } from "./feed";
+import { useJobs } from "./jobs";
 import { readKeys, type GameAction } from "./keys";
 import type { Link } from "./room";
-import { seatName } from "./setup";
+import { seatName, type Role } from "./setup";
 
 /** A touch that lasts longer keeps attacking until it ends. */
 const HOLD_MS = 250;
@@ -26,7 +28,7 @@ const CHOICES: { do: MaxMove; name: string; does: string; key: GameAction }[] = 
 const BIG = "relative flex h-16 min-w-0 flex-1 touch-manipulation select-none flex-col items-center justify-center rounded-xl border border-stone-400 bg-amber-50 px-1 text-sm font-semibold leading-tight text-stone-900 disabled:opacity-40";
 
 /** Why the room did not take an action. Empty: the player sees it anyway. */
-const REFUSED: Record<string, string> = { energy: "Not enough energy", "no orb": "There is no Max orb now", locked: "This Max move is not unlocked" };
+const REFUSED: Record<string, string> = { energy: "Not enough energy", "no orb": "There is no Max orb now", locked: "This Max move is not unlocked", turn: "Too late for this turn", "no swap now": "Swap when the next Max phase starts" };
 
 /** Without `Omit`, each kind of action keeps its own fields. */
 type Without<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
@@ -35,6 +37,8 @@ type BattleProps = {
   setup: BattleSetup;
   data: GameData;
   you: number;
+  /** What the jobs of your Pokémon depend on. */
+  role: Role;
   feed: BattleFeed;
   link: Link;
   /** What the room said last when it refused something. */
@@ -44,11 +48,13 @@ type BattleProps = {
   onLeave: () => void;
 };
 
-export function Battle({ setup, data, you, feed, link, problem, onAction, onLeave }: BattleProps) {
+export function Battle({ setup, data, you, role, feed, link, problem, onAction, onLeave }: BattleProps) {
   const [now, setNow] = useState(() => performance.now());
   const [note, setNote] = useState({ text: "", at: 0 });
   const [leaving, setLeaving] = useState(false);
-  const phase = useRef({ number: 0, at: 0 });
+  const [picked, setPicked] = useState<{ part: string; move: MaxMove } | null>(null);
+  const jobs = useJobs(data, setup.seats[you].team, setup, role);
+  const [still] = useState(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 
   useEffect(() => {
     let frame = requestAnimationFrame(function draw() {
@@ -64,15 +70,19 @@ export function Battle({ setup, data, you, feed, link, problem, onAction, onLeav
   }, [leaving]);
 
   const look = feed.look(now) as Look;
-  const { state, events, chosen } = look;
+  const { state, events, chosen, left } = look;
   const { stage } = state;
   const me = state.seats[you];
   const out = isOut(me);
   const fighting = stage === "fight" && !out && link === "open";
-  const choosing = stage === "max" && !out && chosen < TURNS && link === "open";
+  /** A Max phase: first its entrance, the only time in it to swap, then the turns. */
+  const entrance = stage === "max" && state.maxTurn === 0;
+  const swapping = entrance && !out && link === "open";
+  const choosing = stage === "max" && !entrance && !out && chosen < state.maxTurn && link === "open";
+  const part = `${state.maxPhase} ${state.maxTurn}`;
+  const grown = stage !== "max" ? 0 : !entrance || still ? 1 : 1 - left / MAX_ENTRANCE_MS;
   const { next } = state.boss;
   const alarm = fighting && next?.target === you && look.t < next.dodgeUntil && me.move?.kind !== "dodge" && !events.some(({ event: e }) => e.kind === "dodge" && e.seat === you && e.t >= next.announcedAt);
-  if (stage === "max" && phase.current.number !== state.maxPhase) phase.current = { number: state.maxPhase, at: now };
 
   const send = (action: Without<Action, "seat">) => {
     const whole = { ...action, seat: you } as Action;
@@ -113,14 +123,16 @@ export function Battle({ setup, data, you, feed, link, problem, onAction, onLeav
     if (canCharge(which)) send({ t: t(), do: which });
     else if (fighting) setNote({ text: REFUSED.energy, at: now });
   };
-  const canSwap = (slot: number) => Boolean(me.members[slot]) && !me.members[slot].fainted && slot !== me.active && (fighting || (choosing && chosen === 0 && state.maxTurn === 1));
+  const canSwap = (slot: number) => Boolean(me.members[slot]) && !me.members[slot].fainted && slot !== me.active && (fighting || swapping);
   const swap = (slot: number) => {
     if (!canSwap(slot)) return;
     send(stage === "max" ? { phase: state.maxPhase, do: "maxSwap", to: slot } : { t: t(), do: "swap", to: slot });
   };
   const levels = setup.seats[you].team[me.active].maxMoves ?? [1, 0, 0];
   const choose = (move: MaxMove) => {
-    if (choosing && levels[CHOICES.findIndex((c) => c.do === move)]) send({ phase: state.maxPhase, turn: (chosen + 1) as 1 | 2 | 3, do: move });
+    if (!choosing || !levels[CHOICES.findIndex((c) => c.do === move)]) return;
+    setPicked({ part, move });
+    send({ phase: state.maxPhase, turn: state.maxTurn as 1 | 2 | 3, do: move });
   };
 
   const [keys] = useState(() => ({ ...readKeys(localStorage.getItem("keybinds")), shown: window.matchMedia("(hover: hover) and (min-width: 480px)").matches }));
@@ -180,8 +192,11 @@ export function Battle({ setup, data, you, feed, link, problem, onAction, onLeav
 
   const refused = events.findLast(({ event: e, at }) => e.kind === "rejected" && e.seat === you && now - at < NOTE_MS)?.event;
   const said = (refused?.kind === "rejected" && REFUSED[refused.why ?? ""]) || (now - note.at < NOTE_MS ? note.text : "");
-  const waitingFor = state.seats.flatMap((seat, i) => (i !== you && !isOut(seat) && seat.chosen < TURNS ? [seatName(setup, i, you)] : []));
-  const left = Math.max(0, Math.ceil((MAX_CHOICE_MS - (now - phase.current.at)) / 1000));
+  const seconds = Math.ceil(left / 1000);
+  const mine = picked?.part === part ? CHOICES.find((c) => c.do === picked.move) : undefined;
+  /** The one for this Max phase, when it can come in. */
+  const bestSlot = jobs.findIndex((job) => job?.job === maxPick(role));
+  const best = bestSlot >= 0 && !me.members[bestSlot].fainted ? pokemonName(data, setup.seats[you].team[bestSlot].pokemonId) : "";
 
   let banner: ReactNode = null;
   if (link === "ended") banner = problem;
@@ -198,9 +213,14 @@ export function Battle({ setup, data, you, feed, link, problem, onAction, onLeav
   else if (stage === "max") {
     banner = (
       <>
-        {chosen < TURNS && !out ? `Max phase: turn ${chosen + 1} of ${TURNS}` : "Max phase"}
-        <span className="block text-sm font-normal">
-          {choosing ? `${left} seconds to choose${chosen === 0 ? ". You can swap first." : ""}` : waitingFor.length ? `Waiting for ${waitingFor.join(", ")}` : "Here it comes..."}
+        <span className="flex items-center justify-center gap-2">{entrance ? "Max phase starts" : `Max move ${state.maxTurn} of ${TURNS}`}<span className="w-6 text-2xl leading-none tabular-nums text-fuchsia-300">{seconds}</span></span>
+        <span className="block text-sm font-normal leading-snug">
+          {out ? "You cheer for the others."
+            : entrance ? (bestSlot === me.active || !best ? "You can swap now: tap a Pokémon below." : `Swap now: your ${maxPick(role)} is ${best}.`)
+              : mine && !choosing ? `${mine.name} chosen` : "Choose your Max move"}
+        </span>
+        <span className="mt-1.5 block h-1.5 w-52 overflow-hidden rounded-full bg-stone-600" aria-hidden="true">
+          <span className="block h-full origin-left bg-fuchsia-500" style={{ transform: `scaleX(${Math.min(1, left / (entrance ? MAX_ENTRANCE_MS : MAX_TURN_MS))})` }} />
         </span>
       </>
     );
@@ -215,6 +235,8 @@ export function Battle({ setup, data, you, feed, link, problem, onAction, onLeav
       t={look.t}
       now={now}
       events={events}
+      jobs={jobs}
+      grown={grown}
       alarm={alarm}
       banner={banner}
       controls={{ onCharged: charged, onSwap: swap, canCharge, canSwap, keyOf, field }}
@@ -223,7 +245,7 @@ export function Battle({ setup, data, you, feed, link, problem, onAction, onLeav
         <div className="flex gap-2">
           {stage === "max" ? (
             CHOICES.map((c, i) => (
-              <button key={c.do} type="button" className={BIG} disabled={!choosing || !levels[i]} {...onPress(() => choose(c.do))}>
+              <button key={c.do} type="button" aria-pressed={mine === c} className={`${BIG} ${mine === c ? "border-fuchsia-400 !bg-fuchsia-700 !text-white !opacity-100" : ""}`} disabled={!choosing || !levels[i]} {...onPress(() => choose(c.do))}>
                 {c.name}
                 <span className="text-xs font-normal">{levels[i] ? `Level ${levels[i]}, ${c.does}` : "Locked"}</span>
                 {keys.shown && <KeyHint>{keys.nameOf(c.key)}</KeyHint>}

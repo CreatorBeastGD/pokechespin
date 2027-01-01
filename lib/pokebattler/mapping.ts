@@ -200,8 +200,7 @@ export function toRaidFight(input: RaidInput): Record<string, unknown> {
     rejoinMs: toServerRejoin(input.relobbySeconds),
     numParty,
   };
-  // The field is called soloStrategy from server version 1.10.9 on.
-  if (input.soloStrategy) fight.soloPlan = input.soloStrategy;
+  if (input.soloStrategy) fight.soloStrategy = input.soloStrategy;
   if (adventureEffects.length) fight.adventureEffects = adventureEffects;
   if (benchBoost.length) fight.primalAssistants = benchBoost;
   if (input.usePurifiedGems && input.raidMode.endsWith("shadow")) fight.usePurifiedGems = true;

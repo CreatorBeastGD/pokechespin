@@ -29,6 +29,7 @@ class Game {
     for (let i = 0; i < 20_000 && !check(this.state); i++) this.step(...actions());
     assert.ok(check(this.state), "it never happens");
   }
+  wait(ms: number) { for (let passed = 0; passed < ms; passed += STEP_MS) this.step(); }
   /** To a place in the battle that takes long to reach. */
   with(change: (b: { state: BattleState; hidden: Battle["hidden"] }) => void) {
     const copy = JSON.parse(saveBattle(this.battle));
@@ -293,34 +294,44 @@ test("orbs: every 15 seconds for 10 seconds, taken with a dodge", () => {
   assert.equal(waiting.of("orb").length, 1, "a dodge takes it too");
 });
 
-test("the Max phase: the clock stands still, everybody chooses three turns", () => {
+test("the Max phase: 8 seconds to swap, then three turns of 3 seconds, while the clock stands still", () => {
   const four = setup(...RAIKOU, [seat([EXCA, META, BLISSEY]), seat([META]), seat([BLISSEY]), seat([EXCA])]);
   const game = inMax(four).with(({ state }) => { state.seats.forEach((s) => s.members.forEach((m) => { m.hp = 50; })); });
   const { t, maxPhase } = game.state;
-  assert.deepEqual([maxPhase, game.state.maxTurn, game.state.maxMeter, game.state.boss.next], [1, 1, 0, null]);
+  const part = () => [game.state.maxTurn, game.state.maxLeft];
+  assert.deepEqual([maxPhase, ...part(), game.state.maxMeter, game.state.boss.next], [1, 0, 8000, 0, null]);
   assert.ok(game.state.seats.every((s) => s.move === null));
 
-  game.step({ do: "fast" }, { do: "maxAttack", phase: 2, turn: 1 }, { do: "maxAttack", phase: 1, turn: 2 }, { do: "maxGuard", phase: 1, turn: 1 }, { do: "maxSpirit", phase: 1, turn: 1 });
-  assert.deepEqual(game.why(), ["phase", "phase", "turn", "locked", "locked"]);
+  game.step({ do: "maxSwap", phase: 1, to: 2 }, { do: "maxAttack", phase: 1, turn: 1 });
+  assert.deepEqual(game.why(), ["turn"], "no Max move during the entrance");
+  assert.deepEqual([game.state.seats[0].active, ...part()], [2, 0, 7900]);
+  game.wait(7800);
   game.step({ do: "maxSwap", phase: 1, to: 1 });
-  assert.equal(game.state.seats[0].active, 1);
+  assert.deepEqual([game.state.seats[0].active, ...part()], [1, 1, 3000], "a swap until the last moment");
+
+  game.step({ do: "fast" }, { do: "maxGuard", phase: 2, turn: 1 }, { do: "maxGuard", phase: 1, turn: 2 }, { do: "maxSpirit", phase: 1, turn: 1 }, { do: "maxSwap", phase: 1, to: 0 });
+  assert.deepEqual(game.why().slice(1), ["phase", "phase", "turn", "locked", "no swap now"]);
   const all = (doing: string, turn: number, from = 0) => [0, 1, 2, 3].slice(from).map((seat) => ({ seat, phase: 1, turn, do: doing }));
-  game.step(...all("maxAttack", 1, 1));
-  assert.deepEqual([game.state.maxTurn, game.state.seats.map((s) => s.chosen)], [1, [0, 1, 1, 1]], "one is missing");
-  game.step({ do: "maxGuard", phase: 1, turn: 1 });
-  assert.equal(game.state.maxTurn, 2);
+  game.step({ do: "maxGuard", phase: 1, turn: 1 }, { do: "maxAttack", phase: 1, turn: 1 }, ...all("maxAttack", 1, 1));
+  assert.equal(game.why().at(-1), "turn", "the first choice counts");
+  assert.deepEqual([...part(), game.state.seats.map((s) => s.chosen)], [1, 2800, [1, 1, 1, 1]], "the turn lasts on when all have chosen");
+  game.wait(2700);
+  assert.equal(game.of("hit").filter((h) => h.move.startsWith("MAX_")).length, 0);
+  game.step();
+  assert.deepEqual(part(), [2, 3000]);
   assert.equal(game.state.seats[0].members[1].shield, 60);
   assert.equal(game.of("hit").filter((h) => h.move.startsWith("MAX_")).length, 3);
-  game.step({ do: "maxSwap", phase: 1, to: 0 });
-  assert.equal(game.why().at(-1), "phase", "a swap only before the first turn");
 
   const hp = game.state.seats.map((s) => s.members[s.active].hp);
-  game.step({ do: "maxGuard", phase: 1, turn: 2 }, { seat: 1, do: "maxAttack", phase: 1, turn: 2 }, { seat: 2, do: "maxSpirit", phase: 1, turn: 2 }, { seat: 3, do: "maxAttack", phase: 1, turn: 2 });
+  game.step({ do: "maxGuard", phase: 1, turn: 2 }, { seat: 2, do: "maxSpirit", phase: 1, turn: 2 });
+  game.wait(2900);
   const { spirit } = game.battle.values.team[2][0];
   assert.deepEqual(game.state.seats.map((s) => s.members[s.active].hp), hp.map((h, i) => Math.min(h + spirit, game.state.seats[i].members[game.state.seats[i].active].maxHp)));
+  assert.equal(game.of("hit").filter((h) => h.move.startsWith("MAX_")).length, 5, "who does not choose uses Max attack");
   assert.equal(game.state.t, t);
-  game.step({ do: "maxGuard", phase: 1, turn: 3 }, ...all("maxAttack", 3, 1));
-  assert.deepEqual([game.state.stage, game.state.maxTurn, game.state.t], ["fight", 0, t]);
+  game.step({ do: "maxGuard", phase: 1, turn: 3 });
+  game.wait(2900);
+  assert.deepEqual([game.state.stage, ...part(), game.state.t, game.state.seats.map((s) => s.chosen)], ["fight", 0, 0, t, [0, 0, 0, 0]]);
   assert.equal(game.state.seats[0].members[1].shield, 180);
   game.until((s) => s.boss.next);
   assert.ok(game.state.boss.next!.hitsAt > t + 6500, "the boss starts anew");
@@ -331,25 +342,19 @@ test("a shield has a limit, Zamazenta brings one", () => {
   const { guard, maxShield, startShield } = createBattle(solo([zama]), data).values.team[0][0];
   assert.deepEqual([guard, maxShield, startShield], [60, 240, 60]);
   const game = inMax(solo([META])).with(({ state }) => { state.seats[0].members[0].shield = 150; });
+  game.wait(8000);
   game.step({ do: "maxGuard", phase: 1, turn: 1 });
+  game.wait(2900);
   assert.equal(game.state.seats[0].members[0].shield, 180);
 });
 
-test("turns can be chosen ahead", () => {
-  const game = inMax(solo([META]));
-  game.step(...([1, 2, 3] as const).map((turn) => ({ do: "maxAttack", phase: 1, turn })));
-  game.step();
-  game.step();
-  assert.equal(game.state.stage, "fight");
-});
-
-test("who has no Pokémon left cheers and is not waited for", () => {
+test("who has no Pokémon left cheers", () => {
   const two = setup(...TOXTRICITY, [seat([META]), seat([META])]);
   const game = inMax(two).with(({ state }) => { Object.assign(state.seats[1].members[0], { hp: 0, fainted: true }); });
-  game.step(...([1, 2, 3] as const).map((turn) => ({ do: "maxAttack", phase: 1, turn })), { seat: 1, do: "maxAttack", phase: 1, turn: 1 });
+  game.wait(8000);
+  game.step({ seat: 1, do: "maxAttack", phase: 1, turn: 1 });
   assert.deepEqual(game.why(), ["fainted"]);
-  game.step();
-  game.step();
+  game.wait(8900);
   assert.deepEqual([game.state.stage, game.state.maxMeter], ["fight", 25]);
 });
 
@@ -371,8 +376,8 @@ test("the last HP of the boss win the battle", () => {
   game.until((s) => isOver(s));
   assert.deepEqual([game.state.stage, game.state.boss.hp, game.events.at(-1)!.kind], ["won", 0, "won"]);
   const max = inMax(solo()).with(({ state }) => { state.boss.hp = 1; });
-  max.step({ do: "maxAttack", phase: 1, turn: 1 });
-  assert.equal(max.state.stage, "won");
+  max.wait(11_000);
+  assert.deepEqual([max.state.stage, max.state.maxTurn, max.state.maxLeft], ["won", 0, 0]);
 });
 
 test("same setup, seed and actions: same battle. Another seed: another one", () => {
@@ -475,7 +480,8 @@ test("the browser's copy follows whole battles: it agrees with the room in all t
       }
       room = next.battle;
       copy = own;
-      steps++;
+      // In a Max phase the page shows what the room says, without a forecast.
+      if (stage === "fight") steps++;
     }
     assert.deepEqual(followState(copy, room.state).state, room.state);
   }

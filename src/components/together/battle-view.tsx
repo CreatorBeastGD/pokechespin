@@ -3,8 +3,10 @@
 /** The picture of a battle at one moment, in the look of the realtime raid player. */
 import { memo, useEffect, useMemo, useState, type ComponentPropsWithoutRef, type ReactNode } from "react";
 import { Shield } from "lucide-react";
+import type { Job } from "../../../lib/max-team";
 import type { BattleSetup, BattleState, MemberState, SeatState } from "../../../lib/multiplayer/types";
 import { moveName, moveOf, pokemonName, pokemonOf, type GameData } from "./data";
+import { JobTag } from "./jobs";
 import type { ShownEvent } from "./feed";
 import { Background, Picture, SwapPicture, beat, healthColor, shadowFilter, spriteFor, typeClass, typeColor, type Sprite } from "./sprites";
 import { TIERS, seatName } from "./setup";
@@ -46,17 +48,17 @@ const ShieldMark = ({ hp, className }: { hp: number; className: string }) => (
   </span>
 );
 
-type CardProps = { name: string; pokemon: string; sprite: Sprite; filter?: string; hp: number; shield: number; damage: number; left: number; size: number; note: string; noteClass: string; out: boolean; aimed: boolean };
+type CardProps = { name: string; pokemon: string; sprite: Sprite; filter?: string; hp: number; shield: number; damage: number; left: number; size: number; grown: number; note: string; noteClass: string; out: boolean; aimed: boolean };
 
 /** Another trainer, small. */
-const TrainerCard = memo(function TrainerCard({ name, pokemon, sprite, filter, hp, shield, damage, left, size, note, noteClass, out, aimed }: CardProps) {
+const TrainerCard = memo(function TrainerCard({ name, pokemon, sprite, filter, hp, shield, damage, left, size, grown, note, noteClass, out, aimed }: CardProps) {
   return (
     <li className={`relative flex min-w-0 flex-col items-center gap-0.5 rounded-xl border bg-black/50 px-1.5 pb-1.5 pt-1 text-center text-white ${aimed ? "border-red-500" : "border-stone-600"}`}>
       <span className="flex w-full items-center justify-between gap-1 text-[11px] font-semibold leading-4">
         <span className="truncate">{name}</span>
         <span className="shrink-0 text-stone-300">{left}/{size}<span className="sr-only"> Pokémon left</span></span>
       </span>
-      <Picture src={sprite.front} fallback={sprite.fallback} className={`h-10 w-10 object-contain transition-opacity ${out ? "opacity-30 grayscale" : ""}`} style={{ filter: out ? undefined : filter }} />
+      <Picture src={sprite.front} fallback={sprite.fallback} className={`h-10 w-10 object-contain transition-opacity ${out ? "opacity-30 grayscale" : ""}`} style={{ filter: out ? undefined : filter, scale: out ? 1 : 1 + 0.35 * grown }} />
       {shield > 0 && <ShieldMark hp={shield} className="absolute right-1 top-6 text-[9px] leading-4" />}
       <Bar value={hp} color={healthColor(hp)} />
       <span className={`h-4 w-full truncate rounded px-0.5 text-[10px] font-semibold leading-4 ${note ? noteClass : ""}`}>{note || pokemon}</span>
@@ -118,6 +120,10 @@ type ViewProps = {
   t: number;
   now: number;
   events: ShownEvent[];
+  /** What each of your Pokémon is for. */
+  jobs: (Job | null)[];
+  /** In a Max phase the Pokémon grow: 0 at its start, 1 when its entrance is over. */
+  grown: number;
   /** The announced attack can be dodged now. */
   alarm: boolean;
   /** Shown in the middle of the field. */
@@ -127,7 +133,7 @@ type ViewProps = {
   children: ReactNode;
 };
 
-export function BattleView({ setup, data, you, state, t, now, events, alarm, banner, controls, children }: ViewProps) {
+export function BattleView({ setup, data, you, state, t, now, events, jobs, grown, alarm, banner, controls, children }: ViewProps) {
   const wide = useWide();
   const [still] = useState(() => localStorage.getItem("raidGameTopographyDisabled") === "true" || window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   const sprites = useMemo(() => {
@@ -179,7 +185,8 @@ export function BattleView({ setup, data, you, state, t, now, events, alarm, ban
 
   const noteOf = (seat: SeatState): [string, string] => {
     if (isOut(seat)) return ["Cheering", "bg-stone-700"];
-    if (phase) return seat.chosen >= 3 ? ["Ready", "bg-fuchsia-700"] : ["Choosing", "bg-stone-700"];
+    if (phase && state.maxTurn === 0) return ["", ""];
+    if (phase) return seat.chosen >= state.maxTurn ? ["Ready", "bg-fuchsia-700"] : ["Choosing", "bg-stone-700"];
     if (seat.move?.kind === "dodge") return ["Dodge", "bg-stone-700"];
     if (seat.move?.kind === "charged" || seat.move?.kind === "charged2") return [moveName(seat.move.id), `${typeClass(moveIn(seat.move.id))} ${ON_TYPE}`];
     return ["", ""];
@@ -203,6 +210,8 @@ export function BattleView({ setup, data, you, state, t, now, events, alarm, ban
             damage={seat.damage}
             left={seat.members.filter((m) => !m.fainted).length}
             size={seat.members.length}
+            // In tenths: a card is drawn anew only when something on it changes.
+            grown={Math.round(grown * 10) / 10}
             note={note}
             noteClass={noteClass}
             out={isOut(seat)}
@@ -273,7 +282,8 @@ export function BattleView({ setup, data, you, state, t, now, events, alarm, ban
               filter={shadowFilter(ownId)}
               animationDuration={attacking ? beat(moveIn(move.id)) : undefined}
               className={`pointer-events-none absolute bottom-[7%] left-[7%] h-[40%] max-h-48 w-40 sm:w-48 ${movement}`}
-              spriteClassName={`absolute inset-0 h-full w-full object-contain drop-shadow-xl ${phase && !out ? "scale-125" : ""}`}
+              spriteClassName={`absolute inset-0 h-full w-full object-contain ${phase && !out ? "together-max" : "drop-shadow-xl"}`}
+              size={out ? 1 : 1 + 0.6 * grown}
             />
             {taken?.event.kind === "hit" && (
               <Popup key={taken.id} className="bottom-[32%] left-[45%] bg-red-500/90">
@@ -298,7 +308,7 @@ export function BattleView({ setup, data, you, state, t, now, events, alarm, ban
               <p className="absolute bottom-[2%] left-4 z-10 rounded-lg bg-black/80 px-2 py-1 text-sm font-semibold leading-tight text-white shadow">{moveName(move.id)}</p>
             )}
             {banner && (
-              <div className={`pointer-events-none absolute inset-0 z-20 flex justify-center px-4 text-center ${phase ? "items-end pb-2" : "items-center"}`}>
+              <div className={`pointer-events-none absolute inset-0 z-20 flex justify-center px-4 text-center ${phase ? "items-start pt-2" : "items-center"}`}>
                 <div className="rounded-xl bg-black/80 px-4 py-2 text-lg font-semibold text-stone-200" role="status">{banner}</div>
               </div>
             )}
@@ -332,6 +342,7 @@ export function BattleView({ setup, data, you, state, t, now, events, alarm, ban
                     >
                       <Picture src={spriteOf(pokemonId).front} fallback={spriteOf(pokemonId).fallback} className={`h-9 w-full object-contain ${member.fainted ? "opacity-30 grayscale" : ""}`} />
                       <Bar value={health(member)} color={healthColor(health(member))} className="h-1" />
+                      {jobs[slot] && <JobTag job={jobs[slot].job} className="w-full truncate !px-0 text-[10px] leading-4" />}
                       {keyName && <KeyHint>{keyName}</KeyHint>}
                     </button>
                   </li>

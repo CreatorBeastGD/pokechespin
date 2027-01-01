@@ -117,7 +117,7 @@ export function MakeRoom({ data, draft, custom, busy, onChange, onMake }: MakePr
 
       <section className={`${BOX} space-y-3`} aria-labelledby="team-title">
         <h2 id="team-title" className="font-semibold">Your team</h2>
-        <TeamEditor data={data} team={draft.seats[0].team} battle={draft} onChange={(team) => seat(0, { team })} />
+        <TeamEditor data={data} team={draft.seats[0].team} battle={draft} role={draft.seats[0].role} onChange={(team, role) => seat(0, { team, role })} />
       </section>
 
       <section className={`${BOX} space-y-3`} aria-labelledby="seats-title">

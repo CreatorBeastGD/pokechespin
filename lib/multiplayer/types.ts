@@ -10,8 +10,10 @@
 export const STEP_MS = 100;
 /** The battle clock starts at -COUNTDOWN_MS; the fight begins at 0. */
 export const COUNTDOWN_MS = 3000;
-/** Real time to choose all three turns of a Max phase. After it the room takes Max attack for everybody who has not chosen. */
-export const MAX_CHOICE_MS = 15000;
+/** A Max phase begins with an entrance, the only time in it to swap. */
+export const MAX_ENTRANCE_MS = 8000;
+/** Then three turns. Each one lasts this long, also when all have chosen; who has not chosen by then uses Max attack. */
+export const MAX_TURN_MS = 3000;
 
 export type BattleKind = "max" | "raid";
 
@@ -61,7 +63,9 @@ export type Action =
   | { seat: number; t: number; do: "fast"; hold?: boolean }
   | { seat: number; t: number; do: "charged" | "charged2" | "dodge" | "orb" }
   | { seat: number; t: number; do: "swap"; to: number }
+  /** Only during the entrance, `maxTurn` 0. */
   | { seat: number; phase: number; do: "maxSwap"; to: number }
+  /** `turn` is the one that is running now. The first choice counts. */
   | { seat: number; phase: number; turn: 1 | 2 | 3; do: "maxAttack" | "maxGuard" | "maxSpirit" };
 
 export interface MemberState { hp: number; maxHp: number; energy: number; shield: number; fainted: boolean }
@@ -93,11 +97,14 @@ export interface BossState {
 
 export interface BattleState {
   t: number;
-  /** "max": the clock stands still until everybody has chosen or the time to choose is over. */
+  /** "max": the clock `t` stands still and `maxLeft` runs. */
   stage: "countdown" | "fight" | "max" | "won" | "lost";
   maxMeter: number;
   maxPhase: number;
+  /** In a Max phase 0 is its entrance. */
   maxTurn: 0 | 1 | 2 | 3;
+  /** How long the entrance or the turn still lasts in ms, 0 outside of a Max phase. */
+  maxLeft: number;
   seats: SeatState[];
   boss: BossState;
 }
@@ -141,7 +148,7 @@ export type Change<T> = T extends (infer U)[] ? { [index: number]: Change<U> } :
 
 /**
  * Room to browser. "state" is the whole battle: at the start, after joining and after a reconnect. "change" follows
- * when something other than the clock is different, and once a second. `ackOf` counts your actions the room has handled.
+ * when something other than the clocks is different, and once a second. `ackOf` counts your actions the room has handled.
  * "room" comes whenever somebody joins, leaves, is ready or changes the team; `seatId` is yours alone, for "rejoin".
  */
 export type FromRoom =

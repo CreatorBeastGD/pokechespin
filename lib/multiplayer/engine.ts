@@ -9,7 +9,7 @@
 import { Calculator } from "../calculations";
 import { PoGoAPI } from "../PoGoAPI";
 import { Data } from "../special-data";
-import { COUNTDOWN_MS, STEP_MS, type Action, type BattleEvent, type BattleSetup, type BattleState, type MemberState, type Seat, type SeatState, type TeamMember } from "./types";
+import { COUNTDOWN_MS, MAX_ENTRANCE_MS, MAX_TURN_MS, STEP_MS, type Action, type BattleEvent, type BattleSetup, type BattleState, type MemberState, type Seat, type SeatState, type TeamMember } from "./types";
 
 /** The lists of PoGoAPI.getAllPokemonPB, getAllMovesPB and getTypes. */
 export interface GameData { pokemon: any[]; moves: any[]; types: any }
@@ -253,7 +253,7 @@ export function createBattle(setup: BattleSetup, data: GameData): Battle {
   checkSetup(setup, data);
   const values = withoutOwnSettings(() => battleValues(setup, data));
   const state: BattleState = {
-    t: -COUNTDOWN_MS, stage: "countdown", maxMeter: 0, maxPhase: 0, maxTurn: 0,
+    t: -COUNTDOWN_MS, stage: "countdown", maxMeter: 0, maxPhase: 0, maxTurn: 0, maxLeft: 0,
     seats: values.team.map((team) => ({
       active: 0, move: null, hasOrb: false, damage: 0, dodges: 0, faints: 0, chosen: 0,
       members: team.map((m) => ({ hp: m.maxHp, maxHp: m.maxHp, energy: 0, shield: m.startShield, fainted: false })),
@@ -320,8 +320,8 @@ const activeMember = (state: BattleState, seat: number): MemberState => state.se
 export interface StepResult { battle: Battle; state: BattleState; events: BattleEvent[] }
 
 /**
- * Takes the actions, then lets STEP_MS pass. While everybody chooses in a Max phase the clock stands still, and a step
- * plays one turn as soon as all have chosen it. The battle that is passed in stays as it is.
+ * Takes the actions, then lets STEP_MS pass: on the battle's clock, or in a Max phase on the clock of its entrance and
+ * its turns. The battle that is passed in stays as it is.
  */
 export function step(before: Battle, actions: readonly Action[] = []): StepResult {
   const battle: Battle = { ...before, state: copyState(before.state), hidden: copyHidden(before.hidden) };
@@ -329,7 +329,7 @@ export function step(before: Battle, actions: readonly Action[] = []): StepResul
   const { state } = battle;
   if (!isOver(state)) {
     for (const action of actions) if (!isOver(state)) takeAction(battle, action, events);
-    if (state.stage === "max") playTurn(battle, events);
+    if (state.stage === "max") passMaxTime(battle, events);
     else if (!isOver(state)) passTime(battle, events);
   }
   return { battle, state, events };
@@ -388,6 +388,7 @@ function finish(battle: Battle, stage: "won" | "lost", events: BattleEvent[]): v
   const { state } = battle;
   state.stage = stage;
   state.maxTurn = 0;
+  state.maxLeft = 0;
   state.boss.next = null;
   for (const seat of state.seats) {
     seat.move = null;
@@ -418,7 +419,7 @@ function takeAction(battle: Battle, action: Action, events: BattleEvent[]): void
   if (action.do === "maxSwap" || CHOICES.includes(action.do)) {
     if (state.stage !== "max" || !("phase" in action) || action.phase !== state.maxPhase) return reject("phase");
     if (action.do === "maxSwap") {
-      if (state.maxTurn !== 1 || own.choices.length > 0) return reject("phase");
+      if (state.maxTurn !== 0) return reject("no swap now");
       if (!isWhole(action.to, 0, seat.members.length - 1)) return reject("no such Pokémon");
       if (seat.members[action.to].fainted) return reject("fainted");
       if (action.to === seat.active) return;
@@ -427,7 +428,7 @@ function takeAction(battle: Battle, action: Action, events: BattleEvent[]): void
       return;
     }
     const choice = action.do as Choice;
-    if (!("turn" in action) || action.turn !== own.choices.length + 1 || action.turn > TURNS) return reject("turn");
+    if (state.maxTurn === 0 || !("turn" in action) || action.turn !== state.maxTurn || own.choices.length >= state.maxTurn) return reject("turn");
     const member = values.team[i][seat.active];
     if ((choice === "maxGuard" && !member.guard) || (choice === "maxSpirit" && !member.spirit)) return reject("locked");
     own.choices.push(choice);
@@ -626,7 +627,8 @@ function fillMeter(battle: Battle, amount: number, events: BattleEvent[]): void 
   state.stage = "max";
   state.maxMeter = 0;
   state.maxPhase++;
-  state.maxTurn = 1;
+  state.maxTurn = 0;
+  state.maxLeft = MAX_ENTRANCE_MS;
   state.boss.next = null;
   state.seats.forEach((seat, i) => {
     seat.move = null;
@@ -635,11 +637,23 @@ function fillMeter(battle: Battle, amount: number, events: BattleEvent[]): void 
   events.push({ t: state.t, kind: "phase", phase: state.maxPhase });
 }
 
+function passMaxTime(battle: Battle, events: BattleEvent[]): void {
+  const { state, hidden } = battle;
+  state.maxLeft = Math.max(0, state.maxLeft - STEP_MS);
+  if (state.maxLeft > 0 || hidden.follows) return;
+  if (state.maxTurn > 0) return playTurn(battle, events);
+  state.maxTurn = 1;
+  state.maxLeft = MAX_TURN_MS;
+}
+
 function playTurn(battle: Battle, events: BattleEvent[]): void {
   const { state, hidden, values } = battle;
-  if (hidden.follows) return;
   const living = livingSeats(state);
-  if (living.some((i) => hidden.seats[i].choices.length < state.maxTurn)) return;
+  for (const i of living) {
+    const { choices } = hidden.seats[i];
+    if (choices.length < state.maxTurn) choices.push("maxAttack");
+    state.seats[i].chosen = choices.length;
+  }
   for (const i of living) {
     const member = values.team[i][state.seats[i].active];
     const choice = hidden.seats[i].choices[state.maxTurn - 1];
@@ -660,9 +674,11 @@ function playTurn(battle: Battle, events: BattleEvent[]): void {
       if (isOver(state)) return;
     }
   }
-  state.maxTurn = (state.maxTurn + 1) as 2 | 3;
-  if (state.maxTurn <= TURNS) return;
-
+  if (state.maxTurn < TURNS) {
+    state.maxTurn = (state.maxTurn + 1) as 2 | 3;
+    state.maxLeft = MAX_TURN_MS;
+    return;
+  }
   state.stage = "fight";
   state.maxTurn = 0;
   state.seats.forEach((seat, i) => {

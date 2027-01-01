@@ -10,7 +10,7 @@ import { MemoryStore, RedisStore, type Store } from "../server/store";
 import { BLISSEY, data, EXCA, seat, setup, SNORLAX, TOXTRICITY } from "./battles";
 import { Person } from "./people";
 
-export const FAST = { stepEveryMs: 4, maxChoiceMs: 200, awayMs: 400, emptyMs: 1000, ask: null };
+export const FAST = { stepEveryMs: 4, awayMs: 400, emptyMs: 1000, ask: null };
 const { REDIS_URL } = process.env;
 const servers: RoomServer[] = [];
 const stores: Store[] = [];
@@ -47,16 +47,17 @@ export const ready = (...people: Person[]) => people.forEach((p) => p.send({ typ
 
 /** Holds the screen, dodges what is announced for this seat, takes Max attack. */
 export function plays(person: Person) {
-  let held = false, dodged = -1, phase = 0;
+  let held = false, dodged = -1, chosen = "";
   person.play = (p) => {
     const { state, room } = p;
     const own = state!.seats[room.you];
     if (!held && state!.stage === "fight") { held = true; p.tap({ do: "fast", hold: true }); }
     const { next } = state!.boss;
     if (next?.target === room.you && next.announcedAt !== dodged) { dodged = next.announcedAt; p.tap({ do: "dodge" }); }
-    if (state!.stage === "max" && phase !== state!.maxPhase && own.members.some((m) => !m.fainted)) {
-      phase = state!.maxPhase;
-      for (const turn of [1, 2, 3] as const) p.tap({ do: "maxAttack", phase, turn });
+    const { stage, maxPhase: phase, maxTurn: turn } = state!;
+    if (stage === "max" && turn > 0 && chosen !== `${phase} ${turn}` && own.members.some((m) => !m.fainted)) {
+      chosen = `${phase} ${turn}`;
+      p.tap({ do: "maxAttack", phase, turn: turn as 1 | 2 | 3 });
     }
   };
   return person;

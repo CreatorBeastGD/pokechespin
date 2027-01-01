@@ -35,12 +35,20 @@ async function main() {
   assert.equal(await ann.evaluate(() => location.href), link);
   await wait(1500);
   assert.equal(ann.sockets, 1, "whoever makes a room has one connection");
+  // The waiting room: the start and the way to bring friends are on the screen, without scrolling.
+  const onScreen = (page, name, role = "button") => page.getByRole(role, { name, exact: true }).evaluate((e) => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight && e.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); });
+  assert.ok(await onScreen(ann, "Start") && await onScreen(ann, "Link to this room", "textbox"));
+  await ann.shot("2-waiting-room");
 
   // The phone comes in by the link and changes its team.
   await ben.goto(link);
   await ben.getByLabel("Your name").fill("Ben");
   await ben.shot("1-invited");
   await ben.getByRole("button", { name: "Join the room" }).tap();
+  await ben.getByText("trainers are here").waitFor();
+  assert.ok(await onScreen(ben, "I am ready") && await onScreen(ben, "Link to this room", "textbox"));
+  await ben.shot("2-waiting-room");
+  await ben.getByText("What each Pokémon does").waitFor();
   await ben.getByRole("button", { name: "Change" }).tap();
   await ben.getByLabel("Choose another Pokémon").fill("excad");
   await ben.getByRole("button", { name: "Excadrill" }).first().tap();
@@ -50,7 +58,7 @@ async function main() {
   await ben.getByRole("button", { name: "Done" }).tap();
   await ann.getByText("Ben", { exact: true }).waitFor();
   await ben.getByRole("button", { name: "I am ready" }).tap();
-  await ben.getByText("Waiting for the others").waitFor();
+  await ben.getByText("Waiting for one more trainer").waitFor();
   await ann.screenshot({ path: `${SHOTS}/desktop-2-lobby.png`, fullPage: true });
   await ann.getByRole("button", { name: "I am ready" }).click();
 
@@ -73,6 +81,9 @@ async function main() {
     await page.shot(name);
   };
   const over = (page) => page.getByText("Your battle").isVisible();
+  const parts = new Map(), swapped = new Set();
+  const swaps = (page) => page.getByRole("list", { name: "Your Pokémon" }).locator("button:not([disabled])");
+  const canSwap = async (page) => (await page.getByText("Max move ").isVisible()) && (await swaps(page).count()) > 0;
   const play = async (page, hands) => {
     const until = Date.now() + 240000;
     while (!(await over(page)) && !page.stop) {
@@ -82,10 +93,19 @@ async function main() {
       const now = await page.evaluate(() => {
         const button = (text) => [...document.querySelectorAll("button")].find((b) => b.innerText.replace(/\s+/g, " ").includes(text));
         const can = (text) => { const b = button(text); return Boolean(b && !b.disabled); };
-        return { alarm: can("Dodge now!"), orb: can("Take it"), choose: can("Max Attack"), spirit: can("Max Spirit"), charged: [...document.querySelectorAll("button.border-white")].some((b) => !b.disabled), field: Boolean(document.querySelector("[data-field]")), max: document.body.innerText.includes("Max phase:") };
+        return { alarm: can("Dodge now!"), orb: can("Take it"), choose: can("Max Attack"), spirit: can("Max Spirit"), charged: [...document.querySelectorAll("button.border-white")].some((b) => !b.disabled), field: Boolean(document.querySelector("[data-field]")), entrance: document.body.innerText.includes("Max phase starts"), max: document.body.innerText.includes("Max move ") };
       }).catch(() => null);
       if (!now?.field) continue;
-      if (now.choose) { await once(page, "5-max-phase"); await hands.choose(); await wait(250); }
+      const part = now.entrance ? "entrance" : now.max ? "turns" : "fight";
+      const last = (parts.get(page) ?? []).at(-1);
+      if (last?.part !== part) parts.set(page, [...(parts.get(page) ?? []), { part, at: Date.now() }]);
+      if (now.entrance) {
+        const since = Date.now() - parts.get(page).at(-1).at;
+        if (since < 1000) await once(page, "5-entrance-a");
+        if (since > 6500) await once(page, "5-entrance-b");
+        if (since > 2000 && !swapped.has(page)) { swapped.add(page); assert.ok(await hands.swap(), "a swap during the entrance"); }
+      }
+      else if (now.choose) { await once(page, "5-max-phase"); await hands.choose(); await wait(250); assert.ok(!(await canSwap(page)), "no swap during the turns"); }
       else if (now.max) await once(page, "6-max-waiting");
       else if (now.alarm) { await once(page, "4-dodge-now"); await hands.dodge(); await wait(300); }
       else if (now.orb) { await once(page, "4-orb"); await hands.orb(); await wait(300); }
@@ -100,6 +120,7 @@ async function main() {
       dodge: () => page.keyboard.press("a"),
       orb: () => page.keyboard.press("s"),
       charged: () => page.keyboard.press("q"),
+      swap: async () => { const n = await swaps(page).count(); if (down) { await page.keyboard.up("w"); down = false; } await page.keyboard.press("i"); await page.keyboard.press("o"); return n; },
       choose: async () => { if (down) { await page.keyboard.up("w"); down = false; } await page.keyboard.press("w"); },
     };
   };
@@ -108,6 +129,7 @@ async function main() {
     dodge: swipe,
     orb: () => ben.getByRole("button", { name: "Max orb" }).tap({ timeout: 500 }).catch(() => {}),
     charged: () => ben.locator("button.border-white:not([disabled])").first().tap({ timeout: 500 }).catch(() => {}),
+    swap: async () => { const n = await swaps(ben).count(); await swaps(ben).first().tap({ timeout: 500 }).catch(() => {}); return n; },
     choose: () => ben.getByRole("button", { name: "Max Guard" }).tap({ timeout: 500 }).catch(() => {}),
   };
   const cut = async () => {
@@ -126,6 +148,11 @@ async function main() {
     console.log("the phone is back in its seat");
   };
   await Promise.all([play(ann, keysOf(ann)), play(ben, fingers), cut()]);
+  // Only whole phases of the one whose connection stayed.
+  const seconds = parts.get(ann).flatMap(({ part, at }, i, all) => (all[i + 1] && part !== "fight" ? [[part, (all[i + 1].at - at) / 1000]] : []));
+  console.log(seconds.map(([part, s]) => `${part} ${s.toFixed(1)} s`).join(", "));
+  const whole = seconds.slice(0, 2);
+  assert.ok(Math.abs(whole[0][1] - 8) < 0.7 && (seconds.length < 4 || Math.abs(whole[1][1] - 9) < 0.7), "8 seconds to swap, 9 for the moves");
 
   for (const page of [ann, ben]) await page.getByText("battles.").waitFor({ timeout: 60000 }).catch(() => console.log("no answer of the simulator"));
   await ann.screenshot({ path: `${SHOTS}/desktop-7-result.png`, fullPage: true });
@@ -174,7 +201,7 @@ async function main() {
   await eve.getByRole("button", { name: /ready|Start/ }).click();
   await eve.getByText("Tap to attack").waitFor();
   await wait(3200);
-  await Promise.all([play(eve, keysOf(eve)), eve.waitForFunction(() => document.body.innerText.includes("Max phase: turn 2"), null, { timeout: 90000, polling: "raf" }).then(() => { eve.stop = true; })]);
+  await Promise.all([play(eve, keysOf(eve)), eve.waitForFunction(() => document.body.innerText.includes("Max move 2"), null, { timeout: 90000, polling: "raf" }).then(() => { eve.stop = true; })]);
   assert.ok(seen.has("alone 4-dodge-now"), "there was something to dodge");
   await eve.fits();
 

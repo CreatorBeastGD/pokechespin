@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { before, test } from "node:test";
 import { gunzipSync } from "node:zlib";
 import { Calculator } from "../calculations";
-import { BOT_LEVELS, BOT_MAX_LEVELS, TEAM_ROLES, botTeams, chooseTeam, speciesOf, type MaxBattle } from "../max-team";
+import { BOT_LEVELS, BOT_MAX_LEVELS, TEAM_ROLES, botTeams, chooseTeam, jobsOf, maxPick, speciesOf, startsWith, type MaxBattle } from "../max-team";
 import { checkSetup, compareValues } from "../multiplayer/engine";
 import type { TeamMember } from "../multiplayer/types";
 import { fit, readPokemonList } from "../pokebox/pokemon";
@@ -98,4 +98,26 @@ test("only Pokémon of a Pokebox that can Dynamax, are available and have their 
     { pokemonId: "BLISSEY", stats: [33.5, 1, 14, 13], fastMove: "POUND_FAST", chargedMove: "HYPER_BEAM", secondChargedMove: null, maxMoves: [2, 0, 3] },
     { pokemonId: "VENUSAUR_GIGANTAMAX", stats: [33.5, 1, 14, 13], fastMove: "VINE_WHIP_FAST", chargedMove: "FRENZY_PLANT", secondChargedMove: "SOLAR_BEAM", maxMoves: [2, 0, 3] },
   ]);
+});
+
+test("each Pokémon of a team has a job, wherever it stands", () => {
+  for (const { role } of TEAM_ROLES) {
+    const team = botTeams(RAIKOU, 40, 2, data)[role];
+    const names = jobsOf(team, RAIKOU, role, data).map((job) => job?.job);
+    assert.equal(new Set(names).size, 3, role);
+    assert.equal(names[0], maxPick(role), "the first one is for the Max phases");
+    assert.ok(names.includes(startsWith(role)), role);
+    assert.deepEqual(jobsOf([team[2], team[0], team[1]], RAIKOU, role, data).map((job) => job?.job), [names[2], names[0], names[1]]);
+  }
+  const attackers = botTeams(RAIKOU, 40, 2, data).attack;
+  const [attacker, charger] = compareValues(RAIKOU, attackers, data);
+  assert.ok(attacker && charger && attacker.maxAttack.damage >= charger.maxAttack.damage);
+});
+
+test("the job says when its Max move is locked, and nothing about a Pokémon that is unknown", () => {
+  const locked = member("BLISSEY", "POUND_FAST", "HYPER_BEAM", [1, 0, 0]);
+  const open = { ...locked, maxMoves: [1, 1, 1] as TeamMember["maxMoves"] };
+  assert.match(jobsOf([locked], RAIKOU, "heal", data)[0]!.does, /Max Spirit is not unlocked/);
+  assert.doesNotMatch(jobsOf([open], RAIKOU, "heal", data)[0]!.does, /not unlocked/);
+  assert.equal(jobsOf([{ ...open, pokemonId: "NOBODY" }, open], RAIKOU, "heal", data)[0], null);
 });

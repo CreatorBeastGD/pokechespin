@@ -84,7 +84,9 @@ Damage, HP, timings, energy and Max moves are asked from `PoGoAPI` and `Calculat
   until `dodgeUntil` halves an attack on one player; an attack on everybody cannot be dodged.
 - A dodge takes 1 s, a swap 0.5 s. After fainting the next Pokémon comes in and is free after 1 s.
 - An orb appears every 15 s for 10 s. Any dodge takes it, `orb` only when there is one.
-- In the Max phase the clock stands still. There are 15 s to choose all three turns, then Max attack is taken.
+- In the Max phase the battle clock stands still and the phase has one of its own (`maxTurn`, `maxLeft`), as in the game:
+  an entrance of 8 s, the only time to swap, then three turns of 3 s each. They always last that long, also when all
+  have chosen. Who has not chosen uses Max attack.
 - Settings of a visitor in `localStorage` (own moves, doubled bonuses) do not count, or the players would not see the same.
 
 Differences from `AdvancedSimulationDynamax`, all about what its simulated players do:

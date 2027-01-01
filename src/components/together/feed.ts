@@ -40,6 +40,8 @@ export type Look = {
   events: ShownEvent[];
   /** How many turns of this Max phase the visitor has chosen, counted as soon as it is done. */
   chosen: number;
+  /** In a Max phase: how long its entrance or turn still lasts, in ms. */
+  left: number;
 };
 
 /** Without news from the room the clock does not go further than this. */
@@ -68,6 +70,8 @@ export class BattleFeed {
   /** The battle's clock minus the page's. */
   private ahead: number | null = null;
   private lastT = 0;
+  /** When the entrance or the turn of a Max phase ends, on the clock of the page. */
+  private partEnds: { part: string; at: number } | null = null;
   /** What the room has not answered yet, with its number: the room counts the actions. */
   private pending: Sent[] = [];
   private sent = 0;
@@ -87,6 +91,7 @@ export class BattleFeed {
   /** The whole battle, at its start or after a new connection. */
   begin(state: BattleState, events: BattleEvent[], now: number, ackOf = 0) {
     this.ahead = null;
+    this.partEnds = null;
     this.lastT = state.t;
     this.pending = [];
     this.sent = ackOf;
@@ -106,6 +111,12 @@ export class BattleFeed {
     // The quickest message knows the time best. After a Max phase, in which the clock stood still, it starts anew.
     if (this.ahead === null || ahead > this.ahead || ahead < this.ahead - HORIZON_MS) this.ahead = ahead;
     else this.ahead += (ahead - this.ahead) * 0.02;
+    if (state.stage === "max") {
+      const part = `${state.maxPhase} ${state.maxTurn}`;
+      const at = now + state.maxLeft;
+      // Here too the quickest message knows it best.
+      this.partEnds = { part, at: this.partEnds?.part === part ? Math.min(this.partEnds.at, at) : at };
+    }
     const move = state.seats[this.you]?.move;
     this.pending = this.pending.flatMap((sent) => {
       const { action, number, at, during } = sent;
@@ -165,6 +176,7 @@ export class BattleFeed {
     }
     this.shown = this.shown.filter((s) => now - s.at < KEEP_MS);
     const chosen = state.stage === "max" ? Math.max(state.seats[this.you].chosen, ...this.pending.map(({ action }) => (inPhase(action) && "turn" in action && action.phase === state.maxPhase ? action.turn : 0))) : 0;
-    return { state: picture, t, events: this.shown, chosen };
+    const left = state.stage === "max" && this.partEnds ? Math.max(0, this.partEnds.at - now) : 0;
+    return { state: picture, t, events: this.shown, chosen, left };
   }
 }

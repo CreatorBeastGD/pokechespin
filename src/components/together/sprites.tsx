@@ -30,7 +30,7 @@ export function Picture({ src, fallback, alt, ...rest }: PictureProps) {
 type Shown = { swapKey: string; src: string; fallback: string; alt: string; filter?: string };
 
 /** A Pokémon that jumps out when another one comes in. */
-export function SwapPicture({ className, spriteClassName, animationDuration, ...current }: Shown & { className: string; spriteClassName: string; animationDuration?: string }) {
+export function SwapPicture({ className, spriteClassName, animationDuration, size = 1, ...current }: Shown & { className: string; spriteClassName: string; animationDuration?: string; size?: number }) {
   const last = useRef<Shown>(current);
   const [previous, setPrevious] = useState<Shown | null>(null);
   useLayoutEffect(() => {
@@ -39,7 +39,7 @@ export function SwapPicture({ className, spriteClassName, animationDuration, ...
   });
   const style = (shown: Shown): CSSProperties | undefined => (shown.filter ? { filter: shown.filter } : undefined);
   return (
-    <div className={className} style={{ animationDuration }}>
+    <div className={className} style={{ animationDuration, scale: size, transformOrigin: "20% 100%" }}>
       {previous && (
         <Picture key={`out ${previous.swapKey}`} src={previous.src} fallback={previous.fallback} aria-hidden="true" className={`${spriteClassName} pokemon-swap-out`} style={style(previous)} />
       )}

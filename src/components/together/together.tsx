@@ -14,12 +14,13 @@ import { Lobby } from "./lobby";
 import { MakeRoom } from "./make-room";
 import { Result } from "./result";
 import { ROOM_SERVER, RoomLink, savedSeat, type Entry, type Link, type Room } from "./room";
-import { cleanName, draftFrom, finished, isCustom, newSeed, readTeam, toSetup, type Draft } from "./setup";
+import { cleanName, draftFrom, finished, isCustom, newSeed, readRole, readTeam, toSetup, type Draft, type Role } from "./setup";
 import { BOX } from "./styles";
 import "./together.css";
 
 const NAME = "together-name";
 const TEAM = "together-team";
+const ROLE = "together-role";
 /** The last picture stays this long before the result. */
 const LAST_PICTURE_MS = 2000;
 
@@ -152,6 +153,8 @@ export default function Together() {
   const [name, setName] = useState("");
   const [draft, setDraft] = useState<Draft>(() => draftFrom(new URLSearchParams(params)));
   const [finale, setFinale] = useState(false);
+  /** The role of the own team. `null`: as the seat had it, because its team is still the one of the bot. */
+  const [role, setRole] = useState<Role | null>(null);
   /** The way back to the saved seat is for a page that was loaded again, not for a room this page is in or has left. */
   const tried = useRef(false);
   // The address leads back into the room when the page is loaded again. The router would build the page anew and
@@ -164,7 +167,7 @@ export default function Together() {
   useEffect(() => {
     setName(localStorage.getItem(NAME) ?? "");
     // The team of the calculator comes before the last one used here.
-    setDraft((before) => (before.seats[0].team.some(Boolean) ? before : { ...before, seats: before.seats.map((s, i) => (i ? s : { ...s, team: readTeam(localStorage.getItem(TEAM)) })) }));
+    setDraft((before) => (before.seats[0].team.some(Boolean) ? before : { ...before, seats: before.seats.map((s, i) => (i ? s : { ...s, team: readTeam(localStorage.getItem(TEAM)), role: readRole(localStorage.getItem(ROLE)) ?? s.role })) }));
   }, []);
   useEffect(() => {
     if (!session?.end) return setFinale(false);
@@ -176,7 +179,9 @@ export default function Together() {
     if (!data || tried.current || !invited) return;
     tried.current = true;
     const seatId = savedSeat(invited);
-    if (seatId) enter({ type: "join", room: invited, name: cleanName(localStorage.getItem(NAME) ?? "") || "Trainer", seatId });
+    if (!seatId) return;
+    setRole(readRole(localStorage.getItem(ROLE)));
+    enter({ type: "join", room: invited, name: cleanName(localStorage.getItem(NAME) ?? "") || "Trainer", seatId });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data, invited]);
 
@@ -185,12 +190,21 @@ export default function Together() {
     localStorage.setItem(NAME, clean);
     return clean;
   };
-  const keepTeam = (team: unknown) => localStorage.setItem(TEAM, JSON.stringify(team));
+  const keepTeam = (team: unknown, its: Role) => {
+    if (team) localStorage.setItem(TEAM, JSON.stringify(team));
+    localStorage.setItem(ROLE, its);
+    setRole(its);
+  };
   const make = () => {
     if (!data) return;
     const clean = myName();
-    keepTeam(finished(draft.seats[0].team));
+    keepTeam(finished(draft.seats[0].team), draft.seats[0].role);
     enter({ type: "create", name: clean, setup: toSetup(draft, clean, newSeed(), data) });
+  };
+  const join = () => {
+    const seatId = savedSeat(invited);
+    setRole(seatId ? readRole(localStorage.getItem(ROLE)) : null);
+    enter({ type: "join", room: invited, name: myName(), seatId });
   };
   const out = () => {
     leave();
@@ -202,10 +216,11 @@ export default function Together() {
   if (!data) return <Frame><p className="text-center" role="status">Loading...</p></Frame>;
 
   const room = session?.room;
+  const ownRole = role ?? room?.setup.seats[room.you].role ?? "attack";
   if (room && session.feed && session.stage && !(session.end && finale)) {
     return (
       <Whole>
-        <Battle setup={room.setup} data={data} you={room.you} feed={session.feed} link={session.link} problem={problem} onAction={(action) => link.current?.act(action) ?? false} onLeave={out} />
+        <Battle setup={room.setup} data={data} you={room.you} role={ownRole} feed={session.feed} link={session.link} problem={problem} onAction={(action) => link.current?.act(action) ?? false} onLeave={out} />
       </Whole>
     );
   }
@@ -225,10 +240,11 @@ export default function Together() {
           key={room.room}
           data={data}
           room={room}
+          role={ownRole}
           link={session.link}
-          onTeam={(team) => {
-            keepTeam(team);
-            link.current?.setTeam(team);
+          onTeam={(team, its) => {
+            keepTeam(team, its);
+            if (team) link.current?.setTeam(team);
           }}
           onReady={(ready) => link.current?.setReady(ready)}
           onLeave={out}
@@ -249,7 +265,7 @@ export default function Together() {
       {invited ? (
         <section className={`${BOX} space-y-3`}>
           <h2 className="font-semibold">You are invited to room {invited}</h2>
-          <Button className="h-12 w-full text-base" disabled={busy} onClick={() => enter({ type: "join", room: invited, name: myName(), seatId: savedSeat(invited) })}>{busy ? "Joining..." : "Join the room"}</Button>
+          <Button className="h-12 w-full text-base" disabled={busy} onClick={join}>{busy ? "Joining..." : "Join the room"}</Button>
           <button type="button" className="link text-sm" onClick={out}>Make a room of your own</button>
         </section>
       ) : <MakeRoom data={data} draft={draft} custom={isCustom(new URLSearchParams(params))} busy={busy} onChange={setDraft} onMake={make} />}

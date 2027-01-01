@@ -5,13 +5,12 @@
 import { Bots, type Ask } from "../../lib/multiplayer/bots";
 import { changeBetween } from "../../lib/multiplayer/changes";
 import { checkSetup, checkTeam, createBattle, isOut, isOver, loadBattle, saveBattle, step, type Battle, type GameData } from "../../lib/multiplayer/engine";
-import { MAX_CHOICE_MS, STEP_MS, type Action, type BattleEvent, type BattleSetup, type BattleState, type FromRoom, type Seat, type TeamMember, type ToRoom } from "../../lib/multiplayer/types";
+import { STEP_MS, type Action, type BattleEvent, type BattleSetup, type BattleState, type FromRoom, type Seat, type TeamMember, type ToRoom } from "../../lib/multiplayer/types";
 import { cleanAction, cleanName, newId, newSeed } from "./input";
 
 export interface RoomOptions {
   /** Real time between two steps. Shorter only in tests. */
   stepEveryMs: number;
-  maxChoiceMs: number;
   /** How long a seat waits for the one who lost the connection. */
   awayMs: number;
   /** How long a room stays without people. */
@@ -20,7 +19,7 @@ export interface RoomOptions {
   idleMs: number;
   ask: Ask | null;
 }
-export const ROOM_OPTIONS: RoomOptions = { stepEveryMs: STEP_MS, maxChoiceMs: MAX_CHOICE_MS, awayMs: 60_000, emptyMs: 600_000, idleMs: 1_800_000, ask: null };
+export const ROOM_OPTIONS: RoomOptions = { stepEveryMs: STEP_MS, awayMs: 60_000, emptyMs: 600_000, idleMs: 1_800_000, ask: null };
 
 /** At most this many steps at once after the server was busy; the rest of the time is lost for the battle. */
 const CATCH_UP = 5;
@@ -66,7 +65,6 @@ export class Room {
   private waiting: Action[] = [];
   private events: BattleEvent[] = [];
   private nextStepAt = 0;
-  private choiceEndsAt: number | null = null;
   private sent: BattleState | null = null;
   private sentAt = 0;
   private handled: number[];
@@ -237,7 +235,6 @@ export class Room {
     this.bots = new Bots(this.options.ask);
     this.waiting = [];
     this.events = [];
-    this.choiceEndsAt = null;
     this.handled.fill(0);
     this.acknowledged.fill(0);
     this.nextStepAt = now + this.options.stepEveryMs;
@@ -279,12 +276,6 @@ export class Room {
     const bots = this.setup.seats.map((_, i) => i).filter((i) => !this.sitters[i].connection);
     const actions = [...this.waiting, ...this.bots.actions(battle, bots, this.events)];
     this.waiting = [];
-    if (battle.state.stage === "max") {
-      this.choiceEndsAt ??= now + this.options.maxChoiceMs;
-      if (now >= this.choiceEndsAt) actions.push(...timeIsUp(battle.state, actions));
-    } else {
-      this.choiceEndsAt = null;
-    }
     const after = step(battle, actions);
     this.battle = after.battle;
     this.events = after.events;
@@ -316,10 +307,10 @@ export class Room {
 
   private sendChange(now: number): void {
     const { state } = this.battle!;
-    const { t, ...rest } = changeBetween(this.sent, state) ?? {};
+    const { t, maxLeft, ...rest } = changeBetween(this.sent, state) ?? {};
     const quiet = !Object.keys(rest).length && now - this.sentAt < CLOCK_EVERY_MS;
     const events = this.events.filter((e) => e.kind !== "rejected");
-    const change = { t: state.t, ...rest };
+    const change = { t: state.t, ...(maxLeft === undefined ? {} : { maxLeft }), ...rest };
     const others: string[] = [];
     this.sitters.forEach((s, i) => {
       if (!s.connection) return;
@@ -333,13 +324,4 @@ export class Room {
     this.sent = state;
     this.sentAt = now;
   }
-}
-
-/** Max attack for every turn that somebody has not chosen in time. */
-function timeIsUp(state: BattleState, actions: Action[]): Action[] {
-  return state.seats.flatMap((seat, i): Action[] => {
-    if (isOut(seat)) return [];
-    const chosen = seat.chosen + actions.filter((a) => a.seat === i && "turn" in a).length;
-    return [1, 2, 3].filter((turn) => turn > chosen).map((turn) => ({ seat: i, phase: state.maxPhase, turn: turn as 1 | 2 | 3, do: "maxAttack" }));
-  });
 }

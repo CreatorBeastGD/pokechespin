@@ -130,3 +130,45 @@ export function botTeams(battle: MaxBattle, level: number, maxLevel: number, dat
   return teams;
 }
 
+
+// ---------------------------------------------------------------- what each Pokémon of a team is for
+
+export type JobName = "Attacker" | "Charger" | "Tank" | "Healer" | "Backup";
+export interface Job { job: JobName; does: string }
+
+const CHARGER: Job = { job: "Charger", does: "Fight with it between the Max phases. It fills the Max Meter fastest." };
+/** The jobs of PLACES, in the same order. */
+const JOBS: Record<TeamRole, Job[]> = {
+  attack: [
+    { job: "Attacker", does: "Swap to it when a Max phase starts, then use Max Attack." },
+    CHARGER,
+    { job: "Backup", does: "Bring it in when one of the other two has fainted." },
+  ],
+  tank: [
+    { job: "Tank", does: "Swap to it when a Max phase starts and use Max Guard. Bring it in for big attacks too: its shield takes them." },
+    { job: "Attacker", does: "Swap to it instead when a Max phase starts and your Tank still has its shield. Use Max Attack." },
+    CHARGER,
+  ],
+  heal: [
+    { job: "Healer", does: "Swap to it when a Max phase starts and somebody is hurt. Max Spirit heals the whole group." },
+    { job: "Tank", does: "Fight with it between the Max phases. It survives the most attacks." },
+    { job: "Attacker", does: "Swap to it when a Max phase starts and nobody is hurt, then use Max Attack." },
+  ],
+};
+const NEEDS: Partial<Record<JobName, { move: 1 | 2; name: string }>> = { Tank: { move: 1, name: "Max Guard" }, Healer: { move: 2, name: "Max Spirit" } };
+
+/** The job of each Pokémon of a team that plays this role, in the order of the team. `null`: unknown in this battle. */
+export function jobsOf(team: TeamMember[], battle: MaxBattle, role: TeamRole, data: GameData): (Job | null)[] {
+  const jobs: (Job | null)[] = team.map(() => null);
+  choose(rateAll(team, battle, data), role, false).forEach(({ index }, place) => {
+    const job = JOBS[role][place];
+    const needs = NEEDS[job.job];
+    jobs[index] = needs && !team[index].maxMoves?.[needs.move] ? { ...job, does: `${job.does} Its ${needs.name} is not unlocked yet.` } : job;
+  });
+  return jobs;
+}
+
+/** The one that should fight first: a battle begins with the first Pokémon of the team. */
+export const startsWith = (role: TeamRole): JobName => (role === "heal" ? "Tank" : "Charger");
+/** The one for the Max phases. */
+export const maxPick = (role: TeamRole): JobName => JOBS[role][0].job;

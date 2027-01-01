@@ -215,3 +215,5 @@ export function readTeam(saved: string | null): DraftTeam {
     return emptyTeam();
   }
 }
+
+export const readRole = (saved: string | null): Role | null => ROLES.find(({ role }) => role === saved)?.role ?? null;
