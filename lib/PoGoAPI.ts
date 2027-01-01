@@ -4439,7 +4439,7 @@ export class PoGoAPI {
 
         for (let i = 0; i < attackerMaxMoves.length; i++) {
             if (advEffects[i] === "cannon") {
-                for (let j = 1; j < 3; j++) {
+                for (let j = 0; j < 3; j++) {
                     if (attackers[i][j].pokemonId !== "ZACIAN_CROWNED_SWORD_FORM" && attackers[i][j].pokemonId !== "ZAMAZENTA_CROWNED_SHIELD_FORM") {
                         attackerMaxMoves[i][j][1]++;
                         attackerMaxMoves[i][j][2]++;
@@ -4538,8 +4538,8 @@ export class PoGoAPI {
                   )  / 2) * (1 + shieldHPMAX[i][j] / 60);
                   
                 // Highest HP
-                let healthFactor = (attackerMaxMoves[i][activePokemon[i]][2] === 1) ? 0.08 : (attackerMaxMoves[i][activePokemon[i]][2] === 2 ? 0.12 : (attackerMaxMoves[i][activePokemon[i]][2] === 3 ? 0.16 : (attackerMaxMoves[i][activePokemon[i]][2] === 4 ? 0.2 : 0)));
-                let healAmount = Math.floor(healthFactor * Calculator.getEffectiveStamina(attackers[i][activePokemon[i]].stats.baseStamina, attackersStats[i][activePokemon[i]][3], attackersStats[i][activePokemon[i]][0]));
+                let healthFactor = (attackerMaxMoves[i][j][2] === 1) ? 0.08 : (attackerMaxMoves[i][j][2] === 2 ? 0.12 : (attackerMaxMoves[i][j][2] === 3 ? 0.16 : (attackerMaxMoves[i][j][2] === 4 ? 0.2 : 0)));
+                let healAmount = Math.floor(healthFactor * Calculator.getEffectiveStamina(attackers[i][j].stats.baseStamina, attackersStats[i][j][3], attackersStats[i][j][0]));
                 healScore[i][j] = healAmount
             }
         }
@@ -4843,9 +4843,9 @@ export class PoGoAPI {
                     for (let j = 0 ; j < 3 ; j++) {
                         tankScore[i][j] = (
                             ((Calculator.getEffectiveStamina(attackers[i][j].stats.baseStamina, attackersStats[i][j][3], attackersStats[i][j][0])
-                            - Math.max(0, - shieldHP[i][j] + (this.getDamage(defender, attackers[i][j], defenderLargeAttack, types, defenderStats, attackersStats[i][j], [weather, false, false, 0], [weather, false, false, 0], "normal", 0, ((raidMode === "raid-custom-dmax" ? customBossAtkMult : this.getDamageMultiplier(raidMode, defender.pokemonId)) * (advEffects[i] === "bash" ? (1/ Calculator.BashBoost(raidMode)) : 1)), isCustomDmax))))) / Calculator.getEffectiveStamina(attackers[i][j].stats.baseStamina, attackersStats[i][j][3], attackersStats[i][j][0])
+                            - Math.max(0, - shieldHP[i][j] + (this.getDamage(defender, attackers[i][j], defenderLargeAttack, types, defenderStats, attackersStats[i][j], [weather, false, false, 0], [weather, false, false, 0], "normal", 0, (((raidMode === "raid-custom-dmax" || raidMode === "raid-custom-gmax") ? customBossAtkMult : this.getDamageMultiplier(raidMode, defender.pokemonId)) * (advEffects[i] === "bash" ? (1/ Calculator.BashBoost(raidMode)) : 1)), isCustomDmax))))) / Calculator.getEffectiveStamina(attackers[i][j].stats.baseStamina, attackersStats[i][j][3], attackersStats[i][j][0])
                             + ((Calculator.getEffectiveStamina(attackers[i][j].stats.baseStamina, attackersStats[i][j][3], attackersStats[i][j][0])
-                            - Math.max(0, - shieldHP[i][j] + (this.getDamage(defender, attackers[i][j], defenderTargetAttack, types, defenderStats, attackersStats[i][j], [weather, false, false, 0], [weather, false, false, 0], "normal", 0, ((raidMode === "raid-custom-dmax" ? customBossAtkMult : this.getDamageMultiplier(raidMode, defender.pokemonId)) * (advEffects[i] === "bash" ? (1/ Calculator.BashBoost(raidMode)) : 1)), isCustomDmax))))) / Calculator.getEffectiveStamina(attackers[i][j].stats.baseStamina, attackersStats[i][j][3], attackersStats[i][j][0])
+                            - Math.max(0, - shieldHP[i][j] + (this.getDamage(defender, attackers[i][j], defenderTargetAttack, types, defenderStats, attackersStats[i][j], [weather, false, false, 0], [weather, false, false, 0], "normal", 0, (((raidMode === "raid-custom-dmax" || raidMode === "raid-custom-gmax") ? customBossAtkMult : this.getDamageMultiplier(raidMode, defender.pokemonId)) * (advEffects[i] === "bash" ? (1/ Calculator.BashBoost(raidMode)) : 1)), isCustomDmax))))) / Calculator.getEffectiveStamina(attackers[i][j].stats.baseStamina, attackersStats[i][j][3], attackersStats[i][j][0])
                           ) / 2
                     }
                 }
@@ -4901,7 +4901,7 @@ export class PoGoAPI {
                             [weather, false, false, 0], 
                             "normal", 
                             this.getEnrageMultiplier(raidMode, desperate), 
-                            (attackerEvades[target] ? 1 : 2) * ((raidMode === "raid-custom-dmax" || raidMode === "raid-custom-gmax") ? ((advEffects[target] === "bash" ? (1/ Calculator.BashBoost(raidMode)) : 1 ) * customBossAtkMult * this.getDamageMultiplier(raidMode, defender.pokemonId)) : this.getDamageMultiplier(raidMode, defender.pokemonId)) * (advEffects[target] === "bash" ? (1/ Calculator.BashBoost(raidMode)) : 1),
+                            (attackerEvades[target] ? 1 : 2) * ((raidMode === "raid-custom-dmax" || raidMode === "raid-custom-gmax") ? (customBossAtkMult * this.getDamageMultiplier(raidMode, defender.pokemonId)) : this.getDamageMultiplier(raidMode, defender.pokemonId)) * (advEffects[target] === "bash" ? (1/ Calculator.BashBoost(raidMode)) : 1),
                             isCustomDmax
                         );
                         const finalDamage = Math.floor(projectedDamageDefender);
@@ -4920,6 +4920,7 @@ export class PoGoAPI {
                         }
                         battleLog.push({"turn": time, "attacker": "defender", "move": defenderMove.moveId, "damage": finalDamageReduced, "stackedDamage": defenderDamage[target][activePokemon[target]], "health": attackerHealth[target][activePokemon[target]], "remainingShields": shieldHP[target][activePokemon[target]]});
                     }
+                    attackerEvades[target] = false;
                 } else {
                     for (let i = 0 ; i < attackers.length ; i++) {
                         if (activePokemon[i] < 3) {
@@ -4934,7 +4935,7 @@ export class PoGoAPI {
                                 [weather, false, false, 0], 
                                 "normal", 
                                 this.getEnrageMultiplier(raidMode, desperate),
-                                ((raidMode === "raid-custom-dmax" || raidMode === "raid-custom-gmax") ? ((advEffects[target] === "bash" ? (1/ Calculator.BashBoost(raidMode)) : 1 ) * customBossAtkMult * this.getDamageMultiplier(raidMode, defender.pokemonId)) : this.getDamageMultiplier(raidMode, defender.pokemonId  )) * (advEffects[i] === "bash" ? (1/ Calculator.BashBoost(raidMode)) : 1),
+                                ((raidMode === "raid-custom-dmax" || raidMode === "raid-custom-gmax") ? (customBossAtkMult * this.getDamageMultiplier(raidMode, defender.pokemonId)) : this.getDamageMultiplier(raidMode, defender.pokemonId  )) * (advEffects[i] === "bash" ? (1/ Calculator.BashBoost(raidMode)) : 1),
                                 isCustomDmax
                             );
                             const finalDamage = Math.floor(projectedDamageDefender);
