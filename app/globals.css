@@ -424,6 +424,59 @@ body {
   animation: battle-party-slide-out 100ms ease-in both;
 }
 
+.battle-replay--paused .raid-ally-attacking,
+.battle-replay--paused .raid-enemy-attacking,
+.battle-replay--paused .damagePanel {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .battle-replay * {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+  }
+
+  /* The numbers stay, they just do not move. */
+  .battle-replay .damagePanel {
+    animation: none !important;
+  }
+}
+
+.battle-replay-range {
+  appearance: none;
+  background: transparent;
+  touch-action: manipulation;
+}
+
+.battle-replay-range::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(231, 229, 228, 0.5);
+}
+
+.battle-replay-range::-moz-range-track {
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(231, 229, 228, 0.5);
+}
+
+.battle-replay-range::-webkit-slider-thumb {
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  margin-top: -7px;
+  border-radius: 50%;
+  background: #fffbeb;
+}
+
+.battle-replay-range::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border: 0;
+  border-radius: 50%;
+  background: #fffbeb;
+}
+
 .raid-game-background {
   isolation: isolate;
   background: linear-gradient(135deg, #101010 0%, #292929 100%);

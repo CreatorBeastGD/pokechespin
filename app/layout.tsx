@@ -10,6 +10,7 @@ import CookieBanner from "@/components/cookie-banner";
 import Navbar from "@/components/navbar";
 import ServiceWorkerRegister from "@/components/sw-register";
 import ThemeProvider from "@/components/theme-provider";
+import { PokeboxFromAddress } from "@/components/use-pokebox";
 
 const geistSans = localFont({
   src: "./fonts/GeistVF.woff",
@@ -51,6 +52,7 @@ export default function RootLayout({
 
         <ThemeProvider />
         <ServiceWorkerRegister />
+        <PokeboxFromAddress />
         
         <Suspense fallback={
           

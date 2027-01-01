@@ -26,6 +26,10 @@ import Navbar from "@/components/navbar";
 import Image from "next/image";
 import CalculateButtonSimulateTurnBasedDynamax from "@/components/calculate-button-turn-based-dynamax";
 import { Announcement } from "@/components/Announcement";
+import type { SlotPokemon } from "../../lib/pokebox/pokemon";
+import { fillSlots, writeSlot } from "../../lib/pokebox/team";
+import { ROLE_OF_STRATEGY } from "../../lib/max-team";
+import { ROOM_SERVER } from "@/components/together/room";
 
 export default function Home() {
   
@@ -405,6 +409,36 @@ const handleLoadImportFromLink = (member: any, slot: any) => {
     }
   };
 
+  // What a Pokebox team for a role is chosen against. The strategies of the members are in the address.
+  const pokeboxRoles = {
+    battle: defendingPokemon && selectedQuickMoveDefender && selectedChargedMoveDefender
+      ? { raidMode, weather, boss: { pokemonId: defendingPokemon.pokemonId, fastMove: selectedQuickMoveDefender.moveId, chargedMove: selectedChargedMoveDefender.moveId } }
+      : null,
+    types,
+    roleNow: () => ROLE_OF_STRATEGY[new URLSearchParams(window.location.search).get("strategy")?.split(",")[selectedMember - 1] ?? ""],
+  };
+
+  // Pokémon of a Pokebox, into the slots of the shown member from `first` on. The picker starts again and reads them.
+  const [pokeboxFills, setPokeboxFills] = useState<number>(0);
+  const fillFromPokebox = (picks: SlotPokemon[], first: number) => {
+    const fill = (values: any[][], value: (pick: SlotPokemon) => any) =>
+      values.map((memberArray, index) => index === selectedMember - 1 ? fillSlots(memberArray, picks, first, value, null) : memberArray);
+    setAttackingPokemon(fill(attackingPokemon, (pick) => pick.pokemon));
+    setSelectedQuickMoveAttacker(fill(selectedQuickMoveAttacker, (pick) => pick.fastMove));
+    setSelectedMaxMoveAttacker(fill(selectedMaxMoveAttacker, (pick) => pick.fastMove && PoGoAPI.getDynamaxAttack(pick.pokemon.pokemonId, pick.fastMove.type, allMoves, pick.maxMoves[0], pick.fastMove)));
+    setSelectedChargedMoveAttacker(fill(selectedChargedMoveAttacker, (pick) => pick.chargedMove));
+    setSelectedSecondChargedMoveAttacker(fill(selectedSecondChargedMoveAttacker, (pick) => pick.secondChargedMove));
+    setAttackerStats(fill(attackerStats, (pick) => pick.stats));
+    setMaxMoves(fill(maxMoves, (pick) => pick.maxMoves));
+    setSelectedPokemonSlot(first);
+    setPokeboxFills(pokeboxFills + 1);
+
+    PoGoAPI.updateSearchParams((params) => picks.forEach((pick, index) => {
+      writeSlot(params, `${selectedMember}${first + index}`, pick);
+      params.set(`attacker_max_moves${selectedMember}${first + index}`, pick.maxMoves.join(","));
+    }));
+  };
+
   function allPokemonSelected() {
     for (let i = 0; i < attackingPokemon.length; i++) {
       for (let j = 0; j < attackingPokemon[i].length; j++) {
@@ -653,7 +687,7 @@ const handleLoadImportFromLink = (member: any, slot: any) => {
                 })}
               </TabsList>
             </Tabs>
-            <Tabs defaultValue={"pokemon-"+(selectedPokemonSlot)+""} className="">
+            <Tabs value={"pokemon-"+(selectedPokemonSlot)+""} className="">
               <TabsList className="flex flex-row items-center space-x-4 w-full">
                 <TabsTrigger value="pokemon-1" className={attackingPokemon[selectedMember-1][0] !== null ? selectedChargedMoveAttacker[selectedMember-1][0] !== null && selectedQuickMoveAttacker[selectedMember-1][0] !== null ? "green text-white data-[state=active]:bg-green-500" : "bg-blue-500 text-white data-[state=active]:bg-blue-500" : "bg-red-500 text-white data-[state=active]:bg-red-500" } onClick={() => handleBarChange("slot", 1)}>P1</TabsTrigger>
                 <TabsTrigger value="pokemon-2" className={attackingPokemon[selectedMember-1][1] !== null ? selectedChargedMoveAttacker[selectedMember-1][1] !== null && selectedQuickMoveAttacker[selectedMember-1][1] !== null ? "green text-white data-[state=active]:bg-green-500" : "bg-blue-500 text-white data-[state=active]:bg-blue-500" : "bg-red-500 text-white data-[state=active]:bg-red-500" } onClick={() => handleBarChange("slot", 2)}>P2</TabsTrigger>
@@ -669,7 +703,9 @@ const handleLoadImportFromLink = (member: any, slot: any) => {
                 {Array.from({ length: 3 }, (_, slotIndex) => (
                   selectedMember === memberIndex + 1 && selectedPokemonSlot === slotIndex + 1 && (
                     <SearchBarAttackerDynamax
-                      key={`${memberIndex}-${slotIndex}`}
+                      key={`${memberIndex}-${slotIndex}-${pokeboxFills}`}
+                      onPokebox={fillFromPokebox}
+                      pokeboxRoles={pokeboxRoles}
                       allEnglishText={allEnglishText}
                       assets={imageLinks}
                       allMoves={allMoves}
@@ -1051,6 +1087,14 @@ const handleLoadImportFromLink = (member: any, slot: any) => {
               </CardContent>
             )
             }
+            {ROOM_SERVER && (
+              <CardContent>
+                <CardDescription>Play this Max Battle with up to three friends. Empty seats are bots.</CardDescription>
+                <Button className="mt-2 w-full py-2 text-white bg-primary rounded-lg" onClick={() => router.push(`/together${window.location.search}`)}>
+                  Play together
+                </Button>
+              </CardContent>
+            )}
             <CardContent>
               <p className="text-sm  italic font-bold">
                 Using the simulator, be aware that there may be a huge difference in the playstyle between the simulation and a real life battle! This can give you an idea of how a max battle will go, but it can be improved by the player in real life!

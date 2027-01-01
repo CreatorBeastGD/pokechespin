@@ -19,6 +19,7 @@
 
 # production
 /build
+/multiplayer/server/dist
 
 # misc
 .DS_Store
@@ -38,3 +39,4 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+/multiplayer/test/dist

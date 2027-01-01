@@ -3,7 +3,7 @@
 import CookieBanner from "@/components/cookie-banner";
 import { useParams, useRouter } from "next/navigation";
 import { PoGoAPI } from "../../../../lib/PoGoAPI";
-import { Dispatch, SetStateAction, useEffect, useState } from "react";
+import { Dispatch, SetStateAction, useEffect, useRef, useState } from "react";
 import Image from 'next/image';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator"
@@ -15,6 +15,8 @@ import { parse } from "path";
 import Navbar from "@/components/navbar";
 import TypeBadge from "@/components/TypeBadge";
 import { Slider } from "@/components/ui/slider";
+import { MaxRankingBeside } from "@/components/max-rankings-beside";
+import { usePieceView } from "@/components/use-engine";
 
 
 
@@ -72,6 +74,15 @@ export default function rankingsPage() {
 
     const router = useRouter();
     const sp = useParams();
+    const withServer = usePieceView("maxRankings") !== "off";
+    const ownTimes = useRef<Record<string, number>>({});
+    /** Remembers how long one list of this site took. */
+    const timed = <T,>(list: string, calculate: () => T): T => {
+        const started = performance.now();
+        const result = calculate();
+        ownTimes.current[list] = performance.now() - started;
+        return result;
+    };
 
     async function postRankingEntry(pokemonId: string) {
         try {
@@ -129,10 +140,12 @@ export default function rankingsPage() {
           setTypes(types);
 
           const pokeboxID = localStorage.getItem("pokeboxId");
-          if (pokeboxID) {
+          // Only for those who rank their own Pokémon: nobody else waits for it.
+          if (pokeboxID && localStorage.getItem("usePokeboxOnRankings") === "true") {
             const pokeboxPokemon = await PoGoAPI.getAllPokemonFromPokeboxPB(pokeboxID);
             const convertedPokeboxData = PoGoAPI.convertPokeboxData(pokeboxPokemon);
-            setPokebox(convertedPokeboxData);
+            // No answer or an empty Pokebox: the full list, never an empty one.
+            if (convertedPokeboxData.length > 0) setPokebox(convertedPokeboxData);
           }
           
           setAllDataLoaded(true);
@@ -255,11 +268,11 @@ export default function rankingsPage() {
 
                 if (raidMode && defenderFastAttack && defenderChargedAttack) {
                     setRaidMode(raidMode);
-                    const bestAttackers = PoGoAPI.GetBestAttackersDynamax(pokemon, pokemonList, dmaxPokemon, raidMode, allMoves, types, weatherBoost, false, parseFloat(urlSP.get("custom_cpm") ?? "1"), false, parseInt(urlSP.get("custom_hp") ?? "10000"), parseInt(urlSP.get("custom_energy_gain_mult") ?? "4"), parseInt(urlSP.get("level") ?? "40"), pokebox);
+                    const bestAttackers = timed("attackers", () => PoGoAPI.GetBestAttackersDynamax(pokemon, pokemonList, dmaxPokemon, raidMode, allMoves, types, weatherBoost, false, parseFloat(urlSP.get("custom_cpm") ?? "1"), false, parseInt(urlSP.get("custom_hp") ?? "10000"), parseInt(urlSP.get("custom_energy_gain_mult") ?? "4"), parseInt(urlSP.get("level") ?? "40"), pokebox));
                     setBestAttackers(bestAttackers);
-                    const bestDefenders = PoGoAPI.getBestDefendersDynamax(pokemon, pokemonList, dmaxPokemon, raidMode, allMoves, types, defenderFastAttack, defenderChargedAttack, weatherBoost, parseFloat(urlSP.get("custom_cpm") ?? "1"), parseFloat(urlSP.get("custom_atk_mult") ?? "1"), parseInt(urlSP.get("custom_hp") ?? "10000"), parseInt(urlSP.get("custom_energy_gain_mult") ?? "4"), parseInt(urlSP.get("level") ?? "40"), pokebox);
+                    const bestDefenders = timed("chosen", () => PoGoAPI.getBestDefendersDynamax(pokemon, pokemonList, dmaxPokemon, raidMode, allMoves, types, defenderFastAttack, defenderChargedAttack, weatherBoost, parseFloat(urlSP.get("custom_cpm") ?? "1"), parseFloat(urlSP.get("custom_atk_mult") ?? "1"), parseInt(urlSP.get("custom_hp") ?? "10000"), parseInt(urlSP.get("custom_energy_gain_mult") ?? "4"), parseInt(urlSP.get("level") ?? "40"), pokebox));
                     setBestDefenders(bestDefenders);
-                    const bestGeneralDefenders = PoGoAPI.getGeneralBestDefendersDynamax(pokemon, pokemonList, dmaxPokemon, raidMode, allMoves, types, weatherBoost, parseFloat(urlSP.get("custom_atk_mult") ?? "1"), parseFloat(urlSP.get("custom_cpm") ?? "1"), parseInt(urlSP.get("custom_hp") ?? "10000"), parseInt(urlSP.get("custom_energy_gain_mult") ?? "4"), parseInt(urlSP.get("level") ?? "40"), pokebox);
+                    const bestGeneralDefenders = timed("general", () => PoGoAPI.getGeneralBestDefendersDynamax(pokemon, pokemonList, dmaxPokemon, raidMode, allMoves, types, weatherBoost, parseFloat(urlSP.get("custom_atk_mult") ?? "1"), parseFloat(urlSP.get("custom_cpm") ?? "1"), parseInt(urlSP.get("custom_hp") ?? "10000"), parseInt(urlSP.get("custom_energy_gain_mult") ?? "4"), parseInt(urlSP.get("level") ?? "40"), pokebox));
                     setGeneralBestDefenders(bestGeneralDefenders);
                     urlSP.delete("member");
                     urlSP.delete("slot");
@@ -272,9 +285,9 @@ export default function rankingsPage() {
                     load=true;
                 } else if (raidMode && (!defenderFastAttack || !defenderChargedAttack)) {
                     setRaidMode(raidMode);
-                    const bestAttackers = PoGoAPI.GetBestAttackersDynamax(pokemon, pokemonList, dmaxPokemon, raidMode, allMoves, types, weatherBoost, false, parseFloat(urlSP.get("custom_cpm") ?? "1"), false, parseInt(urlSP.get("custom_hp") ?? "10000"), parseInt(urlSP.get("custom_energy_gain_mult") ?? "4"), parseInt(urlSP.get("level") ?? "40"), pokebox);
+                    const bestAttackers = timed("attackers", () => PoGoAPI.GetBestAttackersDynamax(pokemon, pokemonList, dmaxPokemon, raidMode, allMoves, types, weatherBoost, false, parseFloat(urlSP.get("custom_cpm") ?? "1"), false, parseInt(urlSP.get("custom_hp") ?? "10000"), parseInt(urlSP.get("custom_energy_gain_mult") ?? "4"), parseInt(urlSP.get("level") ?? "40"), pokebox));
                     setBestAttackers(bestAttackers);
-                    const bestGeneralDefenders = PoGoAPI.getGeneralBestDefendersDynamax(pokemon, pokemonList, dmaxPokemon, raidMode, allMoves, types, weatherBoost, parseFloat(urlSP.get("custom_atk_mult") ?? "1"), parseFloat(urlSP.get("custom_cpm") ?? "1"), parseInt(urlSP.get("custom_hp") ?? "10000"), parseInt(urlSP.get("custom_energy_gain_mult") ?? "4"), parseInt(urlSP.get("level") ?? "40"), pokebox);
+                    const bestGeneralDefenders = timed("general", () => PoGoAPI.getGeneralBestDefendersDynamax(pokemon, pokemonList, dmaxPokemon, raidMode, allMoves, types, weatherBoost, parseFloat(urlSP.get("custom_atk_mult") ?? "1"), parseFloat(urlSP.get("custom_cpm") ?? "1"), parseInt(urlSP.get("custom_hp") ?? "10000"), parseInt(urlSP.get("custom_energy_gain_mult") ?? "4"), parseInt(urlSP.get("level") ?? "40"), pokebox));
                     setGeneralBestDefenders(bestGeneralDefenders);
                     setGeneralMode(true);
                     setShowGeneralBestDefenders(true);
@@ -378,6 +391,13 @@ export default function rankingsPage() {
     const getEPT = (defender: any): number => {
         return defender.chargedMove.cycleTotalMEWithMushroom / (defender.chargedMove.cycleDuration / 1000);
     }
+
+    const serverRanking = {
+        input: { pokemonId: pokemonInfo?.pokemonId, raidMode, weather, level: parseFloat(level), dynamaxCannon: dCannon, pokebox: pokeboxReadyAndShowing },
+        nameOf: (id: string) => PoGoAPI.getPokemonNamePB(id, allEnglishText),
+        imageOf: (id: string) => PoGoAPI.getPokemonImageByID(id, imageLinks, false),
+        moveNameOf: (id: string) => PoGoAPI.formatMoveName(id),
+    };
 
     const defenderList = showGeneralBestDefenders ? generalBestDefenders : generalMode ? generalBestDefenders : bestDefenders;
 
@@ -644,8 +664,8 @@ export default function rankingsPage() {
                 <a href={`/dynamax${window.location.search}`} className="w-full py-2 text-center text-white bg-primary rounded-lg mt-4 mb-4">
                     Go to Max Battles Calculator
                 </a>
-                <div className="flex responsive-test space-y-4 md:space-x-4 big-box">
-                    <Card className="md:w-1/2 w-full">
+                <div className={withServer ? "grid grid-cols-1 md:grid-cols-2 gap-4 items-start big-box" : "flex responsive-test space-y-4 md:space-x-4 big-box"}>
+                    <Card className={withServer ? "md:col-span-2 w-full" : "md:w-1/2 w-full"}>
                         <CardHeader className="text-xl font-bold">{PoGoAPI.getPokemonNamePB(pokemonInfo?.pokemonId, allEnglishText)}'s moves</CardHeader>
                         <CardContent>
                         <Image
@@ -788,7 +808,7 @@ export default function rankingsPage() {
                         
                         </CardContent>
                     </Card>
-                    <Card className="md:w-1/2 w-full">
+                    <Card className={withServer ? "w-full" : "md:w-1/2 w-full"}>
                         <CardHeader className="text-xl font-bold">Best Attackers</CardHeader>
                         <CardContent>
                             <CardDescription className="space-y-3 mb-4">
@@ -859,7 +879,8 @@ export default function rankingsPage() {
                             </div>
                         </CardContent>
                     </Card>
-                    <Card className="md:w-1/2 w-full">
+                    {withServer && <MaxRankingBeside list="attackers" own={bestAttackers} ownMs={ownTimes.current.attackers} showAll={showBestAttackers} {...serverRanking} />}
+                    <Card className={withServer ? "w-full" : "md:w-1/2 w-full"}>
                         <CardHeader className="text-xl font-bold">Best {sortByEPT ? "Chargers" : ("Tanks" + (showGeneralBestDefenders ? " in general" : ""))}</CardHeader>
                         <CardContent>
                             <CardDescription className="space-y-3 mb-4">
@@ -978,6 +999,7 @@ export default function rankingsPage() {
                             </div>
                         </CardContent>
                     </Card>
+                    {withServer && <MaxRankingBeside key={sortByEPT ? "chargers" : "tanks"} list={sortByEPT ? "chargers" : "tanks"} own={defenderList} ownMs={ownTimes.current[showGeneralBestDefenders || generalMode ? "general" : "chosen"]} showAll={showBestDefenders} chosenMoves={!showGeneralBestDefenders && !generalMode} {...serverRanking} />}
                 </div>
                 <p className="bottomtext">Version {PoGoAPI.getVersion()}</p>
                 <p className="linktext">Pokémon GO API used: <a className="link" href="https://github.com/pokemon-go-api/pokemon-go-api">mario6700-pogo</a> and <a className="link" href="https://www.pokebattler.com">PokéBattler</a></p>
