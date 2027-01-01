@@ -137,7 +137,7 @@ export default function WhatsNewPage() {
                                     
                                     return (    
                                     <Card key={index} className={"mb-4 flex relative flex-row relative p-4 " + EventData.EventRefBgColor(event[1])[0] + " rounded-lg " + EventData.EventRefBgColor(event[1])[1]}>
-                                        <Badge variant="secondary" className={"absolute text-xs top-0 right-0 rounded-tr-lg rounded-bl-lg bg-black hover:bg-black px-1"}>
+                                        <Badge variant="secondary" className={"absolute text-xs top-0 right-0 rounded-tr-lg rounded-bl-lg bg-black hover:bg-black px-1 text-white"}>
                                             {EventData.EventDifficulty(event[1])}⭐
                                         </Badge>
                                         <div className="z-10">
