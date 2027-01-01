@@ -16,7 +16,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
 import { Type } from "lucide-react";
 import WeaknessResistanceTable from "./WeaknessResistanceTable";
 import { PokeboxButton } from "./ImportFromPokeboxDial";
-import { PBPokemonData } from "./PokemonData";
+import type { SlotPokemon } from "../../lib/pokebox/pokemon";
 
 
 interface SearchBarAttackerProps {
@@ -38,6 +38,7 @@ interface SearchBarAttackerProps {
   paramsLoaded?: boolean;
   allTypes?: any;
   memberSlot?: number;
+  onPokebox?: (picks: SlotPokemon[], first: number) => void;
 }
 
 export default function SearchBarAttacker({ 
@@ -58,7 +59,8 @@ export default function SearchBarAttacker({
     initialValues,
     paramsLoaded,
     allTypes,
-    memberSlot
+    memberSlot,
+    onPokebox
   }: SearchBarAttackerProps, ) {
 
     const raidModeLevelMultiplier = PoGoAPI.convertStats([40, 15, 15, 15], raidMode)[0];
@@ -397,7 +399,8 @@ export default function SearchBarAttacker({
   }, [selectedBonuses]);
 
   useEffect(() => {
-    onChangedMegaLevel(megaLevel, memberSlot);
+    // Before the address is read, this would write level 1 over the level in it.
+    if (paramsLoaded) onChangedMegaLevel(megaLevel, memberSlot);
   }, [megaLevel]);
 
 
@@ -461,109 +464,6 @@ export default function SearchBarAttacker({
     a.click();
     URL.revokeObjectURL(url);
   }
-
-    const importPokemonFromPokebox = async (pokemonData: PBPokemonData) => {
-        setIsImporting(true);
-        setError(null);
-
-        const waitForImportSync = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-
-        try {
-          const importedPokemon = PoGoAPI.getPokemonPBByID(pokemonData.highestMegaForm == "" ? pokemonData.pokemonId : pokemonData.highestMegaForm, pokemonList)[0];
-          if (!importedPokemon) {
-            setError("The selected Pokémon is not available in the current Pokémon list.");
-            return;
-          }
-
-          const importedStats = [
-            pokemonData.stats.level,
-            pokemonData.stats.atk,
-            pokemonData.stats.def,
-            pokemonData.stats.hp,
-          ];
-          const importedMaxMoves = [pokemonData.max.attack, pokemonData.max.guard, pokemonData.max.spirit];
-          const importedQuickMove = pokemonData.fastAttackId;
-          let importedChargedMove = pokemonData.chargedAttackId;
-          const importedSecondChargedMove = pokemonData.secondChargedAttackId ?? "";
-
-          const quickMoveData = PoGoAPI.getMovePBByID(importedQuickMove, allMoves);
-
-          const availableQuickMoves = importedPokemon.quickMoves.concat(importedPokemon.eliteQuickMove);
-          const availableChargedMoves = importedPokemon.cinematicMoves.concat(importedPokemon.eliteCinematicMove);
-
-          if (!availableQuickMoves.includes(importedQuickMove)) {
-            setError("The selected Quick Move is not available for this Pokémon.");
-            return;
-          }
-          const hasMegaChargedMove = PoGoAPI.HasMegaChargedMove(importedPokemon.pokemonId, pokemonData.megaLevel);
-          const isMegaChargedMove = (hasMegaChargedMove || "").startsWith(importedChargedMove) && importedChargedMove.includes("_PLUS");
-
-          if (!availableChargedMoves.includes(importedChargedMove)) {
-            setError("The selected Charged Move is not available for this Pokémon.");
-            return;
-          } 
-          if (importedSecondChargedMove && !availableChargedMoves.includes(importedSecondChargedMove)) {
-            setError("The selected Second Charged Move is not available for this Pokémon.");
-            return;
-          }
-
-          if (isMegaChargedMove) {
-            let endsWithNumber = importedChargedMove.match(/\d+$/);
-            if (endsWithNumber) {
-              importedChargedMove = importedChargedMove;
-            } else {
-              importedChargedMove = importedChargedMove + "_" + pokemonData.megaLevel;
-            }
-          }
-
-          const chargedMoveData = PoGoAPI.getMovePBByID(importedChargedMove, allMoves);
-          const secondChargedMoveData = importedSecondChargedMove
-            ? PoGoAPI.getMovePBByID(importedSecondChargedMove, allMoves)
-            : null;
-
-          await searchPokemonInit(importedPokemon, false);
-          await waitForImportSync(80);
-          handleStatsSelect(importedStats, false);
-          await waitForImportSync(80);
-          handleQuickMoveSelect(importedQuickMove, quickMoveData, false);
-          await waitForImportSync(80);
-          handleChargedMoveSelect(chargedMoveData.moveId, chargedMoveData, false);
-          handleChargedMoveSelect(secondChargedMoveData?.moveId ?? "", secondChargedMoveData, false, true);
-          setImportMaxMove(importedMaxMoves);
-          await waitForImportSync(120);
-
-          const newSearchParams = new URLSearchParams(window.location.search);
-          const pokemonKey = slot === 1 ? `attacker${memberSlot}` : "defender";
-          const statsKey = slot === 1 ? `attacker_stats${memberSlot}` : "defender_stats";
-          const quickMoveKey = slot === 1 ? `attacker_fast_attack${memberSlot}` : "defender_fast_attack";
-          const chargedMoveKey = slot === 1 ? `attacker_cinematic_attack${memberSlot}` : "defender_cinematic_attack";
-          const megaLevelKey = slot === 1 ? `attacker_megalevel${memberSlot}` : "defender_megalevel";
-          const secondChargedMoveKey = slot === 1 ? `attacker_cinematic_attack${memberSlot}_2` : "defender_cinematic_attack_2";
-          if (importedSecondChargedMove) {
-            newSearchParams.set(secondChargedMoveKey, importedSecondChargedMove);
-          } else {
-            newSearchParams.delete(secondChargedMoveKey);
-          }
-
-          newSearchParams.set(pokemonKey, importedPokemon.pokemonId);
-          newSearchParams.set(statsKey, importedStats.join(","));
-          newSearchParams.set(quickMoveKey, importedQuickMove);
-          newSearchParams.set(chargedMoveKey, importedChargedMove);
-
-          PoGoAPI.updateSearchParams(newSearchParams, pathname);
-
-          setTimeout(() => {
-            if (hasMegaChargedMove) {
-              setMegaLevel(pokemonData.megaLevel);
-              setMegaChargedMove(hasMegaChargedMove);
-            }
-          }, 100);
-        } finally {
-          setTimeout(() => {
-            setIsImporting(false);
-          }, 250);
-        }
-    }
 
   const importPokemon = async () => {
       const input = document.createElement("input");
@@ -744,8 +644,8 @@ export default function SearchBarAttacker({
         <Button onClick={searchPokemon} className="mt-4 mb-2 mr-2 text-white">Search</Button>
         {slot === 1 && (<Button onClick={exportPokemon} className="mb-2 mr-2 text-white">Export</Button>)}
         {slot === 1 && (<Button onClick={importPokemon} className=" mb-2 mr-2 text-white">Import</Button>)}
-        {slot === 1 && (<PokeboxButton imageLinks={assets} englishText={allEnglishText} allMoves={allMoves} onSelectPokemon={importPokemonFromPokebox} />)}
       </div>
+      {onPokebox && memberSlot && <PokeboxButton kind="raid" slot={memberSlot} teamSize={6} pokemonList={pokemonList} allMoves={allMoves} imageLinks={assets} englishText={allEnglishText} onFill={onPokebox} />}
       {loading || isImporting && (
         <div className="flex flex-col items-center justify-center space-y-2 mt-4">
           <Image unoptimized src="https://i.imgur.com/aIGLQP3.png" alt="Favicon" className="inline-block mr-2 favicon" width={32} height={32} />
