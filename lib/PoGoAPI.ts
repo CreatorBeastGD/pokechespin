@@ -3104,17 +3104,17 @@ export class PoGoAPI {
     }
 
     static async advancedSimulationMultiTeam(
-        attacker: any, 
+        attacker: any,
         defender: any,
-        quickMoveAttacker: any, 
-        chargedMoveAttacker: any, 
-        quickMoveDefender: any, 
-        chargedMoveDefender: any, 
-        attackerStats: any, 
+        quickMoveAttacker: any,
+        chargedMoveAttacker: any,
+        quickMoveDefender: any,
+        chargedMoveDefender: any,
+        attackerStats: any,
         defenderStats: any,
-        raidMode: any, 
-        bonusAttacker: any, 
-        bonusDefender: any, 
+        raidMode: any,
+        bonusAttacker: any,
+        bonusDefender: any,
         teamCount: any,
         allTypes: any,
         avoids?: any,
@@ -3125,386 +3125,49 @@ export class PoGoAPI {
         boost: string = "none",
         energyResolveBug: boolean = true
     ) {
-        if (raidMode !== "normal") {
-            defenderStats = this.convertStats(defenderStats, raidMode);
-        }
+        const secondChargedMoves = Array(attacker.length).fill(null);
+        const simulation = await this.RaidSimulatorSTATUS(
+            attacker,
+            defender,
+            quickMoveAttacker,
+            chargedMoveAttacker,
+            secondChargedMoves,
+            quickMoveDefender,
+            chargedMoveDefender,
+            attackerStats,
+            defenderStats,
+            raidMode,
+            bonusAttacker,
+            bonusDefender,
+            teamCount,
+            allTypes,
+            avoids,
+            relobbyTime,
+            enraged,
+            peopleCount,
+            partyPower,
+            boost,
+            energyResolveBug,
+            null,
+            undefined,
+            partyPower,
+            Math.max(1, Math.floor(Number(peopleCount) || 1)),
+            true
+        );
 
-        teamCount = attacker.length;
-        //console.log("Team count: " + teamCount);
-
-        //console.log(bonusAttacker);
-
-        let partyPowerCounter = 0;
-        let partyPowerLimit = (partyPower ? (peopleCount === 2 ? 18 : (peopleCount === 3 ? 9 : (peopleCount > 3 ? 6 : -1))) : -1);
-        let partyPowerActivated = false;
-
-        let time = 1;
-
-        // Damage window start, will be -1 if the attacker is not casting a move
-        let attackerDamageStart = -1;
-        let defenderDamageStart = -1;
-
-
-        let attackerEnergy = Array(teamCount).fill(0);
-        let defenderEnergy = 0;
-        let attackerHealth = Array(teamCount).fill(0).map((_, i) => Math.floor(Calculator.getEffectiveStamina(attacker[i].stats.baseStamina, attackerStats[i][3], attackerStats[i][0])));
-        let defenderHealth = Calculator.getEffectiveStaminaForRaid(defender.stats.baseStamina, defenderStats[3], defenderStats[0], raidMode);
-        
-        let attackerFaints = 0;
-        let attackerEvades = false;
-        let attackerFaint = Array(teamCount).fill(false);
-
-        let attackerDamage = 0;
-        let defenderDamage = Array(teamCount).fill(0);
-        let tdo = 0;
-        let attackerQuickAttackUses = 0;
-        let defenderQuickAttackUses = 0;
-        let attackerChargedAttackUses = 0;
-        let defenderChargedAttackUses = 0;
-
-        let currentAttackerIndex = 0;
-
-        //console.log (quickMoveAttacker, chargedMoveAttacker, quickMoveDefender, chargedMoveDefender);
-
-        let attackerMove = null;
-        let defenderMove = null;
-        
-        let battleLog = []
-
-        let firstDmgReduction = false;
-
-        const types = allTypes;
-
-        let hasEnraged = false;
-        let isEnraged = false;
-
-        let purifiedGemsCount = 0;
-
-        let purifiedGemsLimit = 5 * peopleCount;
-
-        let purifiedGemCooldown = -1;
-        
-        let simGoing = true
-
-        let multiplier = 1;
-
-        let superMegaMode = raidMode === "raid-t7-supermega";
-
-        let smChargedRequired = 0;
-        let isSuperMegaEnraged = false;
-        let isSuperMegaSubdued = false;
-        let chargedAttackFromMegaUsed = [];
-
-        if (superMegaMode) {
-            smChargedRequired = 8;
-            chargedAttackFromMegaUsed = new Array(peopleCount).fill(false);
-        }
-
-        let energyResolveCooldown = new Array(2).fill(0);
-        let indexAlternator = 0;
-
-        let neededRelobbies = 0;
-
-        const gemless = localStorage.getItem("gemless") === "true";
-
-        while (attackerDamage <= defenderHealth) {
-            // Attacker can cast a move
-            if (attackerDamageStart == -1) {
-                attackerFaint[currentAttackerIndex] = false;
-                // Defender has casted a charged move, attacker may try to evade it
-                if (avoids === true && defenderDamageStart != -1 && !attackerEvades && defenderMove != null) {
-                    const projectedDamageDefender = Math.floor(0.25 * this.getDamage(defender, attacker[currentAttackerIndex], defenderMove, types, defenderStats, attackerStats[currentAttackerIndex], bonusDefender, bonusAttacker[currentAttackerIndex], "normal", 1, boost === "bash" ? (1/Calculator.BashBoost(raidMode)) : 1));
-                
-                    if (defenderMove.energyDelta < 0 && 
-                        time < defenderDamageStart + defenderMove.damageWindowStartMs && 
-                        (projectedDamageDefender + defenderDamage[currentAttackerIndex]) < attackerHealth[currentAttackerIndex]) {
-                        // Attacker evades the move
-                        //console.log("Attacker evades the next move!")
-                        attackerEvades = true;
-                        firstDmgReduction = true;
-
-                        attackerDamageStart = -1001;
-                        for (let i = 0 ; i < peopleCount ; i++) {
-                            battleLog.push({"turn": (time + 500), "attacker": "attacker", "dodge": true, "currentAttackerIndex": currentAttackerIndex});
-                        }
-                    }
-                }
-                
-                // If the attacker is not evading, it can cast a move
-                if (!firstDmgReduction) {
-                    // Attacker can select its charged move
-                    if (attackerEnergy[currentAttackerIndex] >= -chargedMoveAttacker[currentAttackerIndex].energyDelta) {
-                        //console.log("Attacker casts a charged move at time " + time);
-                        attackerDamageStart = time - 1;
-                        attackerMove = chargedMoveAttacker[currentAttackerIndex];
-                        attackerEnergy[currentAttackerIndex] += chargedMoveAttacker[currentAttackerIndex].energyDelta;
-                        attackerChargedAttackUses++;
-                    }
-                    // Attacker will cast a quick move
-                    else {
-                        //console.log("Attacker casts a quick move at time " + time);
-                        attackerDamageStart = time - 1;
-                        
-                        attackerQuickAttackUses++;
-                        attackerMove = quickMoveAttacker[currentAttackerIndex];
-
-                        energyResolveCooldown[indexAlternator] = time + (energyResolveBug ? 600 : 1);
-                        indexAlternator = 1 - indexAlternator;
-
-                        /* Once energy resolve gets fixed, uncomment this
-                        attackerEnergy += quickMoveAttacker.energyDelta;
-                        if (attackerEnergy > 100) {
-                            attackerEnergy = 100;
-                        }
-
-                        */
-                    }
-
-                    // Attacker has a purified gem and can use it
-                    if (enraged && !gemless && (purifiedGemsCount < purifiedGemsLimit) && isEnraged && purifiedGemCooldown == -1) {
-                        for (let i = 0 ; i < peopleCount ; i++) {
-                            purifiedGemsCount++;
-                            battleLog.push({"turn": time, "attacker": "attacker", "purifiedgem": true});
-                        }
-                        purifiedGemCooldown = -5001;
-                    }
-
-                    // Attacker can activate its Party Power´
-                    if (partyPowerCounter === partyPowerLimit && !partyPowerActivated) {
-                        partyPowerActivated = true;
-                        partyPowerCounter = 0;
-                    }
-
-                    // 8 Purified gems have been used, the defender subdues
-                    if (enraged && purifiedGemsCount >= 8 && isEnraged) {
-                        isEnraged = false;
-                        //console.log("Defender subdues at time " + time);
-                        battleLog.push({"turn": time, "attacker": "defender", "subdued": true});
-                    }
-                }
-                firstDmgReduction = false;
-            }
-            // Attacker deals damage
-            if (attackerMove !== null && attackerDamageStart > -1 && time === attackerDamageStart + attackerMove.damageWindowStartMs) 
-            {
-                if (attackerMove.energyDelta < 0 && partyPowerActivated) {
-                    partyPowerActivated = false;
-                    multiplier = 2;
-                } else if (attackerMove.energyDelta >= 0 && partyPowerCounter < partyPowerLimit) {
-                    partyPowerCounter++;
-                }
-
-                for (let i = 0; i < peopleCount && simGoing; i++) {
-                    
-                    const projectedDamage = (isEnraged ? 
-                        this.getDamageEnraged(attacker[currentAttackerIndex], defender, attackerMove, types, attackerStats[currentAttackerIndex], defenderStats, bonusAttacker[currentAttackerIndex], bonusDefender, raidMode, false, multiplier * this.MegaBoostToApply(attacker, peopleCount, types, currentAttackerIndex, attackerMove.type) * (boost === "blade" ? Calculator.BladeBoost(raidMode) : (boost === "dynamic" && this.IsMega(defender.pokemonId) ? Calculator.DynamicBoost(raidMode) : 1))) : 
-                        isSuperMegaEnraged ? this.getDamage(attacker[currentAttackerIndex], defender, attackerMove, types, attackerStats[currentAttackerIndex], defenderStats, bonusAttacker[currentAttackerIndex], bonusDefender, raidMode, 0, multiplier * this.MegaBoostToApply(attacker, peopleCount, types, currentAttackerIndex, attackerMove.type) * (boost === "blade" ? Calculator.BladeBoost(raidMode) : (boost === "dynamic" && this.IsMega(defender.pokemonId) ? Calculator.DynamicBoost(raidMode) : 1)) * (1/4)) : 
-                            this.getDamage(attacker[currentAttackerIndex], defender, attackerMove, types, attackerStats[currentAttackerIndex], defenderStats, bonusAttacker[currentAttackerIndex], bonusDefender, raidMode, 0, multiplier * this.MegaBoostToApply(attacker, peopleCount, types, currentAttackerIndex, attackerMove.type) * (boost === "blade" ? Calculator.BladeBoost(raidMode) : (boost === "dynamic" && this.IsMega(defender.pokemonId) ? Calculator.DynamicBoost(raidMode) : 1)) )
-                    )
-                    tdo += projectedDamage / peopleCount;
-                    
-                    attackerDamage += projectedDamage;
-                    //console.log("Attacker deals " + projectedDamage + " damage with move " + attackerMove.moveId + " at time " + time);
-                    defenderEnergy += Math.ceil(projectedDamage / 2);
-                    if (defenderEnergy > 100) {
-                        defenderEnergy = 100;
-                    }
-                    battleLog.push({"turn": time, "attacker": "attacker", "move": attackerMove.moveId, "damage": projectedDamage, "energy": attackerEnergy[currentAttackerIndex], "stackedDamage": attackerDamage, "health": defenderHealth, "partypower": (multiplier == 2), "currentAttackerIndex": currentAttackerIndex});
-                    
-                    // The defender was a super mega raid boss and received smChargedRequired charged moves from a mega attacker. It subdues and loses 20% of its max health
-                    if (superMegaMode && isSuperMegaEnraged && attackerMove.energyDelta < 0 && this.IsMega(attacker[currentAttackerIndex].pokemonId) && !chargedAttackFromMegaUsed[i]) {
-                        chargedAttackFromMegaUsed[i] = true;
-                        smChargedRequired--;
-                        if (boost === "dynamic") smChargedRequired--;
-                        if (smChargedRequired <= 0) {
-                            isSuperMegaEnraged = false;
-                            isSuperMegaSubdued = true;
-                            //console.log("Defender subdues at time " + time);
-                            attackerDamage = attackerDamage + (defenderHealth * 0.2);
-                            battleLog.push({"turn": time, "attacker": "defender", "subdued": true, "currentAttackerIndex": currentAttackerIndex});
-                        }
-                    }
-
-                    // End of simulation
-                    if (attackerDamage >= defenderHealth) {
-                        //console.log("Defender faints at time " + time + ", end of simulation.");
-                        battleLog.push({"turn": time, "attacker": "defender", "relobby": false, "currentAttackerIndex": currentAttackerIndex});
-                        simGoing = false;
-                        break;
-                    }
-                }
-                
-                multiplier = 1;
-
-                // Defender is a shadow raid boss and reaches 60% of health, it will enrage
-                if (simGoing && enraged && ((defenderHealth - attackerDamage) / defenderHealth) <= 0.6 && !hasEnraged) {
-                    hasEnraged = true;
-                    isEnraged = true;
-                    defenderHealth = defenderHealth;
-                    //console.log("Defender enrages at time " + time);
-                    battleLog.push({"turn": time, "attacker": "defender", "enraged": true});
-                }
-
-                // Defender is a Super Mega Raid boss and reaches 80% of health, it enrages
-                if (simGoing && superMegaMode && ((defenderHealth - attackerDamage) / defenderHealth) <= 0.8 && (!isSuperMegaEnraged && !isSuperMegaSubdued)) {
-                    isSuperMegaEnraged = true;
-                    battleLog.push({"turn": time, "attacker": "defender", "enraged": true});
-                }
-
-                // Defender reaches 15% of health, it subdues
-                if (simGoing && enraged && ((defenderHealth - attackerDamage) / defenderHealth) <= 0.15 && isEnraged) {
-                    isEnraged = false;
-                    //console.log("Defender subdues at time " + time);
-                    battleLog.push({"turn": time, "attacker": "defender", "subdued": true});
-                }
-            }
-
-            // Attacker has finished casting its move
-            if (simGoing && attackerMove != null && attackerDamageStart >= 0 && time >= attackerDamageStart + attackerMove.durationMs) {
-                attackerDamageStart = -1;
-                attackerMove = null;
-                //console.log("Attacker has finished casting its move at time " + time);
-            }
-            
-            // Defender can cast a move
-            if (simGoing && defenderDamageStart == -1) {
-                defenderDamageStart = time - 1;
-                // Defender can select its charged move
-                if (defenderEnergy >= -chargedMoveDefender.energyDelta) {
-                    if (Math.random() > 0.5) {
-                        //console.log("Defender casts a charged move at time " + time);
-                        defenderMove = chargedMoveDefender;
-                        defenderEnergy += chargedMoveDefender.energyDelta;
-                        defenderChargedAttackUses++;
-                    } else {
-                        //console.log("Defender casts a quick move at time " + time);
-                        defenderMove = quickMoveDefender;
-                        defenderEnergy += quickMoveDefender.energyDelta;
-                        if (defenderEnergy > 100) {
-                            defenderEnergy = 100;
-                        }
-                        defenderQuickAttackUses++;
-                    }
-                }
-                // Defender will cast a quick move
-                else {
-                    //console.log("Defender casts a quick move at time " + time);
-                    defenderMove = quickMoveDefender;
-                    defenderEnergy += quickMoveDefender.energyDelta;
-                    if (defenderEnergy > 100) {
-                        defenderEnergy = 100;
-                    }
-                    defenderQuickAttackUses++;
-                }
-            }
-            // Defender deals damage
-            if (simGoing && defenderDamageStart > -1 && 
-                time === defenderDamageStart + defenderMove?.damageWindowStartMs) 
-            {
-                const projectedDamageDefender = ((isEnraged || isSuperMegaEnraged) ?
-                    this.getDamageEnraged(defender, attacker[currentAttackerIndex], defenderMove, types, defenderStats, attackerStats[currentAttackerIndex], bonusDefender, bonusAttacker[currentAttackerIndex], "normal", true, (boost === "bash" ? (1/Calculator.BashBoost(raidMode)) : 1)) :
-                    this.getDamage(defender, attacker[currentAttackerIndex], defenderMove, types, defenderStats, attackerStats[currentAttackerIndex], bonusDefender, bonusAttacker[currentAttackerIndex], "normal", 1, (boost === "bash" ? (1/Calculator.BashBoost(raidMode)) : 1))
-                )
-                const finalDamage = Math.floor(((attackerFaint[currentAttackerIndex]) ? 0 : (attackerEvades ? 0.25 : 1)) * projectedDamageDefender);
-                //console.log("Final damage: " + finalDamage);
-                
-                defenderDamage[currentAttackerIndex] += finalDamage
-                attackerEnergy[currentAttackerIndex] += Math.ceil(finalDamage / 2);
-                if (attackerEnergy[currentAttackerIndex] > 100) {
-                    attackerEnergy[currentAttackerIndex] = 100;
-                }
-                for (let i = 0 ; i < peopleCount ; i++) {
-                    if (defenderDamage[currentAttackerIndex] != 0) {
-                        battleLog.push({"turn": time, "attacker": "defender", "move": defenderMove.moveId, "damage": finalDamage, "energy": defenderEnergy, "stackedDamage": defenderDamage[currentAttackerIndex], "health": attackerHealth[currentAttackerIndex], "currentAttackerIndex": currentAttackerIndex});
-                    }
-                }
-                //console.log("Defender deals damage: " + (attackerFaint ? 0 : projectedDamageDefender + (attackerEvades ? " reduced x0.25" : "")) + " with move " + defenderMove.moveId + " at time " + time);
-                
-                attackerEvades = false;
-                // Attacker faints
-                if (defenderDamage[currentAttackerIndex] >= attackerHealth[currentAttackerIndex]) {
-                    attackerEnergy[currentAttackerIndex] = 0;
-                    //console.log("Attacker faints at time " + time);
-                    attackerFaints++;
-                    defenderDamage[currentAttackerIndex] = 0;
-                    attackerFaint[currentAttackerIndex] = true;
-                    attackerMove = null;
-                    // Attacker has a 1.5 second delay before the next attacker is sent.
-                    // If the attacker faints teamCount times, the attacker will have a 10 second delay before the next attacker is sent.
-                    if ((!attackerFaint.includes(false))) {
-                        battleLog.push({"turn": time, "attacker": "attacker", "relobby": true, "tdo": tdo, "currentAttackerIndex": currentAttackerIndex});
-                        neededRelobbies++;
-                        //console.log("Attacker has a 8 second delay before the next attacker is sent.");
-                        attackerDamageStart = (relobbyTime * -1000) - 1;
-                        attackerFaint = Array(teamCount).fill(false);
-                    } else {
-                        battleLog.push({"turn": time, "attacker": "attacker", "relobby": false, "tdo": tdo, "currentAttackerIndex": currentAttackerIndex});
-                        attackerDamageStart = -1001;
-                    }
-                    currentAttackerIndex = (currentAttackerIndex + 1) % teamCount;
-                    tdo = 0;
-                }
-            }
-            // Defender has finished casting its move
-            if (simGoing && defenderMove !== null && time >= defenderDamageStart + defenderMove.durationMs) {
-                defenderDamageStart = (Math.floor(Math.random() * 2) * -500) - 2000;
-                defenderMove = null;
-
-            }
-
-            if (energyResolveCooldown[0] == time) {
-                attackerEnergy[currentAttackerIndex] += quickMoveAttacker[currentAttackerIndex].energyDelta;
-                if (attackerEnergy[currentAttackerIndex] > 100) {
-                    attackerEnergy[currentAttackerIndex] = 100;
-                }
-            }
-
-            if (energyResolveCooldown[1] == time) {
-                attackerEnergy[currentAttackerIndex] += quickMoveAttacker[currentAttackerIndex].energyDelta;
-                if (attackerEnergy[currentAttackerIndex] > 100) {
-                    attackerEnergy[currentAttackerIndex] = 100;
-                }
-            }
-
-
-            if (defenderDamageStart < -1) {
-                defenderDamageStart++;
-            }
-            if (attackerDamageStart < -1) {
-                attackerDamageStart++;
-            }
-            if (purifiedGemCooldown < -1) {
-                purifiedGemCooldown++;
-            }
-            time++;
-            if (!simGoing) {
-                break;
-            }
-        }
-
-        console.log("sim done")
-
-        return {time, attackerQuickAttackUses, attackerChargedAttackUses, defenderQuickAttackUses, defenderChargedAttackUses, battleLog, attackerFaints, attackerDamage, neededRelobbies};
-        
-
-        // In a raid battle, the defender is the raid boss
-
-        // A raid boss will attack each 1.5/2.5 seconds, chosen randomly
-
-        // Raid Boss has an energy bar of 100, and will have a 50% chance of using a charged move when it has enough energy
-
-        // Each attack has a damage window start and end time, which is the time in which the attack will deal damage
-
-        // Each Pokemon will attack when the damage window is open, and will deal damage based on the damage window
-
-        // damage window parameter on attacks are attack.damageWindowStartMs and attack.damageWindowEndMs
-
-        // When the attacker faints, he will have a 1.5 second delay before the next attacker is sent
-
-        // Both Pokémon will gain energy based on the energyDelta of the attack
-        
-        // Both Pokémon will gain 50% energy of the damage taken (1 energy per 2 damage taken)
-
+        return {
+            time: simulation.time * 1000,
+            attackerQuickAttackUses: simulation.attackerQuickAttackUses,
+            attackerChargedAttackUses: simulation.attackerChargedAttackUses,
+            defenderQuickAttackUses: simulation.defenderQuickAttackUses,
+            defenderChargedAttackUses: simulation.defenderChargedAttackUses,
+            battleLog: simulation.battleLog,
+            attackerFaints: simulation.attackerFaints,
+            attackerDamage: simulation.attackerDamage,
+            neededRelobbies: simulation.neededRelobbies,
+            success: simulation.success,
+            statusLog: simulation.log,
+        };
     }
 
     static sumAllElements(arr: any[][]) {
@@ -5458,14 +5121,38 @@ export class PoGoAPI {
         advEffects: string = "none",
         enableEnergyResolveBug: boolean = true,
         allMoves?: any,
-        roles?: string[]
+        roles?: string[],
+        groupPartyPower: boolean = false,
+        groupSizeOverride: number = 1,
+        groupRaidMechanics: boolean = false
     ) {
         let gamestatus: RaidStatus | null = null;
+        const groupSize = Math.max(1, Math.floor(Number(groupSizeOverride) || 1));
+        const partyPowerLimit = groupPartyPower
+            ? (groupSize === 2 ? 18 : (groupSize === 3 ? 9 : (groupSize > 3 ? 6 : -1)))
+            : -1;
+        let attackerFaints = 0;
+        let neededRelobbies = 0;
+        let attackerQuickAttackUses = 0;
+        let attackerChargedAttackUses = 0;
+        const battleLog: any[] = [];
+        const superMegaState = {remaining: 8, usedMegaIndices: new Set<number>()};
+        const purifiedGemsLimit = 5 * groupSize;
+        const gemless = localStorage.getItem("gemless") === "true";
+        let purifiedGemsCount = 0;
+        let nextPurifiedGemTime = -1;
 
         // Quién acaba de lanzar un cargado (null si después ha hecho otra cosa)
         let lanzadoPor: number | null = null;
 
         const ExecuteAction = (action: string) => {
+            const previousStatus = gamestatus;
+            const previousDamage = previousStatus?.allyPokemonDamage.slice() ?? [];
+            const previousActiveIndex = previousStatus?.activeAllyIndex ?? 0;
+            if (action === "relobby") neededRelobbies++;
+            if (action === "fast") attackerQuickAttackUses++;
+            if (action === "charged" || action === "charged2") attackerChargedAttackUses++;
+
             if (action.startsWith("charged")) lanzadoPor = gamestatus!.activeAllyIndex;
             else if (action !== "next") lanzadoPor = null;
             gamestatus = this.TurnBasedSimulatorAllyTurnRaid(
@@ -5487,8 +5174,90 @@ export class PoGoAPI {
                 allTypes,
                 allMoves,
                 relobbyTime,
-                enableEnergyResolveBug
+                enableEnergyResolveBug,
+                false,
+                groupSize,
+                groupPartyPower,
+                partyPowerLimit,
+                groupRaidMechanics,
+                superMegaState
             )
+
+            if (previousStatus) {
+                for (let i = 0; i < gamestatus.allyPokemonDamage.length; i++) {
+                    if (previousDamage[i] < gamestatus.allyPokemonMaxHealth[i]
+                        && gamestatus.allyPokemonDamage[i] >= gamestatus.allyPokemonMaxHealth[i]) {
+                        attackerFaints++;
+                        battleLog.push({
+                            turn: gamestatus.timer * 1000,
+                            attacker: "attacker",
+                            relobby: gamestatus.isRelobby === 2,
+                            tdo: gamestatus.allyTDO.reduce((sum, damage) => sum + damage, 0),
+                            currentAttackerIndex: i
+                        });
+                    }
+                }
+
+                const addedLogEntry = gamestatus.simulationLog.length > previousStatus.simulationLog.length;
+                const event = addedLogEntry
+                    ? gamestatus.simulationLog[gamestatus.simulationLog.length - 1]
+                    : null;
+                if (event) {
+                    if (!previousStatus.enrage && gamestatus.enrage) {
+                        battleLog.push({turn: event.turn * 1000, attacker: "defender", enraged: true});
+                    } else if (previousStatus.enrage && !gamestatus.enrage && gamestatus.isSubdued) {
+                        battleLog.push({turn: event.turn * 1000, attacker: "defender", subdued: true});
+                    }
+                    if (event.lastDamageDoneToEnemy > 0) {
+                        const move = event.landedMove?.startsWith("c")
+                            ? (event.landedMove.startsWith("c2")
+                                ? attackersSecondCinematicMove[event.landedMoveIndex ?? event.activeAllyIndex]
+                                : attackersCinematicMove[event.landedMoveIndex ?? event.activeAllyIndex])
+                            : attackersQuickMove[event.landedMoveIndex ?? event.activeAllyIndex];
+                        battleLog.push({
+                            turn: event.turn * 1000,
+                            attacker: "attacker",
+                            move: move?.moveId,
+                            damage: event.lastDamageDoneToEnemy,
+                            energy: gamestatus.allyEnergy[event.landedMoveIndex ?? event.activeAllyIndex],
+                            stackedDamage: gamestatus.enemyPokemonDamage,
+                            health: gamestatus.enemyPokemonMaxHealth,
+                            partypower: event.partyPowerWasUsed,
+                            currentAttackerIndex: event.landedMoveIndex ?? event.activeAllyIndex
+                        });
+                    }
+                    if (event.lastDamageReceivedFromEnemy > 0) {
+                        const index = previousActiveIndex;
+                        battleLog.push({
+                            turn: event.turn * 1000,
+                            attacker: "defender",
+                            move: event.currentEnemyMoveId,
+                            damage: event.lastDamageReceivedFromEnemy,
+                            energy: gamestatus.enemyEnergy,
+                            stackedDamage: gamestatus.allyPokemonDamage[index],
+                            health: gamestatus.allyPokemonMaxHealth[index],
+                            currentAttackerIndex: index
+                        });
+                    }
+                    if (event.landedMove === "d") {
+                        battleLog.push({
+                            turn: event.turn * 1000,
+                            attacker: "attacker",
+                            dodge: true,
+                            currentAttackerIndex: event.activeAllyIndex
+                        });
+                    }
+                    if (event.isRelobbying && !previousStatus.simulationLog[previousStatus.simulationLog.length - 1]?.isRelobbying) {
+                        battleLog.push({
+                            turn: event.turn * 1000,
+                            attacker: "attacker",
+                            relobby: true,
+                            tdo: gamestatus.allyTDO.reduce((sum, damage) => sum + damage, 0),
+                            currentAttackerIndex: event.activeAllyIndex
+                        });
+                    }
+                }
+            }
         }
 
         //Se inicializa el GS
@@ -5634,6 +5403,29 @@ export class PoGoAPI {
         };
 
         while ((gamestatus!.enemyPokemonDamage < gamestatus!.enemyPokemonMaxHealth) && !gamestatus!.timeout) {
+            if (groupRaidMechanics && raidMode.endsWith("shadow") && !gemless && gamestatus!.enrage
+                && purifiedGemsCount < purifiedGemsLimit && gamestatus!.timer >= nextPurifiedGemTime) {
+                for (let i = 0; i < groupSize; i++) {
+                    purifiedGemsCount++;
+                    battleLog.push({
+                        turn: gamestatus!.timer * 1000,
+                        attacker: "attacker",
+                        purifiedgem: true,
+                        currentAttackerIndex: gamestatus!.activeAllyIndex
+                    });
+                }
+                nextPurifiedGemTime = gamestatus!.timer + 5;
+                if (purifiedGemsCount >= 8) {
+                    gamestatus!.enrage = false;
+                    gamestatus!.isSubdued = true;
+                    battleLog.push({
+                        turn: gamestatus!.timer * 1000,
+                        attacker: "defender",
+                        subdued: true,
+                        currentAttackerIndex: gamestatus!.activeAllyIndex
+                    });
+                }
+            }
 
             const esCargado = !!gamestatus!.enemyActiveMove?.isCharged;
             const cooldownRival = gamestatus!.enemyCooldown;
@@ -5844,6 +5636,15 @@ export class PoGoAPI {
             totalTDO: gamestatus!.allyTDO,
             turns: gamestatus!.allyActiveTurns,
             log: gamestatus!.simulationLog,
+            time: gamestatus!.timer,
+            attackerDamage: gamestatus!.enemyPokemonDamage,
+            attackerFaints,
+            neededRelobbies,
+            attackerQuickAttackUses,
+            attackerChargedAttackUses,
+            defenderQuickAttackUses: gamestatus!.enemyQuickAttackUses,
+            defenderChargedAttackUses: gamestatus!.enemyChargedAttackUses,
+            battleLog,
         };
     }
 
@@ -5947,6 +5748,11 @@ export class PoGoAPI {
         relobbyTimer: number = 8,
         enableEnergyResolveBug: boolean = true,
         enableSubstitute: boolean = false,
+        groupSize: number = 1,
+        groupPartyPower: boolean = false,
+        partyPowerLimit: number = -1,
+        groupRaidMechanics: boolean = false,
+        superMegaState: {remaining: number; usedMegaIndices: Set<number>} = {remaining: 8, usedMegaIndices: new Set<number>()},
     ) {
         //console.log(attackerMaxMoves)
         // Setup gamestatus if first turn
@@ -5984,10 +5790,17 @@ export class PoGoAPI {
         defenderBonuses[0] = attackersBonuses[0][0];
 
         gamestatus.lastAllyDamageDone = 0;
+        gamestatus.partyPowerWasUsed = false;
         
         if (order === "init") {
             gamestatus.allyPokemonMaxHealth = [];
             for (let i = 0 ; i < attackers.length ; i++) {
+                const attackerMoveBonuses = [
+                    weather,
+                    this.isShadow(attackers[i].pokemonId),
+                    false,
+                    groupSize > 1 ? attackersBonuses[i][3] : 0
+                ];
                 gamestatus.allyPokemonMaxHealth.push(Math.floor(Calculator.getEffectiveStamina(attackers[i].stats.baseStamina, attackersStats[i][3], attackersStats[i][0])));
 
                 gamestatus.allyDamageValues.push([
@@ -5998,10 +5811,10 @@ export class PoGoAPI {
                         types,
                         attackersStats[i],
                         defenderStats,
-                        [weather, this.isShadow(attackers[i].pokemonId), false, 0],
+                        attackerMoveBonuses,
                         defenderBonuses,
                         raidMode, 1,
-                        (gamestatus.enrage ? (raidMode.endsWith("supermega") ? (1/4) : (1/3)) : 1)*(advEffects === "blade" ? Calculator.BladeBoost(raidMode) : (advEffects === "dynamic" && this.IsMega(defender.pokemonId) ? Calculator.DynamicBoost(raidMode) : 1)) * this.MegaBoostToApply(attackers, 1, types, i, attackersQuickMove[i].type)
+                        (gamestatus.enrage ? (raidMode.endsWith("supermega") ? (1/4) : (1/3)) : 1)*(advEffects === "blade" ? Calculator.BladeBoost(raidMode) : (advEffects === "dynamic" && this.IsMega(defender.pokemonId) ? Calculator.DynamicBoost(raidMode) : 1)) * this.MegaBoostToApply(attackers, groupSize, types, i, attackersQuickMove[i].type)
                     )),
                     Math.floor(this.getDamage(
                         attackers[i],
@@ -6010,10 +5823,10 @@ export class PoGoAPI {
                         types,
                         attackersStats[i],
                         defenderStats,
-                        [weather, this.isShadow(attackers[i].pokemonId), false, 0],
+                        attackerMoveBonuses,
                         defenderBonuses,
                         raidMode, 1,
-                        (gamestatus.enrage ? (raidMode.endsWith("supermega") ? (1/4) : (1/3)) : 1)*(advEffects === "blade" ? Calculator.BladeBoost(raidMode) : (advEffects === "dynamic" && this.IsMega(defender.pokemonId) ? Calculator.DynamicBoost(raidMode) : 1)) * this.MegaBoostToApply(attackers, 1, types, i, attackersCinematicMove[i].type)
+                        (gamestatus.enrage ? (raidMode.endsWith("supermega") ? (1/4) : (1/3)) : 1)*(advEffects === "blade" ? Calculator.BladeBoost(raidMode) : (advEffects === "dynamic" && this.IsMega(defender.pokemonId) ? Calculator.DynamicBoost(raidMode) : 1)) * this.MegaBoostToApply(attackers, groupSize, types, i, attackersCinematicMove[i].type)
                     )),
                     attackersSecondCinematicMove[i] != null ?
                     Math.floor(this.getDamage(
@@ -6023,10 +5836,10 @@ export class PoGoAPI {
                         types,
                         attackersStats[i],
                         defenderStats,
-                        [weather, this.isShadow(attackers[i].pokemonId), false, 0],
+                        attackerMoveBonuses,
                         defenderBonuses,
                         raidMode, 1,
-                        (gamestatus.enrage ? (raidMode.endsWith("supermega") ? (1/4) : (1/3)) : 1)*(advEffects === "blade" ? Calculator.BladeBoost(raidMode) : (advEffects === "dynamic" && this.IsMega(defender.pokemonId) ? Calculator.DynamicBoost(raidMode) : 1)) * this.MegaBoostToApply(attackers, 1, types, i, attackersSecondCinematicMove[i].type)
+                        (gamestatus.enrage ? (raidMode.endsWith("supermega") ? (1/4) : (1/3)) : 1)*(advEffects === "blade" ? Calculator.BladeBoost(raidMode) : (advEffects === "dynamic" && this.IsMega(defender.pokemonId) ? Calculator.DynamicBoost(raidMode) : 1)) * this.MegaBoostToApply(attackers, groupSize, types, i, attackersSecondCinematicMove[i].type)
                     )) : 0
                 ])
 
@@ -6038,10 +5851,10 @@ export class PoGoAPI {
                         types,
                         attackersStats[i],
                         defenderStats,
-                        [weather, this.isShadow(attackers[i].pokemonId), false, 0],
+                        attackerMoveBonuses,
                         defenderBonuses,
                         raidMode, false,
-                        (advEffects === "blade" ? Calculator.BladeBoost(raidMode) : (advEffects === "dynamic" && this.IsMega(defender.pokemonId) ? Calculator.DynamicBoost(raidMode) : 1)) * this.MegaBoostToApply(attackers, 1, types, i, attackersQuickMove[i].type), raidMode.endsWith("supermega") ? 3.0 : 2.2
+                        (advEffects === "blade" ? Calculator.BladeBoost(raidMode) : (advEffects === "dynamic" && this.IsMega(defender.pokemonId) ? Calculator.DynamicBoost(raidMode) : 1)) * this.MegaBoostToApply(attackers, groupSize, types, i, attackersQuickMove[i].type), raidMode.endsWith("supermega") ? 3.0 : 2.2
                     )),
                     Math.floor(this.getDamageEnraged(
                         attackers[i],
@@ -6050,10 +5863,10 @@ export class PoGoAPI {
                         types,
                         attackersStats[i],
                         defenderStats,
-                        [weather, this.isShadow(attackers[i].pokemonId), false, 0],
+                        attackerMoveBonuses,
                         defenderBonuses,
                         raidMode, false,
-                        (advEffects === "blade" ? Calculator.BladeBoost(raidMode) : (advEffects === "dynamic" && this.IsMega(defender.pokemonId) ? Calculator.DynamicBoost(raidMode) : 1)) * this.MegaBoostToApply(attackers, 1, types, i, attackersQuickMove[i].type), raidMode.endsWith("supermega") ? 3.0 : 2.2
+                        (advEffects === "blade" ? Calculator.BladeBoost(raidMode) : (advEffects === "dynamic" && this.IsMega(defender.pokemonId) ? Calculator.DynamicBoost(raidMode) : 1)) * this.MegaBoostToApply(attackers, groupSize, types, i, attackersQuickMove[i].type), raidMode.endsWith("supermega") ? 3.0 : 2.2
                     )),
                     attackersSecondCinematicMove[i] != null ?
                     Math.floor(this.getDamageEnraged(
@@ -6063,10 +5876,10 @@ export class PoGoAPI {
                         types,
                         attackersStats[i],
                         defenderStats,
-                        [weather, this.isShadow(attackers[i].pokemonId), false, 0],
+                        attackerMoveBonuses,
                         defenderBonuses,
                         raidMode, false,
-                        (advEffects === "blade" ? Calculator.BladeBoost(raidMode) : (advEffects === "dynamic" && this.IsMega(defender.pokemonId) ? Calculator.DynamicBoost(raidMode) : 1)) * this.MegaBoostToApply(attackers, 1, types, i, attackersQuickMove[i].type), raidMode.endsWith("supermega") ? 3.0 : 2.2
+                        (advEffects === "blade" ? Calculator.BladeBoost(raidMode) : (advEffects === "dynamic" && this.IsMega(defender.pokemonId) ? Calculator.DynamicBoost(raidMode) : 1)) * this.MegaBoostToApply(attackers, groupSize, types, i, attackersQuickMove[i].type), raidMode.endsWith("supermega") ? 3.0 : 2.2
                     )) : 0
                 ])
 
@@ -6449,18 +6262,47 @@ export class PoGoAPI {
                 if (gamestatus.allyActiveMove != null) {
                     // ally deals damage
                     const damageIndex = !gamestatus.allyActiveMove.isCharged ? 0 : gamestatus.allyActiveMove.isSecondCharged ? 2 : 1;
-                    const projectedDamage = gamestatus.enrage
+                    const projectedDamagePerPlayer = gamestatus.enrage
                         ? gamestatus.allyDamageValuesEnraged[gamestatus.activeAllyIndex][damageIndex]
                         : gamestatus.allyDamageValues[gamestatus.activeAllyIndex][damageIndex];
+                    if (!gamestatus.allyActiveMove.isCharged && groupPartyPower && partyPowerLimit > 0) {
+                        gamestatus.partyPowerCounter = Math.min(partyPowerLimit, gamestatus.partyPowerCounter + groupSize);
+                        if (gamestatus.partyPowerCounter >= partyPowerLimit) {
+                            gamestatus.partyPowerActivated = true;
+                        }
+                    }
+                    const partyPowerMultiplier = gamestatus.allyActiveMove.isCharged && gamestatus.partyPowerActivated ? 2 : 1;
+                    const projectedDamage = projectedDamagePerPlayer * partyPowerMultiplier;
+                    const groupDamage = projectedDamage * groupSize;
+                    if (gamestatus.allyActiveMove.isCharged && partyPowerMultiplier === 2) {
+                        gamestatus.partyPowerActivated = false;
+                        gamestatus.partyPowerCounter = 0;
+                        gamestatus.partyPowerWasUsed = true;
+                    }
 
-                    gamestatus.allyTDO[gamestatus.activeAllyIndex] += projectedDamage;
+                    gamestatus.allyTDO[gamestatus.activeAllyIndex] += projectedDamagePerPlayer;
                     gamestatus.chargedMoveEnd = gamestatus.allyActiveMove.isCharged ? true : false;
 
-                    gamestatus.lastAllyDamageDone = projectedDamage;
+                    let superMegaSubdueDamage = 0;
+                    const activeAttacker = attackers[gamestatus.activeAllyIndex];
+                    if (groupRaidMechanics && raidMode === "raid-t7-supermega"
+                        && gamestatus.enrage && gamestatus.allyActiveMove.isCharged
+                        && this.IsMega(activeAttacker.pokemonId)
+                        && !superMegaState.usedMegaIndices.has(gamestatus.activeAllyIndex)) {
+                        superMegaState.usedMegaIndices.add(gamestatus.activeAllyIndex);
+                        superMegaState.remaining -= groupSize * (advEffects === "dynamic" ? 2 : 1);
+                        if (superMegaState.remaining <= 0) {
+                            gamestatus.enrage = false;
+                            gamestatus.isSubdued = true;
+                            superMegaSubdueDamage = gamestatus.enemyPokemonMaxHealth * 0.2;
+                        }
+                    }
 
-                    gamestatus.enemyPokemonDamage += (gamestatus.timer >= this.getRaidTime(raidMode) ? 0 : projectedDamage);
+                    gamestatus.lastAllyDamageDone = groupDamage + superMegaSubdueDamage;
 
-                    gamestatus.enemyEnergy += Math.ceil(projectedDamage / 2);
+                    gamestatus.enemyPokemonDamage += (gamestatus.timer >= this.getRaidTime(raidMode) ? 0 : groupDamage + superMegaSubdueDamage);
+
+                    gamestatus.enemyEnergy += Math.ceil(groupDamage / 2);
                     if (gamestatus.enemyEnergy > 100) {
                         gamestatus.enemyEnergy = 100;
                     }
@@ -6577,6 +6419,7 @@ export class PoGoAPI {
             allyEnergy: gamestatus.allyEnergy[gamestatus.activeAllyIndex] + "/100",
             enemyHP: gamestatus.enemyPokemonMaxHealth - gamestatus.enemyPokemonDamage + "/" + gamestatus.enemyPokemonMaxHealth,
             hasUsedChargedMove: gamestatus.chargedMoveEnd,
+            partyPowerWasUsed: gamestatus.partyPowerWasUsed,
             allyMessage: gamestatus.allyCurrentMessage?.message || null,
             enemyMessage: gamestatus.enemyCurrentMessage?.message || null,
             currentEnemySelectedType: gamestatus.lastEnemyMoveType?.split("_").pop()?.toLowerCase() || null,
@@ -6585,6 +6428,7 @@ export class PoGoAPI {
             receivedDodgedDamage: false,
             lastDamageReceivedFromEnemy: gamestatus.lastEnemyDamageReceived,
             lastDamageDoneToEnemy: gamestatus.lastAllyDamageDone,
+            currentEnemyMoveId: gamestatus.lastEnemyMoveId,
         });
 
 
@@ -6685,8 +6529,14 @@ export class PoGoAPI {
                     let proDamageReal = projectedDamage;
 
                     gamestatus.lastEnemyDamageReceived = proDamageReal;
+                    gamestatus.lastEnemyMoveId = gamestatus.enemyActiveMove?.move.moveId ?? null;
                     gamestatus.enemyAttackWasDodged = gamestatus.damageReduction < 1 ? true : false;
                     gamestatus.enemyAttackAmount = gamestatus.enemyAttackAmount + 1;
+                    if (gamestatus.enemyActiveMove?.isCharged) {
+                        gamestatus.enemyChargedAttackUses++;
+                    } else {
+                        gamestatus.enemyQuickAttackUses++;
+                    }
                     gamestatus.allyDodgeTurn = 0;
                     if (!gamestatus.enemyActiveMove?.isCharged) {
                         gamestatus.enemyEnergy += gamestatus.enemyActiveMove?.move.energyDelta || 0;
@@ -7537,6 +7387,7 @@ export class PoGoAPI {
             allyEnergy: gamestatus.allyEnergy[gamestatus.activeAllyIndex] + "/100",
             enemyHP: gamestatus.enemyPokemonMaxHealth - gamestatus.enemyPokemonDamage + "/" + gamestatus.enemyPokemonMaxHealth,
             hasUsedChargedMove: gamestatus.chargedMoveEnd,
+            partyPowerWasUsed: gamestatus.partyPowerWasUsed,
             allyMessage: gamestatus.allyCurrentMessage?.message || null,
             enemyMessage: gamestatus.enemyCurrentMessage?.message || null,
             currentEnemySelectedType: gamestatus.enemyActiveMove?.move.type || null,
@@ -7545,6 +7396,7 @@ export class PoGoAPI {
             receivedDodgedDamage: gamestatus.enemyAttackWasDodged,
             lastDamageReceivedFromEnemy: gamestatus.lastEnemyDamageReceived,
             lastDamageDoneToEnemy: gamestatus.lastAllyDamageDone,
+            currentEnemyMoveId: gamestatus.lastEnemyMoveId,
         });
 
 

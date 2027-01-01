@@ -10,6 +10,7 @@ import { Progress } from "./ui/progress";
 import { Slider } from "./ui/slider";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import Image from "next/image";
+import { Calculator } from "../../lib/calculations";
 
 export default function CalculateButtonSimulateAdvanced({
   attacker,
@@ -57,11 +58,38 @@ export default function CalculateButtonSimulateAdvanced({
   const [relobbyTime, setRelobbyTime] = useState<number>(parseInt(searchParams.get("relobby_time") ?? "8"));
   const [avoidCharged, setAvoidCharged] = useState<boolean>(searchParams.get("can_dodge") === "true");
   const [attackerDamage, setAttackerDamage] = useState<number>(0);
+  const [simulationSuccess, setSimulationSuccess] = useState<boolean>(false);
+  const [bestLog, setBestLog] = useState<any[] | null>(null);
+  const [showLog, setShowLog] = useState<boolean>(false);
+  const [dataShow, setDataShow] = useState<number | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
   const [visibleEntries, setVisibleEntries] = useState(50);
   const [peopleCount, setPeopleCount] = useState<number>(parseInt(searchParams.get("teams_number") ?? "1"));
   const [partyPower, setPartyPower] = useState<boolean>(searchParams.get("party_power") === "true");
   const [energyResolveBug, setEnergyResolveBug] = useState<boolean>(searchParams.get("energy_resolve_bug") === "true");
+
+  const colors = ["from-red-500", "from-blue-500", "from-green-500", "from-yellow-500", "from-purple-500", "from-pink-500"];
+  const opaqueColors = ["bg-red-500/20", "bg-blue-500/20", "bg-green-500/20", "bg-yellow-500/20", "bg-purple-500/20", "bg-pink-500/20"];
+  const typeColors: Record<string, string> = {
+    normal: "text-normal",
+    fighting: "text-fighting",
+    flying: "text-flying",
+    poison: "text-poison",
+    ground: "text-ground",
+    rock: "text-rock",
+    bug: "text-bug",
+    ghost: "text-ghost",
+    steel: "text-steel",
+    fire: "text-fire",
+    water: "text-water",
+    grass: "text-grass",
+    electric: "text-electric",
+    psychic: "text-psychic",
+    ice: "text-ice",
+    dragon: "text-dragon",
+    dark: "text-dark",
+    fairy: "text-fairy",
+  };
   
   useEffect(() => {
     const loadParams = () => {
@@ -103,12 +131,25 @@ export default function CalculateButtonSimulateAdvanced({
     setVisibleEntries(50);
   }
 
+  const textTypeColor = (type: string | null) => typeColors[type ?? ""] || "text-gray-500";
+  const hpColor = (percentage: number) => percentage > 0.5 ? "bg-green-500" : percentage > 0.2 ? "bg-yellow-500" : "bg-red-500";
+  const enemyHpColor = (percentage: number) => percentage > 0.5 ? "bg-green-500" : percentage > 0.25 ? "bg-yellow-500" : "bg-red-500";
+
+  const hpPercentage = (hp: string) => {
+    const [current, maximum] = hp.split("/").map(Number);
+    return maximum > 0 ? Math.max(0, Math.min(100, current / maximum * 100)) : 0;
+  };
+
   useEffect(() => {
     setTime(0);
     setRelobby(0);
     setQau(0);
     setCau(0);
     setGraphic(null);
+    setSimulationSuccess(false);
+    setBestLog(null);
+    setShowLog(false);
+    setDataShow(null);
 
   }, [attacker, defender, quickMove, chargedMove, bonusAttacker, bonusDefender, attackerStats, defenderStats, raidMode, quickMoveDefender, chargedMoveDefender, boost]);
 
@@ -159,10 +200,13 @@ export default function CalculateButtonSimulateAdvanced({
         return 
       }
     }
+    setBestLog(null);
+    setShowLog(false);
+    setDataShow(null);
     setLoading(true);
     // Both should have the same weather boost.
     const defenderBonusesMod = [bonusAttacker[0][0], bonusDefender[1], raidMode === "normal" ? bonusDefender[2] : false, raidMode === "normal" ? bonusDefender[3] : 0];
-    const {time, attackerQuickAttackUses, attackerChargedAttackUses, defenderQuickAttackUses, defenderChargedAttackUses, battleLog, attackerFaints, attackerDamage, neededRelobbies} = 
+    const {time, attackerQuickAttackUses, attackerChargedAttackUses, defenderQuickAttackUses, defenderChargedAttackUses, battleLog, attackerFaints, attackerDamage, neededRelobbies, success, statusLog} =
       await PoGoAPI.advancedSimulationMultiTeam(attacker, defender, quickMove, chargedMove, quickMoveDefender, chargedMoveDefender, attackerStats, defenderStats, raidMode, bonusAttacker, defenderBonusesMod, teamCount, allTypes, avoidCharged, relobbyTime, raidMode.endsWith("shadow"), peopleCount, partyPower, boost, energyResolveBug);
     setLoading(false);
     setVisibleEntries(50);
@@ -172,7 +216,9 @@ export default function CalculateButtonSimulateAdvanced({
     setCau({attackerChargedAttackUses, defenderChargedAttackUses});
     setFaints(attackerFaints);
     setGraphic(battleLog);
+    setBestLog(statusLog);
     setAttackerDamage(attackerDamage);
+    setSimulationSuccess(success);
   };
 
   const handleSwitch = (checked: boolean, handle: any) => {
@@ -215,8 +261,12 @@ export default function CalculateButtonSimulateAdvanced({
   } , [raidMode]);
 
   const getRequiredPeople = (raidMode: string) => {
+    if (simulationSuccess) {
+        return (( ((time ?? 0) / 1000) / PoGoAPI.getRaidTime(raidMode))*peopleCount).toFixed(3);
+    } else {
+        return (Calculator.getRaidBossHP(raidMode) / (Calculator.getRaidBossHP(raidMode) - bestLog![bestLog!.length - 1].enemyHP.split("/")[0])).toFixed(3);
+    }
     
-    return (( ((time ?? 0) / 1000) / PoGoAPI.getRaidTime(raidMode))*peopleCount).toFixed(2);
   }
 
   function handleRelobbyTime(value: number[]): void {
@@ -258,7 +308,7 @@ export default function CalculateButtonSimulateAdvanced({
       {!loading && time !== 0 && attacker && defender && quickMove && chargedMove && quickMoveDefender && chargedMoveDefender && (
         <div className="mt-4 space-y-4">
           <p>
-            This team takes {((time ?? 0) / 1000).toFixed(1)} seconds to defeat {raidMode === "normal" ? "" : raidSurname(raidMode) + " Raid Boss"} <span className="font-bold">{PoGoAPI.getPokemonNamePB(defender.pokemonId, allEnglishText)}</span> under {bonusAttacker[0][0].toLowerCase().replaceAll("_", " ")} weather and Friendship Level {bonusAttacker[0][3]} bonus{partyPower && (peopleCount > 1) && " with Party Power activated"}{boost === "blade" && " with Behemoth Blade Adventure Effect"}{boost === "bash" && " with Behemoth Bash Adventure Effect"}.
+            {simulationSuccess ? "This team defeats" : "This team fails to defeat"} {raidMode === "normal" ? "" : raidSurname(raidMode) + " Raid Boss"} <span className="font-bold">{PoGoAPI.getPokemonNamePB(defender.pokemonId, allEnglishText)}</span> {simulationSuccess ? "in" : "within"} {((time ?? 0) / 1000).toFixed(1)} seconds under {bonusAttacker[0][0].toLowerCase().replaceAll("_", " ")} weather{peopleCount > 1 && ` and Friendship Level ${bonusAttacker[0][3]} bonus`}{partyPower && (peopleCount > 1) && " with Party Power activated"}{boost === "blade" && " with Behemoth Blade Adventure Effect"}{boost === "bash" && " with Behemoth Bash Adventure Effect"}.
           </p>
           
           <p>
@@ -278,7 +328,7 @@ export default function CalculateButtonSimulateAdvanced({
             This simulation takes in consideration a team of {attacker.length} Pokémon casting a Charged Attack whenever is possible. This is not the only available simulation, since {PoGoAPI.getPokemonNamePB(defender.pokemonId, allEnglishText)}'s attacking patterns are random.
           </p>
           <p className="text-sm  italic">
-            The simulation  {avoidCharged ? "takes" : "does not take"}  into consideration the use of dodges. Changing a Pokémon when it faints takes 1 second, and relobbying when all team members faint takes {relobbyTime} seconds in this simulation.
+            The simulation  {avoidCharged ? "takes" : "does not take"}  into consideration the use of dodges. Changing a Pokémon when it faints doesnt consume any turn, and relobbying when all team members faint takes {relobbyTime} seconds in this simulation.
           </p>
           {avoidCharged && (
             <p className="text-sm  italic">
@@ -295,68 +345,74 @@ export default function CalculateButtonSimulateAdvanced({
               The simulation takes into consideration the Party Power feature, which will double the damage of the next Charged Attack after {peopleCount === 2 ? 18 : peopleCount === 3 ? 9 : 6} Fast Attacks are used.
             </p>
           )}
-        {graphic && (
-          <Card className="mt-4">
-            <CardHeader>
-              <CardTitle>Attack Sequence</CardTitle>
-              <CardDescription>Showing {visibleEntries > graphic.length ? graphic.length : visibleEntries} of {graphic.length} steps.</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <CardDescription>
-                <div className="flex flex-col space-y-4">
-                  {graphic.slice(0, visibleEntries).map((item: any, index: number) => (
-                    item.damage ? (
-                      <div key={index} className={"grid grid-cols-2 space-x-7" + (item.attacker === "attacker" ? (item.partypower ? " bg-green-200 shadow-lg shadow-cyan-500 ring" : " bg-green-200") : " bg-red-200") + " p-2 rounded-xl"}>
-                        <div className="flex flex-col space-y-1">
-                          <Badge className="opacity-90"><p className="text-sm text-slate-400">Time {(item.turn / 1000).toFixed(1)}s</p></Badge>
-                          <p className="text-sm  ">Attacker: <span className="font-extrabold">{PoGoAPI.getPokemonNamePB((item.attacker === "attacker" ? attacker[item.currentAttackerIndex].pokemonId : defender.pokemonId), allEnglishText)}</span></p>
-                          <Progress className="w-full" value={(Math.floor(item.health - item.stackedDamage) * (100 / item.health))} max={Math.floor(item.health)} />HP: {Math.floor(item.health - item.stackedDamage > 0 ? item.health - item.stackedDamage : 0)} / {Math.floor(item.health)}
-                        </div>
-                        <div className="flex flex-col space-y-1">
-                          <Badge className="opacity-90" variant="default"><p className={"text-sm " + (item.move.endsWith("_FAST") ? "text-slate-400" : "text-red-300")}>Move: {PoGoAPI.getMoveNamePB(item.move, allEnglishText)}</p></Badge>
-                          <p className="text-sm ">Damage: <span className="font-extrabold">{item.damage}</span></p>
-                          <p className="text-sm ">Energy: <span className="font-extrabold">{item.energy}</span></p>
-                        </div>
-                      </div>
-                    ) : (
-                      <div key={index} className={"grid grid-cols-2 space-x-7 space-y-3 bg-slate-200 p-2 rounded-lg"}>
-                        <div className="flex flex-col space-y-1">
-                          <Badge className="opacity-90"><p className="text-sm text-slate-400">Time {(item.turn / 1000).toFixed(1)}s</p></Badge>
-                          <p className="text-sm  font-extrabold">{PoGoAPI.getPokemonNamePB((item.attacker === "attacker" ? (item.purifiedgem ? ("GEM") : (attacker[item.currentAttackerIndex]?.pokemonId)) : defender.pokemonId), allEnglishText)}</p>
-                        </div>
-                        <div className="flex flex-col space-y-1">
-                          {(item.relobby === true || item.relobby === false) ? 
-                            (<p className="text-sm ">
-                              {(item.relobby ? "All party fainted. Relobby is needed." : 
-                            (item.attacker == "attacker" ? "Attacker has fainted." : "Raid Boss has fainted."))}</p>) : 
-                            (<></>)}
-                          {item.dodge ? 
-                            (<p className="text-sm ">{(item.dodge ? "Attacker dodges the next attack." : "")}</p>) : 
-                            (item.purifiedgem ? "Purified Gem used." : 
-                              item.subdued ? "Defender Pokémon Subdued." :
-                               item.enraged ? "Defender Pokémon Enraged." : ""
-                            )}
-                          <p className="text-sm ">{(item.tdo ? ("TDO: " + item.tdo) : "")}</p>
-                        </div>
-                      </div>
-                    )
-                  ))}
-                </div>
-                {visibleEntries < graphic.length ? (
-                  <button onClick={loadMoreEntries} className="w-full py-2 text-white bg-primary rounded-lg mt-4">
-                    Load More
+        {bestLog && (
+          <div className="p-2 border rounded-lg">
+            <h3 className="text-lg font-semibold">Simulation Log</h3>
+            <Button onClick={() => setShowLog(!showLog)} className="w-full py-2 mb-2 text-white bg-red-600 rounded-lg mt-2">
+              {showLog ? "Hide Log" : "Show Log"}
+            </Button>
+            {showLog && bestLog.map((entry: any, index: number) => {
+              const colorIndex = entry.activeAllyIndex % colors.length;
+              const previousEntry = bestLog[index - 1];
+              const allyPercentage = hpPercentage(entry.allyHP);
+              const enemyPercentage = hpPercentage(entry.enemyHP);
+              const allyValues = entry.allyHP.split("/").map(Number);
+              const enemyValues = entry.enemyHP.split("/").map(Number);
+              const allyBeforeDamage = allyValues[1] > 0
+                ? Math.min(100, (allyValues[0] + entry.lastDamageReceivedFromEnemy) / allyValues[1] * 100)
+                : 0;
+              const enemyBeforeDamage = enemyValues[1] > 0
+                ? Math.min(100, (enemyValues[0] + entry.lastDamageDoneToEnemy) / enemyValues[1] * 100)
+                : 0;
+              const repeatedMessage = entry.allyMessage
+                && entry.allyMessage === previousEntry?.allyMessage
+                && !(entry.allyMessage.startsWith("Your Pokémon used") && entry.enemyHP !== previousEntry?.enemyHP);
+              const enemyMessage = entry.enemyMessage ?? "";
+              const currentDps = entry.turn > 0 && enemyValues[1] > 0
+                ? ((enemyValues[1] - enemyValues[0]) / entry.turn).toFixed(2)
+                : "0.00";
+
+              return (
+                <div key={`${entry.turn}-${index}`} className={"flex space-y-1 " + (index % 2 === 0 ? "bg-gray-500/10 " : "") + (dataShow === entry.turn ? "flex-col" : "")}>
+                  <button className="z-index-2 relative w-full flex" onClick={() => setDataShow(dataShow === entry.turn ? null : entry.turn)}>
+                    <p className="ml-1 text-left">
+                      <strong>{entry.turn}s:</strong>{" "}
+                      {entry.allyMessage && <span className="text-xs">{repeatedMessage ? "..." : entry.allyMessage}</span>}
+                    </p>
+                    <p className={"text-sm absolute right-0 top-0 " + (enemyMessage.startsWith("The Raid Boss prepares")
+                      ? "text-gray-500"
+                      : textTypeColor(entry.currentEnemySelectedType) + " font-bold")}>
+                      {enemyMessage === "Move being prepared..." ? "" : enemyMessage.startsWith("The Raid Boss prepares") ? "|" : "O"}
+                    </p>
+                    {entry.allyMessage !== "Relobbying..." && (
+                      <div className={"rounded-l absolute left-0 top-0 w-[50%] h-full bg-gradient-to-r " + colors[colorIndex] + " to-transparent opacity-30"} />
+                    )}
                   </button>
-                ) : (
-                  graphic.length > 50 ? (
-                    <button onClick={showLessEntries} className="w-full py-2 text-white bg-primary rounded-lg mt-4">
-                      Set to 50 entries
-                    </button>
-                  ) : (<></>)
-                )}
-              </CardDescription>
-            </CardContent>
-          </Card>
+                  {dataShow === entry.turn && (
+                    <div className={"p-2 " + opaqueColors[colorIndex] + " text-white"}>
+                      <p className="text-sm">Current Pokémon: {attacker[entry.activeAllyIndex]
+                        ? PoGoAPI.getPokemonNamePB(attacker[entry.activeAllyIndex].pokemonId, allEnglishText)
+                        : "—"}</p>
+                      <p className="text-sm"><strong>Ally HP:</strong> {entry.allyHP} {entry.lastDamageReceivedFromEnemy !== 0 && <span className="text-xs">(-{entry.lastDamageReceivedFromEnemy})</span>}</p>
+                      <div className="w-full relative h-2 rounded-full bg-gray-500">
+                        <Progress value={allyPercentage} className="w-full absolute top-0 left-0 z-10 bg-transparent dark:bg-transparent" color={hpColor(allyPercentage / 100)} />
+                        <Progress value={allyBeforeDamage} className="w-full absolute top-0 left-0" color="bg-orange-500" />
+                      </div>
+                      <p className="text-xs">Ally Energy: {entry.allyEnergy}</p>
+                      <p className="text-sm"><strong>Enemy HP:</strong> {entry.enemyHP}</p>
+                      <div className="w-full relative h-2 rounded-full bg-gray-500">
+                        <Progress value={enemyPercentage} className="w-full absolute top-0 left-0 z-10 bg-transparent dark:bg-transparent" color={enemyHpColor(enemyPercentage / 100)} />
+                        <Progress value={enemyBeforeDamage} className="w-full absolute top-0 left-0" color="bg-orange-500" />
+                      </div>
+                      <p className="text-xs pt-2">DPS: {currentDps}</p>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
         )}
+
         </div>
       )}
     </>

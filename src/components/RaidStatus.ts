@@ -87,6 +87,7 @@ export class RaidStatus {
         allyEnergy: string;
         enemyHP: string;
         hasUsedChargedMove: boolean;
+        partyPowerWasUsed: boolean;
         allyMessage: string | null;
         enemyMessage: string | null;
         currentEnemySelectedType: string | null;
@@ -95,11 +96,18 @@ export class RaidStatus {
         receivedDodgedDamage: boolean;
         lastDamageReceivedFromEnemy: number;
         lastDamageDoneToEnemy: number;
+        currentEnemyMoveId: string | null;
     }[] = [];
 
     rngSeed: number = 0;
 
     enemyAttackAmount: number = 0;
+    partyPowerCounter: number = 0;
+    partyPowerActivated: boolean = false;
+    partyPowerWasUsed: boolean = false;
+    enemyQuickAttackUses: number = 0;
+    enemyChargedAttackUses: number = 0;
+    lastEnemyMoveId: string | null = null;
 
 
     constructor(pokemonCount: number, relobbyTimer: number) {
