@@ -17,8 +17,9 @@ export interface GameData { pokemon: any[]; moves: any[]; types: any }
 /** How many may play and what they bring. */
 export const LIMITS = { max: { seats: 4, team: 3 } } as const;
 
+/** One turn, as in the game and in the Pokebattler simulator. */
+const DODGE_MS = 500;
 // The times and amounts below stand inside AdvancedSimulationDynamax and TurnBasedSimulatorAllyTurn, in ms.
-const DODGE_MS = 1000;
 const SWAP_MS = 500;
 const FAINT_MS = 1000;
 const ORB_EVERY_MS = 15000;
@@ -61,7 +62,7 @@ export interface BattleValues {
   team: MemberValues[][];
   bossHp: number;
   orb: number;
-  boss: { [kind in "everybody" | "single"]: { id: string; type: string; delayMs: number; afterMs: number; durationMs: number; dodgeMs: number } };
+  boss: { [kind in "everybody" | "single"]: { id: string; type: string; delayMs: number; afterMs: number; durationMs: number } };
   announceMs: number;
   /** How often the boss takes the attack on a single player. */
   singleShare: number;
@@ -100,6 +101,9 @@ function withoutOwnSettings<T>(work: () => T): T {
     else delete (globalThis as any).localStorage;
   }
 }
+
+/** The end of the turn in which something happens: the lists say 498 ms for a hit at the end of 500. */
+const onTurn = (ms: number) => Math.ceil(ms / STEP_MS) * STEP_MS;
 
 const isWhole = (value: unknown, from: number, to: number) => Number.isInteger(value) && (value as number) >= from && (value as number) <= to;
 
@@ -177,7 +181,7 @@ function against(setup: Omit<BattleSetup, "seats" | "seed" | "kind">, data: Game
     const values = (move: any): MoveValues => {
       const dealt = damage(move);
       return {
-        id: move.moveId, type: move.type, durationMs: move.durationMs, hitsAfterMs: Math.min(move.damageWindowStartMs ?? move.durationMs, move.durationMs),
+        id: move.moveId, type: move.type, durationMs: move.durationMs, hitsAfterMs: Math.min(onTurn(move.damageWindowStartMs ?? move.durationMs), move.durationMs),
         energy: move.energyDelta, damage: dealt, meter: Calculator.getMaxEnergyGain(dealt, bossHp, raidMode, boss.pokemonId),
       };
     };
@@ -232,7 +236,7 @@ function battleValues(setup: BattleSetup, data: GameData): BattleValues {
 
   const delays = PoGoAPI.getDynamaxRaidDelays(raidMode, boss.pokemonId);
   const after = PoGoAPI.getDynamaxDelayAfterMove(raidMode, boss.pokemonId);
-  const attack = (move: any, i: 0 | 1) => ({ id: move.moveId, type: move.type, delayMs: delays[i], afterMs: after[i], durationMs: move.durationMs, dodgeMs: Math.min(move.damageWindowStartMs ?? move.durationMs, move.durationMs) });
+  const attack = (move: any, i: 0 | 1) => ({ id: move.moveId, type: move.type, delayMs: delays[i], afterMs: after[i], durationMs: move.durationMs });
   return {
     team, bossHp, orb: PoGoAPI.GetMaxOrbEnergy(),
     boss: { everybody: attack(everybody, 0), single: attack(single, 1) },
@@ -320,19 +324,26 @@ const activeMember = (state: BattleState, seat: number): MemberState => state.se
 export interface StepResult { battle: Battle; state: BattleState; events: BattleEvent[] }
 
 /**
- * Takes the actions, then lets STEP_MS pass: on the battle's clock, or in a Max phase on the clock of its entrance and
+ * One turn. Takes the actions of its time, then lets STEP_MS pass: on the battle's clock, or in a Max phase on the clock of its entrance and
  * its turns. The battle that is passed in stays as it is.
  */
 export function step(before: Battle, actions: readonly Action[] = []): StepResult {
+  const taken = take(before, actions);
+  const { battle, state, events } = taken;
+  if (!isOver(state)) {
+    // A Max phase that an orb has just begun has its whole entrance before it.
+    if (state.stage === "max") before.state.stage === "max" && passMaxTime(battle, events);
+    else passTime(battle, events);
+  }
+  return taken;
+}
+
+/** Only what is begun in a turn, before its time passes. A browser shows it at once. */
+export function take(before: Battle, actions: readonly Action[]): StepResult {
   const battle: Battle = { ...before, state: copyState(before.state), hidden: copyHidden(before.hidden) };
   const events: BattleEvent[] = [];
-  const { state } = battle;
-  if (!isOver(state)) {
-    for (const action of actions) if (!isOver(state)) takeAction(battle, action, events);
-    if (state.stage === "max") passMaxTime(battle, events);
-    else if (!isOver(state)) passTime(battle, events);
-  }
-  return { battle, state, events };
+  for (const action of actions) if (!isOver(battle.state)) takeAction(battle, action, events);
+  return { battle, state: battle.state, events };
 }
 
 function passTime(battle: Battle, events: BattleEvent[]): void {
@@ -567,7 +578,7 @@ function announce(battle: Battle): void {
   state.boss.next = {
     id: attack.id,
     target: plan.single ? among[Math.floor(seededRandom(setup.seed, TARGET, hidden.attacks) * among.length)] : null,
-    announcedAt: state.t, dodgeUntil: plan.castsAt + attack.dodgeMs, hitsAt: plan.castsAt + attack.durationMs, dodged: false,
+    announcedAt: state.t, castsAt: plan.castsAt, dodgeUntil: plan.castsAt + attack.durationMs, hitsAt: plan.castsAt + attack.durationMs, dodged: false,
   };
 }
 

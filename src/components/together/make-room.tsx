@@ -103,8 +103,8 @@ export function MakeRoom({ data, draft, custom, busy, onChange, onMake }: MakePr
         </div>
         {draft.boss.pokemonId && (
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            <MoveSelect data={data} label="Attack on everybody" moves={attacks} value={draft.boss.fastMove} onChange={(fastMove) => onChange({ ...draft, boss: { ...draft.boss, fastMove } })} />
-            <MoveSelect data={data} label="Attack on one trainer" moves={attacks} value={draft.boss.chargedMove} onChange={(chargedMove) => onChange({ ...draft, boss: { ...draft.boss, chargedMove } })} />
+            <MoveSelect data={data} label="Spread attack, hits everybody" moves={attacks} value={draft.boss.fastMove} onChange={(fastMove) => onChange({ ...draft, boss: { ...draft.boss, fastMove } })} />
+            <MoveSelect data={data} label="Focus attack, hits one trainer" moves={attacks} value={draft.boss.chargedMove} onChange={(chargedMove) => onChange({ ...draft, boss: { ...draft.boss, chargedMove } })} />
           </div>
         )}
         <label className="block text-xs text-muted-foreground">

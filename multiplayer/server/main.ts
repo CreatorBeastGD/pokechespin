@@ -5,10 +5,13 @@ import { askServer } from "../../lib/multiplayer/bots";
 import type { GameData } from "../../lib/multiplayer/engine";
 import { PoGoAPI } from "../../lib/PoGoAPI";
 import { RoomServer, SERVER_OPTIONS } from "./server";
-import { MemoryStore, RedisStore } from "./store";
+import { MemoryStore, REDIS_OPTIONS, RedisStore } from "./store";
 
 const DATA_EVERY_MS = 6 * 3600 * 1000;
-const { GAME_DATA, REDIS_URL, BOT_API, ALLOWED_ORIGINS = "", TRUST_ADDRESS_HEADER = "" } = process.env;
+const AGAIN_MS = 5000;
+const { GAME_DATA, REDIS_URL, BOT_API, ALLOWED_ORIGINS = "", UNLIMITED_ADDRESSES = "", TRUST_ADDRESS_HEADER = "" } = process.env;
+
+const list = (text: string) => text.split(",").map((part) => part.trim()).filter(Boolean);
 
 /** A limit that cannot be read must not become no limit. */
 function number(name: string, otherwise: number): number {
@@ -26,16 +29,31 @@ async function gameData(): Promise<GameData> {
   return { pokemon, moves, types };
 }
 
+/** The container starts while the network or the other servers may not be ready. Wrong settings end it. */
+async function gameDataAtLast(): Promise<GameData> {
+  for (;;) {
+    try {
+      return await gameData();
+    } catch (error) {
+      if (GAME_DATA || !process.env.NEXT_PUBLIC_POKEBATTLER_API || !process.env.NEXT_PUBLIC_API_URL) throw error;
+      console.error("game data:", error instanceof Error ? error.message : error);
+      await new Promise((resolve) => setTimeout(resolve, AGAIN_MS));
+    }
+  }
+}
+
 async function main() {
-  const store = REDIS_URL ? new RedisStore(new Redis(REDIS_URL)) : new MemoryStore();
-  const server = new RoomServer(store, await gameData(), {
+  const store = REDIS_URL ? new RedisStore(new Redis(REDIS_URL, REDIS_OPTIONS)) : new MemoryStore();
+  const server = new RoomServer(store, await gameDataAtLast(), {
     port: number("PORT", SERVER_OPTIONS.port),
     maxRooms: number("MAX_ROOMS", SERVER_OPTIONS.maxRooms),
+    maxConnections: number("MAX_CONNECTIONS", SERVER_OPTIONS.maxConnections),
     addressHeader: TRUST_ADDRESS_HEADER.trim(),
     maxConnectionsPerAddress: number("MAX_CONNECTIONS_PER_ADDRESS", SERVER_OPTIONS.maxConnectionsPerAddress),
     maxRoomsPerAddress: number("MAX_ROOMS_PER_ADDRESS", SERVER_OPTIONS.maxRoomsPerAddress),
-    origins: ALLOWED_ORIGINS.split(",").map((origin) => origin.trim()).filter(Boolean),
-    room: { ask: BOT_API === "none" ? null : askServer(BOT_API || undefined) },
+    origins: list(ALLOWED_ORIGINS),
+    unlimitedAddresses: list(UNLIMITED_ADDRESSES),
+    room: { ask: BOT_API === "none" ? null : askServer(BOT_API || undefined, number("BOT_PACE_MS", 500)) },
   });
   console.log(`Rooms are open on port ${await server.listen()}, kept in ${REDIS_URL ? "Redis" : "memory"}.`);
 

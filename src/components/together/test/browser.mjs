@@ -186,8 +186,8 @@ async function main() {
   await eve.getByLabel("Your name").fill("Evelyn of the North");
   await eve.getByLabel("Difficulty").selectOption({ label: "Tier 5 Max Battle" });
   await eve.locator("label", { hasText: /^\s*Boss/ }).locator("select").selectOption({ label: "Raikou" });
-  await eve.getByLabel("Attack on everybody").selectOption({ label: "Wild Charge (Electric)" });
-  await eve.getByLabel("Attack on one trainer").selectOption({ label: "Thunderbolt (Electric)" });
+  await eve.getByLabel("Spread attack, hits everybody").selectOption({ label: "Wild Charge (Electric)" });
+  await eve.getByLabel("Focus attack, hits one trainer").selectOption({ label: "Thunderbolt (Electric)" });
   for (const [i, name] of ["Metagross", "Charizard", "Blissey"].entries()) {
     await eve.getByRole("group", { name: "Your team" }).getByRole("button").nth(i).click();
     await eve.getByLabel("Search for a Pokémon").fill(name);

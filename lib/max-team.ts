@@ -145,7 +145,7 @@ const JOBS: Record<TeamRole, Job[]> = {
     { job: "Backup", does: "Bring it in when one of the other two has fainted." },
   ],
   tank: [
-    { job: "Tank", does: "Swap to it when a Max phase starts and use Max Guard. Bring it in for big attacks too: its shield takes them." },
+    { job: "Tank", does: "It absorbs the boss's attacks for the team. Swap to it when a Max phase starts and use Max Guard. Then the boss aims at it: dodge, so that the shield lasts." },
     { job: "Attacker", does: "Swap to it instead when a Max phase starts and your Tank still has its shield. Use Max Attack." },
     CHARGER,
   ],

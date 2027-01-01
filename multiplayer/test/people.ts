@@ -17,6 +17,8 @@ export class Person {
   bytes = 0;
   messages = 0;
   acknowledged = 0;
+  /** Taps since the last whole state; the room counts from there. */
+  taps = 0;
   wholeStates = 0;
   closed = false;
   code = 0;
@@ -48,7 +50,10 @@ export class Person {
     if (m.type === "room") this.room = m;
     else if (m.type === "error") this.errors.push(m.message);
     else {
-      if (m.type === "state") this.wholeStates++;
+      if (m.type === "state") {
+        this.wholeStates++;
+        this.taps = this.acknowledged = 0;
+      }
       this.state = m.type === "state" ? m.state : applyChange(this.state!, m.change);
       this.events.push(...m.events);
       if (m.ackOf !== undefined) this.acknowledged = m.ackOf;
@@ -64,6 +69,7 @@ export class Person {
     this.socket.send(JSON.stringify(message));
   }
   tap(tap: Tap): void {
+    this.taps++;
     this.send({ type: "action", action: { seat: 99, t: this.state?.t ?? 0, ...tap } as unknown as Action });
   }
 

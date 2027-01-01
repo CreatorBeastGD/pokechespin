@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { BLISSEY, CINDERACE, CRYOGONAL, META, data, seat, setup } from "../../../../multiplayer/test/battles";
 import { changeBetween } from "../../../../lib/multiplayer/changes";
 import { createBattle, step, type Battle } from "../../../../lib/multiplayer/engine";
-import type { Action, BattleEvent, BattleState } from "../../../../lib/multiplayer/types";
+import { STEP_MS, type Action, type BattleEvent, type BattleState } from "../../../../lib/multiplayer/types";
 import { BattleFeed, HORIZON_MS, makeForecast } from "../feed";
 
 const battle = setup(...CRYOGONAL, [seat([CINDERACE, META, BLISSEY]), seat([CINDERACE, META, BLISSEY])]);
@@ -29,14 +29,14 @@ class Line {
     this.feed.begin(COPY(this.room.state), [], 0);
   }
   act(action: Record<string, unknown>) {
-    const whole = { seat: YOU, t: Math.round(this.feed.time(this.now)), ...action } as Action;
+    const whole = { seat: YOU, t: Math.floor(this.feed.time(this.now) / STEP_MS) * STEP_MS, ...action } as Action;
     this.feed.act(whole, this.now);
     this.up.push({ at: this.now + LATE_MS, action: whole });
   }
   /** One picture, 20 ms after the last. */
   tick() {
     this.now += 20;
-    if (this.now % 100 === 0) {
+    if (this.now % STEP_MS === 0) {
       const arrived = this.up.filter((a) => a.at <= this.now);
       this.up = this.up.filter((a) => a.at > this.now);
       this.handled += arrived.length;
@@ -90,7 +90,7 @@ test("holding, swapping, dodging: every hit is shown once and the picture ends w
     // The clock never goes back and stays near the room's.
     assert.ok(look.t >= last, `${look.t} after ${last}`);
     last = look.t;
-    assert.ok(Math.abs(look.t - line.room.state.t) <= 250, `${look.t} with the room at ${line.room.state.t}`);
+    assert.ok(Math.abs(look.t - line.room.state.t) <= STEP_MS + 250, `${look.t} with the room at ${line.room.state.t}`);
   }
   line.act({ do: "fast", hold: false });
   const look = line.run(3000);

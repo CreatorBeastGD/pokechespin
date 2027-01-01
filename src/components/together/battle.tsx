@@ -3,7 +3,7 @@
 /** The battle: the clock of the page, the buttons and the keys. What happens comes from the feed. */
 import { useEffect, useRef, useState, type PointerEvent as FieldEvent, type ReactNode } from "react";
 import { maxPick } from "../../../lib/max-team";
-import { MAX_ENTRANCE_MS, MAX_TURN_MS, type Action, type BattleSetup } from "../../../lib/multiplayer/types";
+import { MAX_ENTRANCE_MS, MAX_TURN_MS, STEP_MS, type Action, type BattleSetup } from "../../../lib/multiplayer/types";
 import { BattleView, KeyHint, isOut, onPress } from "./battle-view";
 import { pokemonName, type GameData } from "./data";
 import type { BattleFeed, Look } from "./feed";
@@ -88,7 +88,8 @@ export function Battle({ setup, data, you, role, feed, link, problem, onAction, 
     const whole = { ...action, seat: you } as Action;
     if (onAction(whole)) feed.act(whole, performance.now());
   };
-  const t = () => Math.round(feed.time(performance.now()));
+  /** The turn in which something is done. */
+  const t = () => Math.floor(feed.time(performance.now()) / STEP_MS) * STEP_MS;
 
   // Fast attacks: one for a tap, more for as long as it is held.
   const holding = useRef<{ timer: ReturnType<typeof setTimeout>; on: boolean } | null>(null);

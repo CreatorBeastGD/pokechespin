@@ -4,7 +4,7 @@
  * what the room says: the room is always right.
  */
 import { applyChange } from "../../../lib/multiplayer/changes";
-import { createBattle, followState, step, type GameData } from "../../../lib/multiplayer/engine";
+import { createBattle, followState, step, take, type GameData } from "../../../lib/multiplayer/engine";
 import { STEP_MS, type Action, type BattleEvent, type BattleSetup, type BattleState, type Change } from "../../../lib/multiplayer/types";
 
 /** Plays on from a state of the room, each action at its time, until the time `until`. */
@@ -16,15 +16,24 @@ export function makeForecast(setup: BattleSetup, data: GameData): Forecast {
     let battle = followState(fresh, from);
     const events: BattleEvent[] = [];
     let waiting = actions;
-    // Also without time to pass, so that a tap shows at once.
-    do {
-      const due = battle.state.t + STEP_MS;
-      const now = waiting.filter((a) => !inPhase(a) && a.t <= due);
+    /** What belongs to the turn that begins now. */
+    const due = () => {
+      const now = waiting.filter((a) => !inPhase(a) && a.t <= battle.state.t);
       waiting = waiting.filter((a) => !now.includes(a));
-      const answer = step(battle, now);
+      return now;
+    };
+    while (battle.state.t + STEP_MS <= until && runs(battle.state)) {
+      const answer = step(battle, due());
       battle = answer.battle;
       events.push(...answer.events);
-    } while (battle.state.t < until && (battle.state.stage === "fight" || battle.state.stage === "countdown"));
+    }
+    // The turn that is going on: a tap shows at once, the rest when its time has passed.
+    const now = due();
+    if (now.length && runs(battle.state)) {
+      const answer = take(battle, now);
+      battle = answer.battle;
+      events.push(...answer.events);
+    }
     return { state: battle.state, events };
   };
 }

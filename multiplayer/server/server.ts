@@ -1,19 +1,25 @@
 /**
  * The sockets, and which server holds which room. People of one room may be connected to different servers: messages
  * go through the store to the server that holds the room, and its answers come back the same way.
+ *
+ * While the store is away every server goes on with the rooms it holds, for the people who are connected to it.
+ * Afterwards it saves them again, and the people of other servers are put back into their seats.
  */
 import { createServer, type IncomingMessage, type Server as HttpServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { WebSocketServer, type WebSocket } from "ws";
 import type { GameData } from "../../lib/multiplayer/engine";
 import type { BattleSetup, ToRoom } from "../../lib/multiplayer/types";
-import { addressOf, WrongCodes } from "./address";
+import { addressOf, household, WrongCodes } from "./address";
 import { cleanCode, mayConnect, newCode, newId } from "./input";
+import { LoopDelay, prometheus } from "./metrics";
 import { cleanSetup, Room, ROOM_OPTIONS, type RoomOptions } from "./room";
 import type { Store } from "./store";
 
 export interface ServerOptions {
   port: number;
+  /** Empty: every address of this machine. */
+  host: string;
   room: Partial<RoomOptions>;
   maxRooms: number;
   maxConnections: number;
@@ -25,6 +31,8 @@ export interface ServerOptions {
   /** Different codes without a room, from one address in wrongCodesMs. */
   maxWrongCodesPerAddress: number;
   wrongCodesMs: number;
+  /** For these addresses the limits for each address do not count: our own tests. */
+  unlimitedAddresses: readonly string[];
   /** A connection that is in no room is closed after this time. */
   outsideMs: number;
   maxMessageBytes: number;
@@ -32,19 +40,27 @@ export interface ServerOptions {
   messagesAtOnce: number;
   /** Pages that may connect, see mayConnect. Empty: all. */
   origins: readonly string[];
-  /** A room without news from its server is taken by another one. */
-  holdMs: number;
-  /** How often rooms are held, saved and looked after. */
+  /** The rooms of a server that has not been heard of for this long are taken by others. */
+  aliveMs: number;
+  /** How often a room is saved: a battle loses at most this much when its server crashes. */
   careMs: number;
+  /** A server that is stopped sends its people to the others one after the other, in this time. */
+  goodbyeMs: number;
 }
 export const SERVER_OPTIONS: ServerOptions = {
-  port: 8787, room: {}, maxRooms: 200, maxConnections: 2000,
-  addressHeader: "", maxConnectionsPerAddress: 20, maxRoomsPerAddress: 5, maxWrongCodesPerAddress: 20, wrongCodesMs: 600_000, outsideMs: 60_000,
-  maxMessageBytes: 16 * 1024, messagesPerSecond: 20, messagesAtOnce: 40, origins: [], holdMs: 4000, careMs: 1000,
+  port: 8787, host: "", room: {}, maxRooms: 200, maxConnections: 2000,
+  addressHeader: "", maxConnectionsPerAddress: 20, maxRoomsPerAddress: 5, maxWrongCodesPerAddress: 20, wrongCodesMs: 600_000, unlimitedAddresses: [], outsideMs: 60_000,
+  maxMessageBytes: 16 * 1024, messagesPerSecond: 20, messagesAtOnce: 40, origins: [], aliveMs: 3000, careMs: 2000, goodbyeMs: 3000,
 };
 /** Without a message from a browser's server for so many rounds of care, the browser counts as gone. */
-const SILENT_ROUNDS = 6;
+const SILENT_ROUNDS = 3;
 const JOIN_ROUNDS = 10;
+/** Nobody holds the room, and no copy of it is left. */
+const MISSING_ROUNDS = 3;
+/** Rooms and links are looked after in portions, so that no step has to wait for all of them. */
+const PORTIONS = 20;
+/** How long a server that is stopped waits for a store that is away. */
+const WAIT_FOR_STORE_MS = 10_000;
 const WRONG_CODES = 5;
 const PING_MS = 20_000;
 /** A browser that does not read: bytes waiting for it. */
@@ -52,12 +68,17 @@ const MAX_WAITING_BYTES = 512 * 1024;
 const IGNORED_MESSAGES = 200;
 /** Closed for good: the page must not come back by itself. The reason, if there is one, is for the visitor. */
 export const ENDED = 4000;
+const LATER = "Rooms cannot be opened or joined at the moment. Please try again in a minute.";
+const NOBODY_THERE = "Nobody has done anything in this room for a while. It is closed.";
+const LOST = "This room is not there any more. Please open a new one.";
 
 interface Client {
   id: string;
   socket: WebSocket;
   address: string;
   code: string | null;
+  /** The seat in that room, to go back to it when servers have lost each other. */
+  seatId: string | null;
   /** Since when it has been in no room. */
   outsideSince: number;
   /** The join that has not been answered yet. */
@@ -70,12 +91,18 @@ interface Client {
   /** Messages of one browser are handled one after the other. */
   work: Promise<void>;
 }
-/** `madeFrom`: only for a room that was made on this server. */
-interface Held { room: Room; madeFrom: string | null; until: number; seen: Map<string, number>; stop: () => void }
-interface Link { clients: Set<Client>; stop: () => void }
-/** `end`: the room has ended, for everybody in it. */
-type ToOthers = { to: string[]; text: string } | { end: string };
+/**
+ * `madeFrom`: only for a room that was made on this server. `saved`: what the store has, null when that is not known.
+ * `sure`: false when another server may have taken the room meanwhile.
+ */
+interface Held { room: Room; madeFrom: string | null; saved: string | null; sure: boolean; careAt: number; caring: boolean; seen: Map<string, number>; stop: () => void }
+/** `heardAt`: when the server that holds the room has last said something. */
+interface Link { clients: Set<Client>; stop: () => void; heardAt: number; careAt: number; missing: number; rounds: number }
+/** `end`: the room has ended, for everybody in it. `take`: its server is stopped. Servers of two versions may talk: what is unknown is left alone. */
+type ToOthers = { to: string[]; text: string } | { end: string } | { take: true };
 type ToHolder = { from: string; message: ToRoom } | { gone: string } | { here: string[] };
+/** What servers tell each other about themselves, and a room that one is asked to take. */
+type ToServers = { server: string; free: number } | { server: string; take: string };
 
 const problem = (message: string) => JSON.stringify({ type: "error", message });
 const isAnswer = (text: string) => text.startsWith('{"type":"room"');
@@ -90,13 +117,23 @@ export class RoomServer {
   private readonly clients = new Map<string, Client>();
   private readonly held = new Map<string, Held>();
   private readonly links = new Map<string, Promise<Link>>();
-  private readonly taking = new Map<string, Promise<void>>();
+  private readonly taking = new Map<string, Promise<boolean>>();
   private readonly timers: NodeJS.Timeout[] = [];
   private readonly wrongCodes: WrongCodes;
   /** For whom a room is being made at this moment. */
   private readonly making: string[] = [];
-  private caring = false;
+  /** Rooms that another server has taken for somebody here, because this one was full. */
+  private readonly madeElsewhere = new Map<string, { address: string; until: number }>();
+  private readonly unlimited: Set<string | null>;
+  /** Other servers, and how many more rooms they can hold. */
+  private readonly others = new Map<string, { free: number; at: number }>();
+  /** When the store has come back. Until all servers have found it again nobody takes the rooms of others. */
+  private storeBackAt = -Infinity;
+  /** Until then the others know that this server is there. */
+  private aliveUntil = 0;
   private closed = false;
+  private readonly delay = new LoopDelay();
+  private readonly count = { roomsRefused: 0, full: 0, address: 0, page: 0, takenOver: 0, late: 0 };
   /** Bytes of all messages to browsers, for measuring. */
   sentBytes = 0;
 
@@ -104,7 +141,12 @@ export class RoomServer {
     this.options = { ...SERVER_OPTIONS, ...options };
     this.roomOptions = { ...ROOM_OPTIONS, ...this.options.room };
     this.wrongCodes = new WrongCodes(this.options.maxWrongCodesPerAddress, this.options.wrongCodesMs);
+    this.unlimited = new Set(this.options.unlimitedAddresses.map(household));
+    this.unlimited.delete(null);
+    store.onChange = (up) => this.storeChanged(up);
     this.http = createServer((request, response) => {
+      // Only exactly here: the public address sends on what is under its own path, so that nobody outside sees it.
+      if (request.url === "/metrics") return void response.writeHead(200, { "Content-Type": "text/plain; version=0.0.4" }).end(this.metrics());
       // Under any path, like the rooms: a proxy may send only a part of an address here.
       const health = /\/health\/?(\?|$)/.test(request.url ?? "");
       response.writeHead(health ? 200 : 404, { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" });
@@ -112,50 +154,76 @@ export class RoomServer {
     });
     this.sockets = new WebSocketServer({
       server: this.http, maxPayload: this.options.maxMessageBytes, perMessageDeflate: false,
-      verifyClient: ({ req }: { req: IncomingMessage }) => mayConnect(req.headers.origin, this.options.origins),
+      verifyClient: ({ req }: { req: IncomingMessage }) => {
+        const may = mayConnect(req.headers.origin, this.options.origins);
+        if (!may) this.count.page++;
+        return may;
+      },
     });
     this.sockets.on("connection", (socket, request) => this.connected(socket, addressOf(request, this.options.addressHeader)));
     this.sockets.on("error", (error) => console.error("server:", error.message));
   }
 
   async listen(): Promise<number> {
-    await new Promise<void>((resolve, reject) => this.http.once("error", reject).listen(this.options.port, resolve));
+    await new Promise<void>((resolve, reject) => this.http.once("error", reject).listen(this.options.port, this.options.host || undefined, resolve));
     this.timers.push(
-      setInterval(() => this.tick(), Math.max(1, this.roomOptions.stepEveryMs / 4)),
-      setInterval(() => void this.care(), this.options.careMs),
+      setInterval(() => this.tick(), Math.max(1, this.roomOptions.stepEveryMs / 20)),
+      setInterval(() => this.care(), Math.max(1, this.options.careMs / 2 / PORTIONS)),
+      setInterval(() => this.beat(), this.options.aliveMs / 6),
       setInterval(() => this.ping(), PING_MS),
     );
+    this.stopHearing = await this.store.subscribe("servers", (text) => this.heard(JSON.parse(text)));
+    this.beat();
     return (this.http.address() as AddressInfo).port;
   }
+  private stopHearing = () => {};
 
-  /** Gives its rooms to the other servers. */
+  /** Gives its rooms to the other servers, one after the other: each battle stops only for a moment, and the browsers do not all come at once. */
   async close(): Promise<void> {
     if (this.closed) return;
     this.closed = true;
-    this.timers.forEach(clearInterval);
-    for (const [code, { room, stop }] of this.held) {
-      stop();
-      await this.store.save(code, this.name, room.record(), this.roomOptions.emptyMs).catch(() => {});
-      await this.store.release(code, this.name).catch(() => {});
-    }
-    this.held.clear();
+    const ended = new Promise<void>((resolve) => this.http.close(() => resolve()));
+    const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+    if (this.held.size) for (let waited = 0; !this.store.up && waited < WAIT_FOR_STORE_MS; waited += 100) await wait(100);
+
+    const elsewhere = [...this.clients.values()].filter((c) => !c.code || !this.held.has(c.code));
+    const goodbyes = [...[...this.held.keys()].map((code) => () => this.handOver(code)), ...elsewhere.map((client) => async () => client.socket.close(1012))];
+    const pause = Math.min(50, this.options.goodbyeMs / Math.max(1, goodbyes.length));
+    const startedAt = Date.now();
+    await Promise.all(goodbyes.map(async (goodbye, i) => {
+      await wait(Math.max(0, startedAt + i * pause - Date.now()));
+      await goodbye();
+    }));
     for (const client of this.clients.values()) client.socket.close(1012);
+    await this.stopAll();
+    await Promise.race([ended, wait(500)]);
+    this.clients.forEach((client) => client.socket.terminate());
+    await ended;
+  }
+
+  private async handOver(code: string): Promise<void> {
+    const held = this.held.get(code);
+    if (!held) return;
+    this.drop(code);
+    await this.store.handOver(code, this.name, held.room.record(), this.roomOptions.emptyMs).catch(() => {});
+    this.toOthers(code, { take: true });
+    for (const client of (await this.links.get(code))?.clients ?? []) client.socket.close(1012);
+  }
+
+  private async stopAll(): Promise<void> {
+    this.timers.forEach(clearInterval);
+    this.delay.stop();
+    this.stopHearing();
+    for (const { stop } of this.held.values()) stop();
     for (const link of this.links.values()) (await link).stop();
     this.sockets.close();
-    await new Promise<void>((resolve) => {
-      this.http.close(() => resolve());
-      setTimeout(() => this.clients.forEach((client) => client.socket.terminate()), 500).unref();
-    });
   }
 
   /** As if the machine had been switched off. For the tests. */
   async kill(): Promise<void> {
     this.closed = true;
-    this.timers.forEach(clearInterval);
-    for (const { stop } of this.held.values()) stop();
-    for (const link of this.links.values()) (await link).stop();
+    await this.stopAll();
     this.clients.forEach((client) => client.socket.terminate());
-    this.sockets.close();
     await new Promise<void>((resolve) => this.http.close(() => resolve()));
   }
 
@@ -163,20 +231,48 @@ export class RoomServer {
     const rooms = [...this.held.values()].map((h) => h.room);
     const sum = (key: "asked" | "answered" | "failed") => rooms.reduce((a, r) => a + r.botCount[key], 0);
     return {
-      ok: true, rooms: rooms.length, battles: rooms.filter((r) => r.playing).length, connections: this.clients.size,
+      ok: true, store: this.store.up, rooms: rooms.length, battles: rooms.filter((r) => r.playing).length, connections: this.clients.size,
       bots: { asked: sum("asked"), answered: sum("answered"), failed: sum("failed") },
     };
+  }
+
+  private metrics(): string {
+    const { rooms, battles, connections } = this.health();
+    const { roomsRefused, full, address, page, takenOver, late } = this.count;
+    const { errors } = this.store;
+    const bots = this.roomOptions.ask?.count ?? null;
+    return prometheus([
+      ["rooms", "gauge", "Rooms that this server holds.", rooms],
+      ["max_rooms", "gauge", "Rooms that it can hold.", this.options.maxRooms],
+      ["battles", "gauge", "Battles that are going on in them.", battles],
+      ["people", "gauge", "People connected to this server.", connections],
+      ["rooms_refused_total", "counter", "Rooms that could not be made because all servers were full.", roomsRefused],
+      ["connections_refused_total", "counter", "Connections refused because of a limit: the whole server, one address, or a page that may not connect.", { full, address, page }],
+      ["redis_up", "gauge", "1 while Redis can be reached.", errors === null ? null : Number(this.store.up)],
+      ["redis_errors_total", "counter", "Losses of Redis, and requests that failed.", errors],
+      ["battles_taken_over_total", "counter", "Battles that came from another server.", takenOver],
+      ["event_loop_delay_p99_seconds", "gauge", "How long work had to wait for its turn, in the last minute.", +this.delay.p99Seconds.toFixed(4)],
+      ["steps_late_total", "counter", "Steps of battles that came 100 ms or more too late.", late],
+      ["bot_requests_total", "counter", "Requests to the server of the bots, each for many battles.", bots && bots.requests],
+      ["bot_requests_failed_total", "counter", "Those without a usable answer within a second.", bots && bots.failed],
+    ]);
   }
 
   // -------------------------------------------------------------- browsers
 
   private connected(socket: WebSocket, address: string): void {
     socket.on("error", () => socket.terminate());
-    if (this.clients.size >= this.options.maxConnections || this.closed) return socket.close(1013);
-    const same = [...this.clients.values()].filter((c) => c.address === address).length;
-    if (same >= this.options.maxConnectionsPerAddress) return socket.close(ENDED, "There are too many connections from your network.");
+    if (this.closed) return socket.close(1012);
+    if (this.clients.size >= this.options.maxConnections) {
+      this.count.full++;
+      return socket.close(1013);
+    }
+    if (!this.unlimited.has(address) && [...this.clients.values()].filter((c) => c.address === address).length >= this.options.maxConnectionsPerAddress) {
+      this.count.address++;
+      return socket.close(ENDED, "There are too many connections from your network.");
+    }
     const client: Client = {
-      id: newId(), socket, address, code: null, outsideSince: Date.now(), joining: null, tokens: this.options.messagesAtOnce, filledAt: Date.now(),
+      id: newId(), socket, address, code: null, seatId: null, outsideSince: Date.now(), joining: null, tokens: this.options.messagesAtOnce, filledAt: Date.now(),
       ignored: 0, wrongCodes: 0, alive: true, work: Promise.resolve(),
     };
     this.clients.set(client.id, client);
@@ -254,18 +350,27 @@ export class RoomServer {
       case "ready":
       case "action":
       case "again":
-        if (client.code) await this.toHolder(client.code, { from: client.id, message });
+        if (!client.code) return;
+        if (message.type !== "action" && !this.store.up && !this.held.has(client.code)) return this.toClient(client, problem("This is not possible at the moment. Please try again in a minute."));
+        await this.toHolder(client.code, { from: client.id, message });
     }
   }
 
   private async create(client: Client, message: Extract<ToRoom, { type: "create" }>): Promise<void> {
-    const mine = [...this.held].filter(([, held]) => held.madeFrom === client.address);
-    if (mine.length + this.making.filter((address) => address === client.address).length >= this.options.maxRoomsPerAddress) {
+    if (!this.store.up) return this.toClient(client, problem(LATER));
+    const { address } = client;
+    const mine = [...this.held].filter(([, held]) => held.madeFrom === address);
+    const elsewhere = [...this.madeElsewhere.values()].filter((made) => made.address === address).length;
+    if (!this.unlimited.has(address) && mine.length + elsewhere + this.making.filter((a) => a === address).length >= this.options.maxRoomsPerAddress) {
       const abandoned = mine.find(([, held]) => held.room.abandoned);
       if (!abandoned) return this.toClient(client, problem("There are too many open rooms from your network. Please close one first."));
-      this.end(abandoned[0]);
+      this.end(abandoned[0], NOBODY_THERE);
     }
-    if (this.held.size + this.making.length >= this.options.maxRooms) return this.toClient(client, problem("All rooms are taken. Please try again later."));
+    const holder = this.held.size + this.making.length < this.options.maxRooms ? this.name : this.withSpace();
+    if (!holder) {
+      this.count.roomsRefused++;
+      return this.toClient(client, problem("All rooms are taken. Please try again later."));
+    }
     let setup;
     try {
       setup = cleanSetup(message.setup, this.data);
@@ -274,21 +379,38 @@ export class RoomServer {
     }
     this.making.push(client.address);
     try {
-      await this.make(client, setup, message.name);
+      await this.make(client, setup, message.name, holder);
     } finally {
       this.making.splice(this.making.indexOf(client.address), 1);
     }
   }
 
-  private async make(client: Client, setup: BattleSetup, name: string): Promise<void> {
+  /** Another server that can hold one more room. */
+  private withSpace(): string | null {
+    const now = Date.now();
+    const [best] = [...this.others].filter(([, o]) => o.free > 0 && now - o.at < this.options.aliveMs).sort(([, a], [, b]) => b.free - a.free);
+    if (!best) return null;
+    best[1].free--;
+    return best[0];
+  }
+
+  private async make(client: Client, setup: BattleSetup, name: string, holder: string): Promise<void> {
     for (let attempt = 0; attempt < 5; attempt++) {
       const code = newCode();
       const room = Room.open(code, setup, this.data, this.roomOptions, (to, text) => this.toBrowsers(code, to, text), Date.now());
-      const asked = Date.now();
-      if (!(await this.store.create(code, this.name, room.record(), this.options.holdMs, this.roomOptions.emptyMs))) continue;
-      await this.host(code, room, asked, client.address);
+      const record = room.record();
+      if (!(await this.store.create(code, holder, record, this.keepMs))) continue;
+      const message: ToRoom = { type: "join", room: code, name };
+      if (holder === this.name) {
+        await this.host(code, () => room, record, client.address);
+      } else {
+        // If the other one ends before it has taken the room, this server takes it: see careForLink.
+        this.madeElsewhere.set(code, { address: client.address, until: Date.now() + this.roomOptions.emptyMs });
+        await this.store.publish("servers", JSON.stringify({ server: holder, take: code } satisfies ToServers));
+        client.joining = { message, rounds: 0 };
+      }
       await this.link(client, code);
-      return this.toHolder(code, { from: client.id, message: { type: "join", room: code, name } });
+      return this.toHolder(code, { from: client.id, message });
     }
     this.toClient(client, problem("No room could be opened. Please try again."));
   }
@@ -297,7 +419,14 @@ export class RoomServer {
     const now = Date.now();
     // Without a look whether the room exists, or guessing would go on.
     if (this.wrongCodes.tooMany(client.address, now)) return this.toClient(client, problem("Too many wrong codes from your network. Please try again in a few minutes."));
-    if (!code || (!this.held.has(code) && (await this.store.load(code)) === null)) {
+    const here = code !== null && this.held.has(code);
+    const there = code !== null && !here && this.store.up && (await this.store.exists(code).catch(() => false));
+    if (code && !here && !there && !this.settled) {
+      // Its server may only not have found the store again. A page comes back by itself, a person has to be told.
+      if (message.type === "rejoin") return client.socket.close(1013);
+      return this.toClient(client, problem(LATER));
+    }
+    if (!code || (!here && !there)) {
       this.toClient(client, problem("There is no such room. It may have ended."));
       if (code) this.wrongCodes.add(client.address, code, now);
       if (++client.wrongCodes >= WRONG_CODES) client.socket.close(1008);
@@ -315,9 +444,11 @@ export class RoomServer {
     if (!link) {
       link = this.store.subscribe(`out:${code}`, (text) => {
         const message = JSON.parse(text) as ToOthers;
-        if ("end" in message) this.allOut(code, message.end);
-        else for (const id of message.to) this.arrived(id, message.text);
-      }).then((stop) => ({ clients: new Set<Client>(), stop }));
+        void this.links.get(code)?.then((l) => { l.heardAt = Date.now(); });
+        if ("end" in message) void this.allOut(code, message.end);
+        else if ("take" in message) this.take(code, true).catch(() => {});
+        else if ("to" in message) for (const id of message.to) this.arrived(id, message.text);
+      }).then((stop) => ({ clients: new Set<Client>(), stop, heardAt: 0, careAt: Date.now() + this.options.careMs / 2, missing: 0, rounds: 0 }));
       this.links.set(code, link);
     }
     (await link).clients.add(client);
@@ -326,7 +457,7 @@ export class RoomServer {
   private async unlink(client: Client, last: ToHolder | null): Promise<void> {
     const { code } = client;
     if (!code) return;
-    client.code = null;
+    client.code = client.seatId = null;
     client.outsideSince = Date.now();
     client.joining = null;
     if (last) await this.toHolder(code, last);
@@ -343,6 +474,7 @@ export class RoomServer {
     const client = this.clients.get(id);
     if (!client) return;
     this.toClient(client, text);
+    if (isAnswer(text)) client.seatId = /"seatId":"([^"]+)"/.exec(text)?.[1] ?? null;
     if (!client.joining) return;
     if (isAnswer(text)) client.joining = null;
     else if (isProblem(text)) void this.unlink(client, null);
@@ -353,12 +485,15 @@ export class RoomServer {
   private toBrowsers(code: string, to: string[], text: string): void {
     const elsewhere = to.filter((id) => !this.clients.has(id));
     for (const id of to) this.arrived(id, text);
-    if (elsewhere.length) this.store.publish(`out:${code}`, JSON.stringify({ to: elsewhere, text } satisfies ToOthers)).catch(() => {});
+    if (elsewhere.length) this.toOthers(code, { to: elsewhere, text });
+  }
+  private toOthers(code: string, message: ToOthers): void {
+    if (this.store.up) this.store.publish(`out:${code}`, JSON.stringify(message)).catch(() => {});
   }
 
   private async toHolder(code: string, message: ToHolder): Promise<void> {
     if (this.held.has(code)) this.takeIn(code, message);
-    else await this.store.publish(`in:${code}`, JSON.stringify(message));
+    else if (this.store.up) await this.store.publish(`in:${code}`, JSON.stringify(message)).catch(() => {});
   }
 
   private takeIn(code: string, message: ToHolder): void {
@@ -379,36 +514,60 @@ export class RoomServer {
     }
   }
 
-  private async host(code: string, room: Room, asked: number, madeFrom: string | null = null): Promise<void> {
-    const stop = await this.store.subscribe(`in:${code}`, (text) => this.takeIn(code, JSON.parse(text)));
-    const now = Date.now();
-    this.held.set(code, { room, madeFrom, stop, until: asked + this.options.holdMs, seen: new Map(room.connections.map((id) => [id, now])) });
+  private get keepMs(): number {
+    return this.roomOptions.emptyMs + 10 * this.options.careMs;
   }
 
-  /** Holds the room if nobody else does. */
-  private take(code: string): Promise<void> {
-    if (this.held.has(code) || this.closed) return Promise.resolve();
+  /** `open` may already send messages: the answers to them must find the room. */
+  private async host(code: string, open: () => Room, saved: string | null, madeFrom: string | null = null): Promise<void> {
+    const stop = await this.store.subscribe(`in:${code}`, (text) => this.takeIn(code, JSON.parse(text)));
+    const now = Date.now();
+    let room: Room;
+    try {
+      room = open();
+    } catch (error) {
+      stop();
+      throw error;
+    }
+    const careAt = now + Math.random() * this.options.careMs;
+    this.held.set(code, { room, madeFrom, saved, sure: true, careAt, caring: false, stop, seen: new Map(room.connections.map((id) => [id, now])) });
+  }
+
+  /** Long enough after trouble with the store that every server has said again which rooms it holds. */
+  private get settled(): boolean {
+    return this.store.up && Date.now() - this.storeBackAt > 1.5 * this.options.aliveMs;
+  }
+
+  /** Holds the room if nobody else does. `given`: its server has just given it away. False: there is no such room. */
+  private async take(code: string, given = false): Promise<boolean> {
+    if (this.held.has(code) || this.closed || !(given ? this.store.up : this.settled)) return true;
     let taking = this.taking.get(code);
     if (!taking) {
-      taking = (async () => {
-        const asked = Date.now();
-        if (!(await this.store.hold(code, this.name, this.options.holdMs))) return;
-        const record = await this.store.load(code);
-        if (record === null) return this.store.release(code, this.name);
-        await this.host(code, Room.resume(code, record, this.data, this.roomOptions, (to, text) => this.toBrowsers(code, to, text), Date.now()), asked);
-      })().finally(() => this.taking.delete(code));
+      taking = this.takeNow(code).finally(() => this.taking.delete(code));
       this.taking.set(code, taking);
     }
     return taking;
   }
 
+  private async takeNow(code: string): Promise<boolean> {
+    const record = await this.store.take(code, this.name);
+    if (typeof record !== "string") return record === false;
+    try {
+      await this.host(code, () => Room.resume(code, record, this.data, this.roomOptions, (to, text) => this.toBrowsers(code, to, text), Date.now()), record);
+      if (this.held.get(code)?.room.playing) this.count.takenOver++;
+    } catch (error) {
+      console.error("room:", error instanceof Error ? error.message : error);
+      this.end(code, "The server has been updated, and this room cannot go on. Please open a new one.");
+    }
+    return true;
+  }
+
   /** The room is over, for everybody and on every server. */
-  private end(code: string): void {
-    const reason = "Nobody has done anything in this room for a while. It is closed.";
+  private end(code: string, reason: string): void {
     this.drop(code);
     void this.allOut(code, reason);
-    this.store.publish(`out:${code}`, JSON.stringify({ end: reason } satisfies ToOthers)).catch(() => {});
-    this.store.remove(code, this.name).catch(() => {});
+    this.toOthers(code, { end: reason });
+    if (this.store.up) this.store.remove(code, this.name).catch(() => {});
   }
 
   private async allOut(code: string, reason: string): Promise<void> {
@@ -424,58 +583,138 @@ export class RoomServer {
     this.held.delete(code);
   }
 
-  // -------------------------------------------------------------- what has to be done all the time
-
-  private tick(): void {
-    const now = Date.now();
-    for (const [code, held] of this.held) {
-      // Too long without word from the store: another server may have the room by now.
-      if (now >= held.until) continue;
-      try {
-        if (held.room.tick(now)) continue;
-      } catch (error) {
-        console.error("room:", error instanceof Error ? error.message : error);
-      }
-      this.end(code);
-    }
+  /** Another server has taken the room meanwhile. It does not know where the people here are. */
+  private async lost(code: string): Promise<void> {
+    this.drop(code);
+    for (const client of (await this.links.get(code))?.clients ?? []) await this.sitAgain(client);
+  }
+  private async sitAgain(client: Client): Promise<void> {
+    const { code, seatId } = client;
+    if (!code || !seatId || client.joining) return;
+    client.joining = { message: { type: "rejoin", room: code, seatId }, rounds: 0 };
+    await this.toHolder(code, { from: client.id, message: client.joining.message });
   }
 
-  private async care(): Promise<void> {
-    if (this.caring) return;
-    this.caring = true;
+  // -------------------------------------------------------------- other servers, and the store
+
+  private beat(): void {
     const now = Date.now();
+    for (const [code, { until }] of this.madeElsewhere) if (until <= now) this.madeElsewhere.delete(code);
+    for (const [name, { at }] of this.others) if (now - at > this.options.aliveMs) this.others.delete(name);
     this.wrongCodes.forget(now);
     for (const client of this.clients.values()) {
       if (!client.code && now - client.outsideSince >= this.options.outsideMs) client.socket.close(ENDED);
     }
-    await Promise.all([
-      ...[...this.held].map(([code, held]) => this.careForRoom(code, held)),
-      ...[...this.links].map(async ([code, link]) => this.careForLink(code, await link)),
-    ].map((work) => work.catch((error) => console.error("store:", error instanceof Error ? error.message : error))));
-    this.caring = false;
+    if (!this.store.up) return;
+    this.store.alive(this.name, this.options.aliveMs).then(() => {
+      // Too late: others may have thought that this server is gone.
+      if (this.aliveUntil && Date.now() > this.aliveUntil) this.checkRooms();
+      this.aliveUntil = now + this.options.aliveMs;
+    }).catch(() => {});
+    const free = this.closed ? 0 : this.options.maxRooms - this.held.size;
+    this.store.publish("servers", JSON.stringify({ server: this.name, free } satisfies ToServers)).catch(() => {});
   }
 
-  private async careForRoom(code: string, held: Held): Promise<void> {
-    const asked = Date.now();
-    if (!(await this.store.hold(code, this.name, this.options.holdMs))) return this.drop(code);
-    held.until = asked + this.options.holdMs;
-    for (const id of held.room.connections) {
-      if (this.clients.has(id)) held.seen.set(id, asked);
-      else if (asked - (held.seen.get(id) ?? 0) > SILENT_ROUNDS * this.options.careMs) held.room.gone(id, asked);
+  private heard(message: ToServers): void {
+    if ("take" in message) {
+      if (message.server === this.name) this.take(message.take, true).catch(() => {});
+    } else if (message.server !== this.name && typeof message.free === "number") {
+      this.others.set(message.server, { free: message.free, at: Date.now() });
     }
-    for (const [id, at] of held.seen) if (asked - at > 2 * SILENT_ROUNDS * this.options.careMs) held.seen.delete(id);
-    if (!(await this.store.save(code, this.name, held.room.record(), this.roomOptions.emptyMs + 10 * this.options.holdMs))) this.drop(code);
   }
 
-  private async careForLink(code: string, link: Link): Promise<void> {
-    await this.take(code);
-    if (!this.held.has(code)) await this.toHolder(code, { here: [...link.clients].map((c) => c.id) });
+  private storeChanged(up: boolean): void {
+    if (!up) {
+      this.storeBackAt = Infinity;
+      return;
+    }
+    if (this.storeBackAt !== Infinity) return this.beat();
+    this.storeBackAt = Date.now();
+    this.beat();
+    // What the servers have told each other meanwhile is lost.
+    this.checkRooms();
+    for (const client of this.clients.values()) if (client.code && !this.held.has(client.code)) void this.sitAgain(client);
+  }
+
+  /** Saves all rooms again, those first that are not sure. */
+  private checkRooms(): void {
+    for (const held of this.held.values()) Object.assign(held, { sure: false, saved: null, careAt: 0 });
+  }
+
+  // -------------------------------------------------------------- what has to be done all the time
+
+  private tick(): void {
+    const now = Date.now();
+    const { up } = this.store;
+    for (const [code, held] of this.held) {
+      // Another server may have the room. Without the store nobody can say so, and the battle goes on.
+      if (up && (!held.sure || now > this.aliveUntil)) continue;
+      const { room } = held;
+      try {
+        const goesOn = room.tick(now, !up);
+        this.count.late += room.late;
+        room.late = 0;
+        if (goesOn) continue;
+      } catch (error) {
+        console.error("room:", error instanceof Error ? error.message : error);
+      }
+      this.end(code, NOBODY_THERE);
+    }
+  }
+
+  private care(): void {
+    const now = Date.now();
+    const { careMs } = this.options;
+    let most = Math.ceil(Math.max(50, this.held.size / PORTIONS * 2));
+    for (const [code, held] of this.held) {
+      if (now < held.careAt || held.caring) continue;
+      if (!most--) break;
+      held.careAt = now + careMs;
+      held.caring = true;
+      this.careForRoom(code, held, now).catch(() => {}).finally(() => { held.caring = false; });
+    }
+    for (const [code, link] of this.links) void link.then((l) => {
+      if (now < l.careAt) return;
+      l.careAt = now + careMs / 2;
+      return this.careForLink(code, l, now);
+    }).catch(() => {});
+  }
+
+  private async careForRoom(code: string, held: Held, now: number): Promise<void> {
+    const { room, seen } = held;
+    for (const id of room.connections) {
+      if (this.clients.has(id)) seen.set(id, now);
+      else if (now - (seen.get(id) ?? 0) > SILENT_ROUNDS * this.options.careMs) room.gone(id, now);
+    }
+    for (const [id, at] of seen) if (now - at > 2 * SILENT_ROUNDS * this.options.careMs) seen.delete(id);
+    if (!this.store.up) return;
+    const record = room.record();
+    const answer = await this.store.keep(code, this.name, record === held.saved ? null : record, this.keepMs);
+    if (this.held.get(code) !== held) return;
+    if (answer === "lost") return this.lost(code);
+    if (answer === "missing") return void Object.assign(held, { saved: null, careAt: 0 });
+    held.saved = record;
+    if (held.sure) return;
+    held.sure = true;
+    room.tellAgain(room.connections.filter((id) => !this.clients.has(id)));
+  }
+
+  private async careForLink(code: string, link: Link, now: number): Promise<void> {
+    if (!this.store.up || this.held.has(code)) return;
+    // The server of a battle says something every second.
+    if (now - link.heardAt > this.options.careMs * 0.75) {
+      link.missing = (await this.take(code)) ? 0 : link.missing + 1;
+      if (link.missing >= MISSING_ROUNDS) return this.allOut(code, LOST);
+    }
+    if (!this.held.has(code) && link.rounds++ % 2 === 0) await this.toHolder(code, { here: [...link.clients].map((c) => c.id) });
     for (const client of link.clients) {
       if (!client.joining) continue;
-      if (++client.joining.rounds > JOIN_ROUNDS) {
+      // Before that the room's server may still be on its way back.
+      if (this.settled) client.joining.rounds++;
+      if (client.joining.rounds > JOIN_ROUNDS) {
         this.toClient(client, problem("The room does not answer. Please try again."));
         await this.unlink(client, { gone: client.id });
-      } else if (client.joining.rounds > 1) {
+      } else if (client.joining.rounds !== 1) {
         await this.toHolder(code, { from: client.id, message: client.joining.message });
       }
     }

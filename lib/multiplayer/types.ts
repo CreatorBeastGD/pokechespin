@@ -6,8 +6,8 @@
  * Same setup, same seed, same actions: same battle.
  */
 
-/** One step of the battle, in ms. */
-export const STEP_MS = 100;
+/** The battle goes in turns, as the game does: every move, hit and swap begins and ends on one. A tap counts for the turn it falls in. */
+export const STEP_MS = 500;
 /** The battle clock starts at -COUNTDOWN_MS; the fight begins at 0. */
 export const COUNTDOWN_MS = 3000;
 /** A Max phase begins with an entrance, the only time in it to swap. */
@@ -91,8 +91,12 @@ export interface BossState {
   enraged: boolean;
   /** Its attacks are stronger from now on. */
   desperate: boolean;
-  /** What the players can see coming. `target` is null for an attack on everybody. A dodge counts from announcedAt to dodgeUntil; `dodged`: the target has done it. */
-  next: { id: string; target: number | null; announcedAt: number; dodgeUntil: number; hitsAt: number; dodged: boolean } | null;
+  /**
+   * What the players can see coming. `target` is null for a spread attack: it hits everybody and cannot be dodged. A focus
+   * attack has one target, whose dodge counts from announcedAt to dodgeUntil; `dodged`: it has done so. The boss begins
+   * its move at castsAt.
+   */
+  next: { id: string; target: number | null; announcedAt: number; castsAt: number; dodgeUntil: number; hitsAt: number; dodged: boolean } | null;
 }
 
 export interface BattleState {
@@ -130,6 +134,8 @@ export interface BotQuestion {
   forMs: number;
 }
 export interface BotAnswer { actions: Action[] }
+/** The questions of many rooms go together: `{ battles: BotQuestion[] }`. The answers come in the same order; `message` says why there is none. */
+export interface BotAnswers { battles: (BotAnswer | { message: string })[] }
 
 /** Browser to room. */
 export type ToRoom =

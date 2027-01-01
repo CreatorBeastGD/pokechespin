@@ -51,7 +51,7 @@ test("four people, and a fifth finds no seat", async () => {
 });
 
 test("a tap shows in the state, a wrong one is told only to the one who tried", async () => {
-  const { port } = await open({ room: { ...FAST, stepEveryMs: 20 } });
+  const { port } = await open({ room: { ...FAST, stepEveryMs: 100 } });
   const ana = await create(port);
   const ben = await join(port, ana.room.room, "Ben");
   ready(ana, ben);
@@ -65,7 +65,7 @@ test("a tap shows in the state, a wrong one is told only to the one who tried", 
 });
 
 test("whoever comes back within a minute has the seat again", async () => {
-  const { port } = await open({ room: { ...FAST, stepEveryMs: 10 } });
+  const { port } = await open({ room: { ...FAST, stepEveryMs: 50 } });
   const ana = await create(port);
   const ben = await join(port, ana.room.room, "Ben");
   ready(ana, ben);
@@ -93,7 +93,7 @@ test("whoever comes back within a minute has the seat again", async () => {
 });
 
 test("who leaves gives the seat to a bot at once, and somebody else can take it", async () => {
-  const { port } = await open({ room: { ...FAST, stepEveryMs: 10 } });
+  const { port } = await open({ room: { ...FAST, stepEveryMs: 50 } });
   const ana = await create(port);
   const ben = await join(port, ana.room.room, "Ben");
   ready(ana, ben);
@@ -120,7 +120,7 @@ test("who does not choose in the Max phase gets Max attack", async () => {
 });
 
 test("teams can be changed in the lobby, not in the battle, and only to real ones", async () => {
-  const { port } = await open({ room: { ...FAST, stepEveryMs: 20 } });
+  const { port } = await open({ room: { ...FAST, stepEveryMs: 100 } });
   const ana = await create(port, lobby(1));
   const team = lobby(1).seats[0].team;
   ready(ana);
@@ -141,7 +141,7 @@ test("the bots of a room ask the server, all together", async () => {
     questions.push(structuredClone(question));
     return { actions: question.bots.map((seat) => ({ seat, t: question.state.t, do: "fast", hold: true })) };
   };
-  const { port } = await open({ room: { ...FAST, stepEveryMs: 20, ask } });
+  const { port } = await open({ room: { ...FAST, stepEveryMs: 100, ask } });
   const ana = await create(port, setup(...CRYOGONAL, [seat([CINDERACE, META, BLISSEY], { bot: false }), seat([CINDERACE, META, BLISSEY]), seat([CINDERACE, META, BLISSEY])]));
   ready(ana);
   await ana.until("the bots fight", (p) => p.state && p.state.seats[1].damage > 0 && p.state.seats[2].damage > 0);

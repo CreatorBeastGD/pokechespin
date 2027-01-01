@@ -90,7 +90,7 @@ test("HP, damage and Max energy are those of PoGoAPI", () => {
   game.until((s) => !s.seats[0].move);
   const [hit] = game.of("hit");
   assert.equal(hit.damage, damage);
-  assert.equal(hit.t, move("MUD_SLAP_FAST").damageWindowStartMs);
+  assert.equal(hit.t, move("MUD_SLAP_FAST").durationMs);
   assert.equal(game.state.boss.hp, 20000 - damage);
   assert.equal(game.state.seats[0].damage, damage);
   assert.equal(game.state.maxMeter, Calculator.getMaxEnergyGain(damage, 20000, "raid-t4-dmax"));
@@ -127,7 +127,7 @@ test("holding attacks without a pause, letting go stops", () => {
   game.step({ do: "fast", hold: true });
   const { durationMs } = move("MUD_SLAP_FAST");
   game.until((s) => s.t >= 5 * durationMs);
-  assert.deepEqual(game.of("hit").map((h) => h.t), [0, 1, 2, 3, 4].map((n) => n * durationMs + move("MUD_SLAP_FAST").damageWindowStartMs));
+  assert.deepEqual(game.of("hit").map((h) => h.t), [1, 2, 3, 4, 5].map((n) => n * durationMs));
   game.step({ do: "fast", hold: false });
   game.until((s) => !s.seats[0].move);
   const hits = game.of("hit").length;
@@ -138,14 +138,11 @@ test("holding attacks without a pause, letting go stops", () => {
 test("a tap during a move is kept until the move ends; the later one counts, but fast does not push others away", () => {
   const game = Game.start(solo());
   game.step({ do: "fast" });
-  game.step({ do: "swap", to: 1 });
-  game.step({ do: "dodge" });
-  game.step({ do: "fast" });
+  game.step({ do: "swap", to: 1 }, { do: "dodge" }, { do: "fast" });
   assert.deepEqual(game.why(), ["busy"]);
-  game.until((s) => s.t >= move("MUD_SLAP_FAST").durationMs);
-  assert.equal(game.state.seats[0].move?.kind, "dodge");
-  assert.equal(game.state.seats[0].active, 0);
   game.until((s) => !s.seats[0].move);
+  assert.deepEqual(game.of("dodge").map((e) => e.t), [move("MUD_SLAP_FAST").durationMs]);
+  assert.equal(game.state.seats[0].active, 0);
 });
 
 test("what cannot be done is answered, and changes nothing", () => {
@@ -165,7 +162,7 @@ test("a charged attack costs its energy", () => {
   assert.equal(game.of("hit")[0].move, "DRILL_RUN");
 });
 
-test("a swap takes half a second, a dodge a second", () => {
+test("a swap and a dodge take a turn each", () => {
   const game = Game.start(solo());
   game.step({ do: "swap", to: 1 });
   assert.equal(game.state.seats[0].active, 1);
@@ -173,7 +170,7 @@ test("a swap takes half a second, a dodge a second", () => {
   assert.equal(game.state.t, 500);
   game.step({ do: "dodge" });
   game.until((s) => !s.seats[0].move);
-  assert.equal(game.state.t, 1500);
+  assert.equal(game.state.t, 1000);
 });
 
 test("an attack of the boss is seen only when it is announced, and hits when PoGoAPI says", () => {
@@ -191,7 +188,9 @@ test("an attack of the boss is seen only when it is announced, and hits when PoG
     assert.equal(next.id, attack.moveId);
     const casts = from + (next.target === null ? all : single);
     assert.equal(next.announcedAt, casts - PoGoAPI.getDynamaxDodgeWindow("raid-t4-dmax"));
-    assert.equal(next.dodgeUntil, casts + attack.damageWindowStartMs);
+    assert.equal(next.castsAt, casts);
+    assert.equal(next.dodgeUntil, next.hitsAt, "a dodge counts until the hit");
+    assert.ok(next.dodgeUntil - next.announcedAt >= 3500, "there is time to see it and to dodge");
     assert.equal(next.hitsAt, casts + attack.durationMs);
     assert.ok(t - next.announcedAt < STEP_MS);
     from = next.hitsAt;
@@ -227,7 +226,7 @@ test("dodging an attack on one player halves it", () => {
   assert.equal(full.energy, Math.ceil(full.damage / 2), "being hit gives energy");
 });
 
-test("an attack on everybody hits everybody, and cannot be dodged", () => {
+test("a spread attack hits everybody, and cannot be dodged", () => {
   const four = setup(...TOXTRICITY, Array.from({ length: 4 }, () => seat([META])));
   const game = announced(four, null);
   game.step({ do: "dodge" });
@@ -287,7 +286,7 @@ test("orbs: every 15 seconds for 10 seconds, taken with a dodge", () => {
   const before = game.state.maxMeter;
   game.step({ do: "orb" });
   assert.equal(game.state.maxMeter, before + 10);
-  assert.equal(game.state.seats[0].move?.kind, "dodge");
+  assert.equal(game.of("dodge").length, 1);
   assert.equal(game.of("orb").length, 1);
   waiting.until((s) => s.seats[0].hasOrb);
   waiting.step({ do: "dodge" });
@@ -304,8 +303,8 @@ test("the Max phase: 8 seconds to swap, then three turns of 3 seconds, while the
 
   game.step({ do: "maxSwap", phase: 1, to: 2 }, { do: "maxAttack", phase: 1, turn: 1 });
   assert.deepEqual(game.why(), ["turn"], "no Max move during the entrance");
-  assert.deepEqual([game.state.seats[0].active, ...part()], [2, 0, 7900]);
-  game.wait(7800);
+  assert.deepEqual([game.state.seats[0].active, ...part()], [2, 0, 7500]);
+  game.wait(7000);
   game.step({ do: "maxSwap", phase: 1, to: 1 });
   assert.deepEqual([game.state.seats[0].active, ...part()], [1, 1, 3000], "a swap until the last moment");
 
@@ -314,8 +313,8 @@ test("the Max phase: 8 seconds to swap, then three turns of 3 seconds, while the
   const all = (doing: string, turn: number, from = 0) => [0, 1, 2, 3].slice(from).map((seat) => ({ seat, phase: 1, turn, do: doing }));
   game.step({ do: "maxGuard", phase: 1, turn: 1 }, { do: "maxAttack", phase: 1, turn: 1 }, ...all("maxAttack", 1, 1));
   assert.equal(game.why().at(-1), "turn", "the first choice counts");
-  assert.deepEqual([...part(), game.state.seats.map((s) => s.chosen)], [1, 2800, [1, 1, 1, 1]], "the turn lasts on when all have chosen");
-  game.wait(2700);
+  assert.deepEqual([...part(), game.state.seats.map((s) => s.chosen)], [1, 2000, [1, 1, 1, 1]], "the turn lasts on when all have chosen");
+  game.wait(1500);
   assert.equal(game.of("hit").filter((h) => h.move.startsWith("MAX_")).length, 0);
   game.step();
   assert.deepEqual(part(), [2, 3000]);
@@ -324,17 +323,23 @@ test("the Max phase: 8 seconds to swap, then three turns of 3 seconds, while the
 
   const hp = game.state.seats.map((s) => s.members[s.active].hp);
   game.step({ do: "maxGuard", phase: 1, turn: 2 }, { seat: 2, do: "maxSpirit", phase: 1, turn: 2 });
-  game.wait(2900);
+  game.wait(2500);
   const { spirit } = game.battle.values.team[2][0];
   assert.deepEqual(game.state.seats.map((s) => s.members[s.active].hp), hp.map((h, i) => Math.min(h + spirit, game.state.seats[i].members[game.state.seats[i].active].maxHp)));
   assert.equal(game.of("hit").filter((h) => h.move.startsWith("MAX_")).length, 5, "who does not choose uses Max attack");
   assert.equal(game.state.t, t);
   game.step({ do: "maxGuard", phase: 1, turn: 3 });
-  game.wait(2900);
+  game.wait(2500);
   assert.deepEqual([game.state.stage, ...part(), game.state.t, game.state.seats.map((s) => s.chosen)], ["fight", 0, 0, t, [0, 0, 0, 0]]);
   assert.equal(game.state.seats[0].members[1].shield, 180);
   game.until((s) => s.boss.next);
   assert.ok(game.state.boss.next!.hitsAt > t + 6500, "the boss starts anew");
+});
+
+test("an orb that fills the Max meter leaves the whole entrance", () => {
+  const game = Game.start(solo()).with(({ state }) => { state.maxMeter = 95; state.seats[0].hasOrb = true; });
+  game.step({ do: "orb" });
+  assert.deepEqual([game.state.stage, game.state.maxTurn, game.state.maxLeft], ["max", 0, 8000]);
 });
 
 test("a shield has a limit, Zamazenta brings one", () => {
@@ -344,7 +349,7 @@ test("a shield has a limit, Zamazenta brings one", () => {
   const game = inMax(solo([META])).with(({ state }) => { state.seats[0].members[0].shield = 150; });
   game.wait(8000);
   game.step({ do: "maxGuard", phase: 1, turn: 1 });
-  game.wait(2900);
+  game.wait(2500);
   assert.equal(game.state.seats[0].members[0].shield, 180);
 });
 
@@ -354,7 +359,7 @@ test("who has no Pokémon left cheers", () => {
   game.wait(8000);
   game.step({ seat: 1, do: "maxAttack", phase: 1, turn: 1 });
   assert.deepEqual(game.why(), ["fainted"]);
-  game.wait(8900);
+  game.wait(8500);
   assert.deepEqual([game.state.stage, game.state.maxMeter], ["fight", 25]);
 });
 
@@ -405,10 +410,18 @@ test("what players do does not change what the boss takes next", () => {
   assert.deepEqual(attacks(() => []), attacks(() => [{ do: "dodge" }]));
 });
 
+test("everything happens on a turn of half a second", () => {
+  for (const [name, lobby] of Object.entries(LOBBIES)) {
+    const { battle, events } = playToEnd(createBattle({ ...lobby, seed: 7 }, data));
+    assert.deepEqual(events.filter((e) => e.t % STEP_MS), [], name);
+    assert.equal(battle.state.t % STEP_MS, 0, name);
+  }
+});
+
 test("a saved battle goes on the same way", () => {
   const first = createBattle({ ...LOBBIES["Gigantamax Inteleon, 4 players"], seed: 3 }, data);
   let battle = first;
-  for (let i = 0; i < 900; i++) battle = step(battle, bots(battle)).battle;
+  for (let i = 0; i < 180; i++) battle = step(battle, bots(battle)).battle;
   const loaded = loadBattle(first.setup, data, saveBattle(battle));
   assert.equal(JSON.stringify(playToEnd(loaded)), JSON.stringify(playToEnd(battle)));
 });
@@ -485,7 +498,8 @@ test("the browser's copy follows whole battles: it agrees with the room in all t
     }
     assert.deepEqual(followState(copy, room.state).state, room.state);
   }
-  assert.ok(compared > 0.9 * steps, `${compared} of ${steps} steps`);
+  // In a turn of half a second something hidden comes more often than in a tenth.
+  assert.ok(compared > 0.75 * steps, `${compared} of ${steps} steps`);
   for (const kind of ["fast", "charged", "dodge", "swap", "orb", "phase", "faint", "shield", "heal"]) assert.ok(seenKinds.has(kind), kind);
 });
 

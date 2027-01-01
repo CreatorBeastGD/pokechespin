@@ -22,14 +22,21 @@ export interface RoomOptions {
 export const ROOM_OPTIONS: RoomOptions = { stepEveryMs: STEP_MS, awayMs: 60_000, emptyMs: 600_000, idleMs: 1_800_000, ask: null };
 
 /** At most this many steps at once after the server was busy; the rest of the time is lost for the battle. */
-const CATCH_UP = 5;
+const CATCH_UP = 2;
+/** A step is late when it comes this part of its time too late: 100 ms. */
+const LATE = 1 / 5;
 const CLOCK_EVERY_MS = 1000;
 const ACTIONS_WAITING = 40;
 
 interface Sitter { seatId: string | null; connection: string | null; awaySince: number; ready: boolean }
 
+/**
+ * What a saved room looks like, see RoomRecord, BattleState and Hidden. Count one up whenever that changes: a room of
+ * another format, from before or after an update of the server, goes back to the lobby instead of being misread.
+ */
+export const FORMAT = 2;
 /** What another server needs to go on. */
-interface RoomRecord { setup: BattleSetup; sitters: Sitter[]; battle: string | null; emptySince: number | null; lastWordAt: number }
+interface RoomRecord { v: number; setup: BattleSetup; sitters: Sitter[]; battle?: object; emptySince: number | null; lastWordAt: number }
 
 /** `to`: the connections that get the same message. */
 export type Send = (to: string[], message: string) => void;
@@ -69,6 +76,10 @@ export class Room {
   private sentAt = 0;
   private handled: number[];
   private acknowledged: number[];
+  /** Everybody has pressed "leave". */
+  private everybodyLeft = false;
+  /** Steps that came too late, or were left out. The server takes them away for its metrics. */
+  late = 0;
   private constructor(readonly code: string, private readonly setup: BattleSetup, private readonly data: GameData, private readonly options: RoomOptions, private readonly send: Send, now: number) {
     this.sitters = setup.seats.map(() => ({ seatId: null, connection: null, awaySince: 0, ready: false }));
     this.handled = setup.seats.map(() => 0);
@@ -82,15 +93,16 @@ export class Room {
     return new Room(code, setup, data, options, send, now);
   }
 
-  /** Goes on with a room that another server has held. */
+  /** Goes on with a room that another server has held. Throws when that is not possible. */
   static resume(code: string, record: string, data: GameData, options: RoomOptions, send: Send, now: number): Room {
     const saved: RoomRecord = JSON.parse(record);
     const room = new Room(code, saved.setup, data, options, send, now);
+    if (saved.v !== FORMAT) return room.startOver(saved);
     room.sitters = saved.sitters;
     room.emptySince = saved.emptySince;
     room.lastWordAt = saved.lastWordAt;
     if (saved.battle) {
-      room.battle = loadBattle(saved.setup, data, saved.battle);
+      room.battle = loadBattle(saved.setup, data, JSON.stringify(saved.battle));
       room.nextStepAt = now + options.stepEveryMs;
       room.tellAll();
       room.sendState();
@@ -98,9 +110,25 @@ export class Room {
     return room;
   }
 
+  /** The people keep their seats and teams, the battle is gone. */
+  private startOver(saved: RoomRecord): Room {
+    const clean = cleanSetup(saved.setup, this.data);
+    if (clean.seats.length !== saved.sitters?.length) throw new Error("This room cannot be read.");
+    clean.seats.forEach((seat, i) => { seat.name = cleanName(saved.setup.seats[i].name); });
+    Object.assign(this.setup, clean);
+    this.sitters = saved.sitters.map(({ seatId, connection, awaySince }) => ({ seatId, connection, awaySince, ready: false }));
+    if (this.people) this.emptySince = null;
+    this.tellAll();
+    if (saved.battle) this.send(this.connections, message({ type: "error", message: "The server has been updated. This battle cannot go on, but you can start it again." }));
+    return this;
+  }
+
   record(): string {
-    const record: RoomRecord = { setup: this.setup, sitters: this.sitters, battle: this.battle && saveBattle(this.battle), emptySince: this.emptySince, lastWordAt: this.lastWordAt };
-    return JSON.stringify(record);
+    const { setup, sitters, emptySince, lastWordAt } = this;
+    const record: RoomRecord = { v: FORMAT, setup, sitters, emptySince, lastWordAt };
+    const text = JSON.stringify(record);
+    // The battle is text already.
+    return this.battle ? `${text.slice(0, -1)},"battle":${saveBattle(this.battle)}}` : text;
   }
 
   get playing(): boolean {
@@ -128,7 +156,8 @@ export class Room {
     // A page comes back by itself, that is nobody's doing.
     if (m.type !== "rejoin") this.lastWordAt = now;
     if (m.type === "join" || m.type === "rejoin") {
-      if (i >= 0) return this.tell(i);
+      // Asked twice, or the server has lost the thread for a while: everything again.
+      if (i >= 0) return this.tellNew(i);
       return m.type === "join" ? this.join(connection, cleanName(m.name)) : this.rejoin(connection, m.seatId);
     }
     if (i < 0) return;
@@ -137,6 +166,7 @@ export class Room {
       case "leave":
         this.free(i);
         this.left(now);
+        this.everybodyLeft = this.abandoned;
         return this.tellAll();
       case "team": {
         if (this.playing) throw new Error("The team cannot be changed during the battle.");
@@ -192,10 +222,21 @@ export class Room {
 
   private sat(i: number): void {
     this.setup.seats[i].bot = false;
-    this.handled[i] = this.acknowledged[i] = 0;
     this.emptySince = null;
+    this.everybodyLeft = false;
     this.tellAll();
+    this.tellNew(i, false);
+  }
+  /** Everything for one who knows nothing, or not enough. */
+  private tellNew(i: number, seat = true): void {
+    if (seat) this.tell(i);
+    // With the whole state the browser begins to count its actions again.
+    this.handled[i] = this.acknowledged[i] = 0;
     if (this.sent) this.send([this.sitters[i].connection!], message({ type: "state", state: this.sent, events: [] }));
+  }
+  /** Messages to them may have been lost. */
+  tellAgain(connections: string[]): void {
+    this.sitters.forEach((s, i) => { if (s.connection && connections.includes(s.connection)) this.tellNew(i); });
   }
 
   /** The connection is lost. A bot plays on, the seat waits. */
@@ -243,10 +284,12 @@ export class Room {
     this.sentAt = now;
   }
 
-  /** False when the room has ended. */
-  tick(now: number): boolean {
+  /** False when the room has ended. `seatsWait`: nobody can come back at the moment, so the time for that stands still. */
+  tick(now: number, seatsWait = false): boolean {
+    if (this.everybodyLeft) return false;
     if (!this.playing && now - this.lastWordAt >= this.options.idleMs) return false;
     for (const [i, s] of this.sitters.entries()) {
+      if (seatsWait && s.seatId && !s.connection) s.awaySince = now;
       if (s.seatId && !s.connection && now - s.awaySince >= this.options.awayMs) {
         this.free(i);
         this.tellAll();
@@ -263,8 +306,10 @@ export class Room {
     for (let steps = 0; this.playing && now >= this.nextStepAt; steps++) {
       if (steps === CATCH_UP) {
         this.nextStepAt = now + this.options.stepEveryMs;
+        this.late++;
         break;
       }
+      if (now - this.nextStepAt >= this.options.stepEveryMs * LATE) this.late++;
       this.nextStepAt += this.options.stepEveryMs;
       this.stepOnce(now);
     }

@@ -7,7 +7,7 @@ import type { Action, BattleEvent, BattleSetup, BattleState, Change, FromRoom, T
 /** Where the rooms are. Without an address there are no rooms, and nothing on the site leads here. */
 export const ROOM_SERVER = process.env.NEXT_PUBLIC_ROOM_SERVER ?? "";
 
-export type Room = { room: string; you: number; setup: BattleSetup; ready: boolean[] };
+export type Room = { room: string; you: number; setup: BattleSetup; ready: boolean[]; playing: boolean };
 
 /** "ended": there is no way back into the room, for example because it is closed or the battle was opened elsewhere. */
 export type Link = "connecting" | "open" | "broken" | "ended";
@@ -42,7 +42,8 @@ export type Socket = {
 const OPEN = 1;
 /** The server closes with this code when coming back is no use. Its reason, if it has one, is for the visitor. */
 const ENDED = 4000;
-const WAITS_MS = [300, 700, 1500, 3000, 5000];
+/** Each time half as long to half as long again: after a break many browsers come back at once. */
+const WAITS_MS = [500, 1000, 1500, 3000, 5000];
 /** During a battle the room speaks all the time. A phone does not always notice that it is cut off. */
 const SILENCE_MS = 3000;
 
@@ -108,7 +109,7 @@ export class RoomLink {
     this.socket = null;
     if (this.closed) return;
     this.listener.onLink("broken");
-    const wait = WAITS_MS[Math.min(this.tries, WAITS_MS.length - 1)];
+    const wait = WAITS_MS[Math.min(this.tries, WAITS_MS.length - 1)] * (0.5 + Math.random());
     this.tries++;
     clearTimeout(this.retry);
     this.retry = setTimeout(() => this.connect(), wait);
@@ -149,11 +150,12 @@ export class RoomLink {
       this.tries = 0;
       this.returning = false;
       this.inside = true;
-      const { room, you, seatId, setup, ready } = message;
+      const { room, you, seatId, setup, ready, playing } = message;
       this.entry = { type: "join", room, name: this.entry.name, seatId };
       sessionStorage.setItem(SEATS + room, seatId);
       this.listener.onLink("open");
-      this.listener.onRoom({ room, you, setup, ready });
+      if (!playing) this.inBattle = false;
+      this.listener.onRoom({ room, you, setup, ready, playing });
       const late = { team: this.team, ready: this.ready };
       this.team = this.ready = null;
       if (late.team) this.setTeam(late.team);

@@ -74,6 +74,8 @@ function useRoom(data: GameData | null, onIn: (room: string) => void) {
         const open = !next.setup.seed;
         setSession((before) => {
           const now = { ...(before ?? NOTHING), room: next };
+          // The battle could not go on, for example after an update of the server.
+          if (open && !next.playing && now.stage && !now.end) return { ...now, ...LOBBY };
           if (!open || !now.end) return now;
           return wantsAgain.current ? { ...now, ...LOBBY } : { ...now, reopened: true };
         });

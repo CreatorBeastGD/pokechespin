@@ -177,17 +177,18 @@ export function BattleView({ setup, data, you, state, t, now, events, jobs, grow
   const messages = events.filter((e) => now - e.at < MESSAGE_MS).map((e) => ({ id: e.id, text: textOf(e) })).filter((m) => m.text).slice(-4);
 
   const { next } = boss;
-  const aim = !next ? "" : next.target === null ? "on everybody" : next.target === you ? "on you" : `on ${who(next.target)}`;
+  const aim = !next ? "" : next.target === null ? "Spread attack: hits everybody" : next.target !== you ? `Focus attack on ${who(next.target)}` : next.dodged ? "Focus attack: dodged!" : "Focus attack on you";
   const move = me.move;
   const attacking = move && move.kind !== "dodge" && move.kind !== "swap" && t < move.endsAt;
   const movement = out ? "opacity-30 grayscale" : move?.kind === "dodge" && t < move.startedAt + 400 ? "pokemon-ally-dodging" : attacking ? "raid-ally-attacking" : "";
   const bossHealth = share(boss.hp, boss.maxHp);
 
-  const noteOf = (seat: SeatState): [string, string] => {
+  const noteOf = (seat: SeatState, i: number): [string, string] => {
     if (isOut(seat)) return ["Cheering", "bg-stone-700"];
     if (phase && state.maxTurn === 0) return ["", ""];
     if (phase) return seat.chosen >= state.maxTurn ? ["Ready", "bg-fuchsia-700"] : ["Choosing", "bg-stone-700"];
-    if (seat.move?.kind === "dodge") return ["Dodge", "bg-stone-700"];
+    // A dodge is over in one turn, so it is the event that tells.
+    if (recent.some(({ event: e }) => e.kind === "dodge" && e.seat === i)) return ["Dodge", "bg-stone-700"];
     if (seat.move?.kind === "charged" || seat.move?.kind === "charged2") return [moveName(seat.move.id), `${typeClass(moveIn(seat.move.id))} ${ON_TYPE}`];
     return ["", ""];
   };
@@ -197,7 +198,7 @@ export function BattleView({ setup, data, you, state, t, now, events, jobs, grow
       {others.map(({ seat, i }) => {
         const member = seat.members[seat.active];
         const { pokemonId } = setup.seats[i].team[seat.active];
-        const [note, noteClass] = noteOf(seat);
+        const [note, noteClass] = noteOf(seat, i);
         return (
           <TrainerCard
             key={i}
@@ -259,7 +260,7 @@ export function BattleView({ setup, data, you, state, t, now, events, jobs, grow
               src={spriteOf(bossId).front}
               fallback={spriteOf(bossId).fallback}
               alt={nameOf(bossId)}
-              className={`pointer-events-none absolute right-[8%] top-[5%] h-[42%] max-h-44 w-36 object-contain drop-shadow-lg transition-opacity sm:w-44 ${state.stage === "won" ? "opacity-0" : ""} ${next && t >= next.dodgeUntil && t < next.hitsAt ? "raid-enemy-attacking" : ""}`}
+              className={`pointer-events-none absolute right-[8%] top-[5%] h-[42%] max-h-44 w-36 object-contain drop-shadow-lg transition-opacity sm:w-44 ${state.stage === "won" ? "opacity-0" : ""} ${next && t >= next.castsAt && t < next.hitsAt ? "raid-enemy-attacking" : ""}`}
               style={{ filter: shadowFilter(bossId), animationDuration: next ? beat(moveIn(next.id)) : undefined }}
             />
             {landed?.event.kind === "hit" && <Popup key={landed.id} className="right-[12%] top-[24%] bg-red-400/80">{landed.event.damage} HP</Popup>}

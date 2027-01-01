@@ -12,7 +12,8 @@
     "multiplayer:test": "node --import tsx --test 'multiplayer/test/*.test.ts'",
     "multiplayer:compare": "tsx multiplayer/test/compare.ts",
     "multiplayer:build": "esbuild multiplayer/server/main.ts --bundle --platform=node --target=node22 --outfile=multiplayer/server/dist/main.js",
-    "multiplayer:load": "npm run -s multiplayer:build && tsx multiplayer/test/load.ts"
+    "multiplayer:load:build": "esbuild multiplayer/test/load.ts --bundle --platform=node --target=node22 --outfile=multiplayer/test/dist/load.js",
+    "multiplayer:load": "npm run -s multiplayer:build && npm run -s multiplayer:load:build && node multiplayer/test/dist/load.js"
   },
   "dependencies": {
     "@mantine/core": "^9.8.3",

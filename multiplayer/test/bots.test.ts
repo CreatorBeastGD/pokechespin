@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
-import { test } from "node:test";
+import { after, test } from "node:test";
 import { askServer, Bots, ownRule, type Ask } from "../../lib/multiplayer/bots";
 import { createBattle, isOver, step, type Battle } from "../../lib/multiplayer/engine";
 import { STEP_MS, type Action, type BattleEvent, type BotQuestion } from "../../lib/multiplayer/types";
@@ -64,14 +64,14 @@ test("one question at a time, half a second apart, also when a lot happens", asy
   assert.ok(battle.state.t > 0);
 });
 
-test("after a second without an answer the rule plays; a server that is down is left in peace", async () => {
-  const { battle, asked, bots } = await play(() => new Promise(() => {}), 600);
+test("after two seconds without an answer the rule plays; a server that is down is left in peace", async () => {
+  const { battle, asked, bots } = await play(() => new Promise(() => {}), 60_000 / STEP_MS);
   assert.ok(damage(battle).slice(1).every((d) => d > 0));
   assert.ok(asked.length <= 8, `${asked.length} questions in a minute`);
   assert.equal(bots.count.answered, 0);
-  const broken = await play(async () => { throw new Error("no"); }, 600);
+  const broken = await play(async () => { throw new Error("no"); }, 60_000 / STEP_MS);
   assert.ok(broken.asked.length <= 8);
-  const nonsense = await play(async () => ({ hello: 1 }) as any, 600);
+  const nonsense = await play(async () => ({ hello: 1 }) as any, 60_000 / STEP_MS);
   assert.ok(damage(nonsense.battle).slice(1).every((d) => d > 0));
 });
 
@@ -87,24 +87,64 @@ test("questions carry neither the seed nor names", async () => {
   assert.ok(!JSON.stringify(asked[0].question).includes("12345"));
 });
 
-test("the question goes to /bots/actions", async () => {
-  const seen: { url?: string; body: BotQuestion }[] = [];
-  let status = 200;
+/** A bot server that answers with what `answer` makes of each list. */
+async function botServer(answer: (battles: BotQuestion[], n: number) => { status?: number; body: unknown; afterMs?: number }) {
+  const seen: { url?: string; at: number; battles: BotQuestion[] }[] = [];
+  let open = 0, mostOpen = 0;
   const server = createServer(async (request, response) => {
+    mostOpen = Math.max(mostOpen, ++open);
     let text = "";
     for await (const part of request) text += part;
-    seen.push({ url: request.url, body: JSON.parse(text) });
-    response.writeHead(status, { "Content-Type": "application/json" }).end(JSON.stringify({ actions: [{ seat: 1, t: 0, do: "fast" }] }));
+    const { battles } = JSON.parse(text);
+    seen.push({ url: request.url, at: Date.now(), battles });
+    const { status = 200, body, afterMs = 0 } = answer(battles, seen.length);
+    await new Promise((resolve) => setTimeout(resolve, afterMs));
+    open--;
+    response.writeHead(status, { "Content-Type": "application/json" }).end(JSON.stringify(body));
   });
-  await new Promise<void>((resolve) => server.listen(0, resolve));
-  const ask = askServer(`http://127.0.0.1:${(server.address() as AddressInfo).port}/`);
-  const battle = createBattle(LOBBIES["Latios, 4 attackers"], data);
-  const question: BotQuestion = { setup: battle.setup, state: battle.state, bots: [1], forMs: 5000 };
-  assert.deepEqual(await ask(question, new AbortController().signal), { actions: [{ seat: 1, t: 0, do: "fast" }] });
-  assert.deepEqual(seen[0], { url: "/bots/actions", body: JSON.parse(JSON.stringify(question)) });
-  status = 404;
-  await assert.rejects(ask(question, new AbortController().signal), /404/);
-  server.close();
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  after(() => server.close());
+  return { address: `http://127.0.0.1:${(server.address() as AddressInfo).port}/`, seen, mostOpen: () => mostOpen };
+}
+const latios = createBattle(LOBBIES["Latios, 4 attackers"], data);
+const question = (forMs: number): BotQuestion => ({ setup: latios.setup, state: latios.state, bots: [1], forMs });
+const { signal } = new AbortController();
+const echo = (battles: BotQuestion[]) => ({ body: { battles: battles.map((b) => ({ actions: [{ seat: 1, t: b.forMs, do: "fast" }] })) } });
+
+test("all rooms ask with one request at a time, in the pace, and each gets its own answer", async () => {
+  const server = await botServer((battles) => ({ ...echo(battles), afterMs: 150 }));
+  const ask = askServer(server.address, 100);
+  const first = ask(question(0), signal);
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  const over = new AbortController();
+  void ask(question(-1), over.signal).catch(() => {});
+  over.abort();
+  const others = Array.from({ length: 1200 }, (_, i) => ask(question(i + 1), signal));
+  const answers = await Promise.all([first, ...others]);
+  answers.forEach(({ actions: [action] }, i) => assert.ok("t" in action && action.t === i));
+  assert.deepEqual(server.seen.map(({ url, battles }) => [url, battles.length]), [["/bots/actions", 1], ["/bots/actions", 1000], ["/bots/actions", 200]]);
+  assert.deepEqual(server.seen[0].battles[0], JSON.parse(JSON.stringify(question(0))));
+  assert.equal(server.mostOpen(), 1);
+  assert.deepEqual(ask.count, { requests: 3, failed: 0 });
+});
+
+test("one battle without an answer does not trouble the others", async () => {
+  const server = await botServer((battles) => ({ body: { battles: battles.map((b) => (b.forMs === 2 ? { message: "Unknown Pokémon" } : { actions: [] })) } }));
+  const ask = askServer(server.address, 10);
+  const all = await Promise.allSettled([1, 2, 3].map((n) => ask(question(n), signal)));
+  assert.deepEqual(all.map((a) => a.status), ["fulfilled", "rejected", "fulfilled"]);
+  assert.deepEqual(ask.count, { requests: 1, failed: 0 });
+});
+
+test("a server that fails is left in peace after three requests", async () => {
+  const server = await botServer((battles, n) => (n === 1 ? { status: 503, body: {} } : n === 2 ? { body: { battles: [] } } : { ...echo(battles), afterMs: 1300 }));
+  const ask = askServer(server.address, 10);
+  await assert.rejects(ask(question(1), signal), /503/);
+  await assert.rejects(ask(question(1), signal), /something else/);
+  await assert.rejects(ask(question(1), signal), /timeout/);
+  await assert.rejects(ask(question(1), signal), /left in peace/);
+  assert.equal(server.seen.length, 3);
+  assert.deepEqual(ask.count, { requests: 3, failed: 3 });
 });
 
 test("the rule does nothing impossible", () => {

@@ -3,12 +3,15 @@
  * BotQuestion) and play a simple rule of their own while there is no answer. The battle never waits for them.
  */
 import { isOut, isOver, type Battle, type MemberValues, type MoveValues } from "./engine";
-import type { Action, BattleEvent, BattleState, BotAnswer, BotQuestion, Seat } from "./types";
+import type { Action, BattleEvent, BattleState, BotAnswer, BotAnswers, BotQuestion, Seat } from "./types";
 
 export const BOT_API = "https://fight.pokebattler.com";
 
 const FOR_MS = 5000;
-const ANSWER_WITHIN_MS = 1000;
+/** The pace of the lists, one that is still under way, and the own one. */
+const ANSWER_WITHIN_MS = 2000;
+const REQUEST_WITHIN_MS = 1000;
+const BATTLES_PER_LIST = 1000;
 const ASK_EVERY_MS = 500;
 /** Asks again when the actions it has end this soon. */
 const AHEAD_MS = 1000;
@@ -17,7 +20,7 @@ const FAILURES = 3;
 const PAUSE_MS = 15000;
 const ACTIONS_PER_ANSWER = 400;
 const SWAP_TAKES_MS = 500;
-const DODGE_TAKES_MS = 1000;
+const DODGE_TAKES_MS = 500;
 /** The rule does not wait until the last moment. */
 const SPARE_MS = 200;
 
@@ -108,15 +111,64 @@ function inMaxPhase(battle: Battle, seat: number, left: (j: number, damage: numb
 
 // ---------------------------------------------------------------- asking the server
 
-export type Ask = (question: BotQuestion, signal: AbortSignal) => Promise<BotAnswer>;
+/** `count`: the requests to the server, for the metrics. */
+export type Ask = ((question: BotQuestion, signal: AbortSignal) => Promise<BotAnswer>) & { count?: { requests: number; failed: number } };
 
-export function askServer(address: string = BOT_API): Ask {
+/**
+ * One request every `paceMs` for the bots of all rooms, and never two at the same time. So the server is asked about
+ * twice a second, however many rooms there are; what finds no place in a list goes into the next one.
+ */
+export function askServer(address: string = BOT_API, paceMs: number = ASK_EVERY_MS): Ask {
   const url = `${address.replace(/\/+$/, "")}/bots/actions`;
-  return async (question, signal) => {
-    const response = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(question), signal });
-    if (!response.ok) throw new Error(`The bot server answered ${response.status}.`);
-    return (await response.json()) as BotAnswer;
+  const count = { requests: 0, failed: 0 };
+  let waiting: { text: string; signal: AbortSignal; resolve: (answer: BotAnswer) => void; reject: (error: Error) => void }[] = [];
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  let nextAt = 0, failures = 0, asking = false;
+
+  const plan = () => {
+    if (!timer && !asking && waiting.length) timer = setTimeout(send, Math.max(0, nextAt - Date.now()));
   };
+  const send = async () => {
+    timer = null;
+    // Battles that are over meanwhile need no answer.
+    const open = waiting.filter((w) => !w.signal.aborted);
+    const list = open.slice(0, BATTLES_PER_LIST);
+    waiting = open.slice(BATTLES_PER_LIST);
+    if (!list.length) return;
+    asking = true;
+    nextAt = Date.now() + paceMs;
+    count.requests++;
+    try {
+      const body = `{"battles":[${list.map((w) => w.text).join(",")}]}`;
+      const response = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body, signal: AbortSignal.timeout(REQUEST_WITHIN_MS) });
+      if (!response.ok) throw new Error(`The bot server answered ${response.status}.`);
+      const { battles } = (await response.json()) as BotAnswers;
+      if (!Array.isArray(battles) || battles.length !== list.length) throw new Error("The bot server answered something else.");
+      failures = 0;
+      list.forEach((w, i) => {
+        const answer = battles[i];
+        if (answer && "actions" in answer) w.resolve(answer);
+        else w.reject(new Error(answer?.message ?? "No answer for this battle."));
+      });
+    } catch (error) {
+      count.failed++;
+      failures++;
+      const rejected = [...list];
+      if (failures >= FAILURES) {
+        nextAt = Date.now() + PAUSE_MS;
+        rejected.push(...waiting.splice(0));
+      }
+      for (const w of rejected) w.reject(error instanceof Error ? error : new Error(String(error)));
+    }
+    asking = false;
+    plan();
+  };
+  const ask = (question: BotQuestion, signal: AbortSignal) => new Promise<BotAnswer>((resolve, reject) => {
+    if (failures >= FAILURES && Date.now() < nextAt) return reject(new Error("The bot server is left in peace for a while."));
+    waiting.push({ text: JSON.stringify(question), signal, resolve, reject });
+    plan();
+  });
+  return Object.assign(ask, { count });
 }
 
 const usable = (answer: BotAnswer, bots: number[]): Action[] => {

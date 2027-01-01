@@ -2,30 +2,96 @@
  * Room servers and people for the tests, with a clock that runs faster. With REDIS_URL the rooms are kept in that
  * Redis, otherwise in memory.
  */
+import { connect, createServer, type AddressInfo, type Socket } from "node:net";
 import { after } from "node:test";
 import { Redis } from "ioredis";
 import type { BattleSetup } from "../../lib/multiplayer/types";
 import { RoomServer, type ServerOptions } from "../server/server";
-import { MemoryStore, RedisStore, type Store } from "../server/store";
+import { MemoryStore, REDIS_OPTIONS, RedisStore, type Store } from "../server/store";
 import { BLISSEY, data, EXCA, seat, setup, SNORLAX, TOXTRICITY } from "./battles";
 import { Person } from "./people";
 
-export const FAST = { stepEveryMs: 4, awayMs: 400, emptyMs: 1000, ask: null };
+export const FAST = { stepEveryMs: 20, awayMs: 400, emptyMs: 1000, ask: null };
 const { REDIS_URL } = process.env;
 const servers: RoomServer[] = [];
 const stores: Store[] = [];
+const lines: Line[] = [];
+
+/** The way from one server to the store, which can break. */
+interface Line {
+  store: Store;
+  cut(): void;
+  /** The connection stays, but no answer comes. */
+  freeze(): void;
+  mend(): void;
+  close(): void;
+}
+
+const forwarded = ["alive", "create", "exists", "take", "keep", "handOver", "remove", "publish"] as const;
+function memoryLine(shared: MemoryStore): Line {
+  const store: any = { up: true, errors: 0, onChange: () => {}, close: async () => {} };
+  for (const name of forwarded) store[name] = async (...words: any[]) => {
+    if (!store.up) throw new Error("The store is away.");
+    return (shared[name] as any)(...words);
+  };
+  store.subscribe = (channel: string, listener: (text: string) => void) => shared.subscribe(channel, (text) => { if (store.up) listener(text); });
+  const turn = (up: boolean) => () => { store.up = up; store.onChange(up); };
+  return { store, cut: turn(false), freeze: turn(false), mend: turn(true), close() {} };
+}
+
+/** Real Redis behind a proxy that can be cut. */
+async function redisLine(url: string, prefix: string): Promise<Line> {
+  const to = new URL(url);
+  const open = new Set<Socket>();
+  let way: "open" | "cut" | "frozen" = "open";
+  const proxy = createServer((here) => {
+    if (way === "cut") return here.destroy();
+    const there = connect(Number(to.port || 6379), to.hostname);
+    for (const [from, other] of [[here, there], [there, here]]) {
+      open.add(from);
+      from.on("data", (data) => { if (way === "open") other.write(data); });
+      from.on("error", () => {});
+      from.on("close", () => { open.delete(from); other.destroy(); });
+    }
+  });
+  await new Promise<void>((resolve) => proxy.listen(0, "127.0.0.1", resolve));
+  const end = () => open.forEach((socket) => socket.destroy());
+  return {
+    store: new RedisStore(new Redis((proxy.address() as AddressInfo).port, "127.0.0.1", { ...REDIS_OPTIONS, commandTimeout: 300 }), prefix),
+    cut() { way = "cut"; end(); },
+    freeze() { way = "frozen"; },
+    // What was under way while it was frozen is lost.
+    mend() { if (way === "frozen") end(); way = "open"; },
+    close() { end(); proxy.close(); },
+  };
+}
+
+/** As after a restart of the store: this room is not there any more. */
+export async function forget({ shared, prefix }: { shared: MemoryStore; prefix: string }, code: string) {
+  if (!REDIS_URL) return shared.empty();
+  const redis = new Redis(REDIS_URL);
+  await redis.del(`${prefix}:{${code}}`, `${prefix}:{${code}}:server`);
+  redis.disconnect();
+}
 after(async () => {
   await Promise.all(servers.map((s) => s.close()));
   await Promise.all(stores.map((s) => s.close()));
+  lines.forEach((l) => l.close());
 });
 
-/** `beside`: another server that shares the rooms. Each has a connection to Redis of its own. */
-export async function open(options: Partial<ServerOptions> = {}, beside?: { store: Store }) {
-  const store = REDIS_URL ? new RedisStore(new Redis(REDIS_URL)) : (beside?.store ?? new MemoryStore());
+/** `beside`: another server that shares the rooms. Each has a way to the store of its own. */
+export async function open(options: Partial<ServerOptions> = {}, beside?: { shared: MemoryStore; prefix: string }) {
+  const shared = beside?.shared ?? new MemoryStore();
+  const prefix = beside?.prefix ?? `test-${Math.random().toString(36).slice(2)}`;
+  const line = REDIS_URL ? await redisLine(REDIS_URL, prefix) : memoryLine(shared);
+  const { store } = line;
+  lines.push(line);
   stores.push(store);
-  const server = new RoomServer(store, data, { port: 0, careMs: 50, holdMs: 250, ...options, room: { ...FAST, ...options.room } });
+  const server = new RoomServer(store, data, { port: 0, host: "127.0.0.1", careMs: 100, aliveMs: 400, goodbyeMs: 100, ...options, room: { ...FAST, ...options.room } });
   servers.push(server);
-  return { server, port: await server.listen(), store };
+  const port = await server.listen();
+  for (let i = 0; !store.up && i < 100; i++) await new Promise((resolve) => setTimeout(resolve, 20));
+  return { server, port, store, shared, prefix, line };
 }
 
 export const TEAM = [EXCA, SNORLAX, BLISSEY];

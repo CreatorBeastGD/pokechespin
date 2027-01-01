@@ -46,7 +46,7 @@ test("rooms have a limit and end when nobody is there", async () => {
   const late = await join(port, room, "Ana");
   assert.match(late.errors[0], /no such room/);
   const health = await (await fetch(`http://127.0.0.1:${port}/health`)).json();
-  assert.deepEqual(health, { ok: true, rooms: 0, battles: 0, connections: 2, bots: { asked: 0, answered: 0, failed: 0 } });
+  assert.deepEqual(health, { ok: true, store: true, rooms: 0, battles: 0, connections: 2, bots: { asked: 0, answered: 0, failed: 0 } });
 });
 
 test("pages of every site may connect, or only those that are allowed", async () => {
@@ -157,8 +157,8 @@ test("whoever is in no room is not kept, whoever is in one is", async () => {
 });
 
 test("a room in which nobody does anything ends, but not during a battle", async () => {
-  const one = await open({ room: { stepEveryMs: 20, idleMs: 800 } });
-  const two = await open({ room: { stepEveryMs: 20, idleMs: 800 } }, one);
+  const one = await open({ room: { stepEveryMs: 100, idleMs: 800 } });
+  const two = await open({ room: { stepEveryMs: 100, idleMs: 800 } }, one);
   const ana = await create(one.port);
   const ben = await join(two.port, ana.room.room, "Ben");
   await wait(500);
@@ -184,5 +184,37 @@ test("rooms and health under any path", async () => {
   const ana = await create(port, lobby(1), "Ana", "/rooms");
   assert.ok(ana.room);
   for (const path of ["/health", "/rooms/health", "/a/b/health?x=1"]) assert.equal((await fetch(`http://127.0.0.1:${port}${path}`)).status, 200);
-  for (const path of ["/", "/rooms", "/healthy"]) assert.equal((await fetch(`http://127.0.0.1:${port}${path}`)).status, 404);
+  for (const path of ["/", "/rooms", "/healthy", "/rooms/metrics", "//metrics", "/metrics/", "/metrics?x"]) assert.equal((await fetch(`http://127.0.0.1:${port}${path}`)).status, 404);
+});
+
+test("metrics: few series, nothing about people", async () => {
+  const { port } = await open({ maxConnectionsPerAddress: 1 });
+  const ana = await create(port, lobby(1));
+  await closed(await Person.connect(port));
+  const text = await (await fetch(`http://127.0.0.1:${port}/metrics`)).text();
+  const series = text.split("\n").filter((line) => line && !line.startsWith("#"));
+  assert.ok(series.length <= 15, text);
+  for (const line of series) assert.match(line, /^room_server_[a-z0-9_]+(\{reason="(full|address|page)"\})? [\d.e-]+$/);
+  assert.ok(series.includes('room_server_connections_refused_total{reason="address"} 1'));
+  assert.ok(series.includes("room_server_rooms 1"));
+  assert.ok(!text.includes(ana.room.room) && !text.includes("127.0.0.1"));
+});
+
+test("addresses without limits, for our own measurements", async () => {
+  const { port } = await open({ addressHeader: "CF-Connecting-IP", maxConnectionsPerAddress: 1, maxRoomsPerAddress: 1, unlimitedAddresses: ["2001:db8::7"] });
+  const people = await Promise.all(Array.from({ length: 3 }, () => Person.connect(port, undefined, from("2001:db8::8"))));
+  people.forEach((p) => p.send({ type: "create", setup: lobby(1), name: "" }));
+  await Promise.all(people.map((p) => p.until("a room", () => p.room)));
+});
+
+test("a room ends at once when everybody has left it", async () => {
+  const { port, server } = await open({ room: { emptyMs: 60_000, awayMs: 60_000 } });
+  const ana = await create(port);
+  const ben = await join(port, ana.room.room, "Ben");
+  ana.send({ type: "leave" });
+  await wait(100);
+  assert.equal(server.health().rooms, 1);
+  ben.send({ type: "leave" });
+  await wait(100);
+  assert.equal(server.health().rooms, 0);
 });
