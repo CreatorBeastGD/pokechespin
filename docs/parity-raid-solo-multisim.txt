@@ -21,7 +21,7 @@ dps-shadow-t5: 0 % won, 44.3 % of the boss / 0 % won, 45.6 % of the boss (damage
 dps-super-mega: 0 % won, 21.6 % of the boss / 0 % won, 21.0 % of the boss (damage -3.0 %)
 dps-fragile: 0 % won, 20.7 % of the boss / 0 % won, 26.4 % of the boss (damage 27.6 %)
 dps-palkia: 3 % won, 98.2 % of the boss, won in 299.4 s / 9 % won, 97.4 % of the boss (damage -0.8 %)
-ct1-palkia: 0 % won, 89.4 % of the boss / 0 % won, 94.3 % of the boss (damage 5.5 %)
+ct1-palkia: 0 % won, 89.4 % of the boss / 0 % won, 93.3 % of the boss (damage 4.4 %)
 ct2-palkia: 0 % won, 93.2 % of the boss / 0 % won, 90.9 % of the boss (damage -2.5 %)
 ct6-mixed: 0 % won, 49.3 % of the boss / 0 % won, 46.3 % of the boss (damage -6.0 %)
 ct6-kyogre: 0 % won, 48.2 % of the boss / 0 % won, 46.6 % of the boss (damage -3.2 %)

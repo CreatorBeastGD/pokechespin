@@ -10,7 +10,7 @@ import { Progress } from "./ui/progress";
 import { Slider } from "./ui/slider";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import Image from "next/image";
-import { RAID_TIERS, fullHp, ownSoloSummary, serverSoloSummary, settingNotes, simulateRaid, soloRaidFromPage, stoppedEarlyNotes, tankNotes, type RaidAnswer, type SoloSummary, type TankStay } from "../../lib/pokebattler";
+import { RAID_TIERS, fullHp, ownSoloSummary, serverSoloSummary, settingNotes, simulateRaid, soloRaidFromPage, stoppedEarlyNotes, type RaidAnswer, type SoloSummary, type TankStay } from "../../lib/pokebattler";
 import { usePieceView, useServerQuestion } from "./use-engine";
 import { ServerStatus } from "./engine";
 import { SoloComparison } from "./solo-comparison";
@@ -402,7 +402,6 @@ const typeColors: { [key: string]: string } = {
             server={serverSoloSummary(answer)}
             notes={[
               "This simulator plays one trainer alone: the number of teams, Party Power and friendship do not count in either calculation.",
-              ...tankNotes(secondChargedMove, roles),
               ...stoppedEarlyNotes(answer),
               ...answer.notes,
               ...settingNotes({ friendship: 0, pokemonIds: attacker.map((p: any) => p.pokemonId), trainers: 1, adventureEffect: boost }),

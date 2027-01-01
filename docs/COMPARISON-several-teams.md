@@ -50,17 +50,17 @@ To test the causes, the server's rules were put into a throwaway copy of PokéCh
 
 ## Solo Multi-simulator
 
-Since server version 1.10.6 the roles of the page go to the server as a plan (`toSoloPlan` in `lib/pokebattler/solo.ts`): which Pokémon attack, which are Catch Tanks (several are possible), which ones dodge, that a Pokémon leaves when it will not reach its next charged attack, or right after one when the boss's would be the end of it, and early relobbies. The values of the game stay the server's; only what the trainer does is added.
+Since server version 1.10.6 the roles of the page go to the server as a solo strategy (`toSoloStrategy` in `lib/pokebattler/solo.ts`): which Pokémon attack, which are Catch Tanks (several are possible), which ones dodge, that a Pokémon leaves when it will not reach its next charged attack, or right after one when the boss's would be the end of it, and early relobbies. The values of the game stay the server's; only what the trainer does is added.
 
 Boss HP taken inside the timer: 21 of 29 raids are within 3 % of his. The others:
 
 | Raid | PokéChespin | Server | Damage |
 |---|---|---|---|
-| dps-fragile | 20.7 % | 26.4 % | +27.6 % (+87.5 % without the plan) |
+| dps-fragile | 20.7 % | 26.4 % | +27.6 % (+87.5 % without the strategy) |
 | dps-shadow-t3 | 72.5 % | 77.5 % | +6.9 % |
 | ct6-mixed | 49.3 % | 46.3 % | -6.0 % (-19.2 % without) |
-| ct1-palkia | 89.4 % | 94.3 % | +5.5 %, see below |
 | dps-mixed | 46.4 % | 43.9 % | -5.3 % (-15.8 % without) |
+| ct1-palkia | 89.4 % | 93.3 % | +4.4 % |
 | dps-size-1 | 19.7 % | 19.1 % | -3.2 % (+19.0 % without) |
 | ct6-kyogre | 48.2 % | 46.6 % | -3.2 % (-7.3 % without) |
 | dps-mega-first | 48.8 % | 50.3 % | +3.1 % |
@@ -69,9 +69,9 @@ Boss HP taken inside the timer: 21 of 29 raids are within 3 % of his. The others
 
 **How long a Catch Tank stays** can be chosen on the page for the server's battle: while it does more damage than the Pokémon it relieved, or for a fixed number of fast attacks.
 
-**Catch Tank with two charged attacks:** up to server version 1.10.6 it uses the cheaper one as soon as it is ready and never reaches the one it stays for (ct1-palkia: 70.1 % of the boss). Until that is corrected the tank goes to the server with its first charged attack only, and the page says so.
+**Catch Tank with two charged attacks:** up to server version 1.10.6 it used the cheaper one as soon as it was ready and never reached the one it stayed for (ct1-palkia: 70.1 % of the boss). Since 1.10.7 it plays with both.
 
-**Super Mega Raids** are played without a plan, so the page refuses different roles there.
+**Super Mega Raids** are played without a solo strategy, so the page refuses different roles there.
 
 Average time of the raids that are always won, his / server: Tyranitar 95.0 / 94.5 s, with dodging 101.7 / 99.9 s, with a Catch Tank 97.5 / 97.2 s, Mega Charizard 243.5 / 246.3 s, second charged move 86.0 / 87.8 s.
 

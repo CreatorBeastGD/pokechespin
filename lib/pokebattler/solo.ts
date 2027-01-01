@@ -6,7 +6,7 @@
  */
 import { UnsupportedError } from "./mapping";
 import { raidFromPage, type RaidPage } from "./page";
-import type { RaidAnswer, RaidInput, SoloPlan, TankStay } from "./types";
+import type { RaidAnswer, RaidInput, SoloStrategy, TankStay } from "./types";
 
 /** `dps`, `dpsd` (dodges charged attacks) or `ct` (Catch Tank), one per Pokémon of the team. */
 export type SoloRole = "dps" | "dpsd" | "ct";
@@ -18,7 +18,7 @@ const placesOf = (roles: string[], is: (role: string) => boolean) => [...roles.k
  * early: with a Pokémon that will not reach its next charged attack, or right after one when the
  * boss's would be the end of it.
  */
-export function toSoloPlan(roles: string[], stay: TankStay): SoloPlan {
+export function toSoloStrategy(roles: string[], stay: TankStay): SoloStrategy {
   const mains = placesOf(roles, (role) => role !== "ct");
   const tank = placesOf(roles, (role) => role === "ct");
   const dodgeSlots = placesOf(roles, (role) => role === "dpsd");
@@ -38,19 +38,8 @@ export function soloRaidFromPage(page: Omit<RaidPage, "peopleCount" | "partyPowe
   const superMega = page.raidMode === "raid-t7-supermega";
   if (superMega && new Set(roles).size > 1) throw new UnsupportedError("In a Super Mega Raid the Pokebattler server plays no roles.");
   const input = raidFromPage({ ...page, peopleCount: 1, partyPower: false, avoidCharged: superMega && roles[0] === "dpsd" });
-  const pokemon = input.team.pokemon.map((p, i) => (leavesOutSecondMove(p.secondChargedMove, roles[i]) ? { ...p, secondChargedMove: null } : p));
-  return { ...input, team: { ...input.team, pokemon, friendship: 0 }, ...(superMega ? {} : { soloPlan: toSoloPlan(roles, stay) }) };
+  return { ...input, team: { ...input.team, friendship: 0 }, ...(superMega ? {} : { soloStrategy: toSoloStrategy(roles, stay) }) };
 }
-
-/**
- * Up to version 1.10.6 of the server a Catch Tank with two charged attacks uses the cheaper one as
- * soon as it is ready and never reaches the one it stays for, so it goes there with one.
- */
-const leavesOutSecondMove = (secondChargedMove: unknown, role: string) => role === "ct" && Boolean(secondChargedMove);
-
-export const tankNotes = (secondChargedMoves: RaidPage["secondChargedMove"], roles: string[]): string[] =>
-  roles.some((role, i) => leavesOutSecondMove(secondChargedMoves?.[i]?.moveId, role))
-    ? ["On the Pokebattler server a Catch Tank plays with its first charged attack only, for now."] : [];
 
 /** The numbers that both have for one trainer alone. */
 export type SoloSummary = {

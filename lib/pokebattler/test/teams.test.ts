@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { raidNotes, UnsupportedError, onPage, partySize, toRaidAnswer, toRaidFight } from "../mapping";
-import { ownSoloSummary, serverSoloSummary, soloRaidFromPage, tankNotes } from "../solo";
+import { ownSoloSummary, serverSoloSummary, soloRaidFromPage } from "../solo";
 import { rolesOf } from "../parity/solo";
 import type { RaidAnswer } from "../types";
 import { firstVisit, ownBattles, pageFromAddress } from "../parity/pages";
@@ -64,16 +64,16 @@ test("the Solo Multi-simulator asks for one trainer without party and friends", 
   assert.equal(input.trainers, 1);
   assert.equal(input.partyPower, false);
   assert.equal(input.team.friendship, 0);
-  assert.deepEqual(input.soloPlan, { mains: [0, 1, 2, 3, 4, 5], dodge: "always", dodgeSlots: [0, 1, 2, 3, 4, 5], leave: true, leaveAfterCharged: true, rejoin: "clean" });
+  assert.deepEqual(input.soloStrategy, { mains: [0, 1, 2, 3, 4, 5], dodge: "always", dodgeSlots: [0, 1, 2, 3, 4, 5], leave: true, leaveAfterCharged: true, rejoin: "clean" });
   assert.equal((toRaidFight(input) as any).assistants, undefined);
   assert.throws(() => soloRaidFromPage(p, Array(6).fill("ct")), UnsupportedError);
 });
 
-test("the roles go to the server as a plan, with the team in the order of the page", () => {
+test("the roles go to the server as a solo strategy, with the team in the order of the page", () => {
   const roles = ["dps", "ct", "dpsd", "dps", "ct", "dps"];
   const input = soloRaidFromPage(page("team-mixed"), roles);
   const fight = toRaidFight(input) as any;
-  // Names and values of docs/solo-strategies.md: the server ignores the whole plan when one is unknown.
+  // Names and values of docs/solo-strategies.md: the server ignores the whole strategy when one is unknown.
   assert.deepEqual(fight.soloPlan, {
     mains: [0, 2, 3, 5], tank: [1, 4], build: "worth", casts: 9, bank: true,
     dodge: "always", dodgeSlots: [2], leave: true, leaveAfterCharged: true, rejoin: "clean",
@@ -84,27 +84,24 @@ test("the roles go to the server as a plan, with the team in the order of the pa
   assert.equal((toRaidFight(raidFromPage(page("team-mixed"))) as any).soloPlan, undefined);
 });
 
-test("a Catch Tank goes to the server without its second charged attack, the others keep theirs", () => {
+test("every Pokémon goes to the server with both charged attacks, a Catch Tank too", () => {
   const p = page("team-mixed");
   const second = p.attacker.map(() => p.chargedMove[0]);
   const roles = ["dps", "ct", "dps", "dps", "dps", "dps"];
   const fight = toRaidFight(soloRaidFromPage({ ...p, secondChargedMove: second }, roles)) as any;
-  assert.deepEqual(fight.attackers.map((a: any) => Boolean(a.move3)), roles.map((role) => role !== "ct"));
-  assert.equal(tankNotes(second, roles).length, 1);
-  assert.equal(tankNotes(second, Array(6).fill("dps")).length, 0);
-  assert.equal(tankNotes([], roles).length, 0);
+  assert.deepEqual(fight.attackers.map((a: any) => Boolean(a.move3)), roles.map(() => true));
 });
 
-test("only a trainer alone without a plan stops after two relobbies", () => {
+test("only a trainer alone without a solo strategy stops after two relobbies", () => {
   const stops = (input: any) => /two relobbies/.test(raidNotes(input)[0]);
   assert.equal(stops(raidFromPage(page("friendship-3"))), false);
   assert.equal(stops({ ...raidFromPage(page("friendship-3")), trainers: 1 }), true);
   assert.equal(stops(soloRaidFromPage(page("team-mixed"), Array(6).fill("dps"))), false);
 });
 
-test("a Super Mega Raid is played without a plan, so roles are refused", () => {
+test("a Super Mega Raid is played without a solo strategy, so roles are refused", () => {
   const p = { ...page("team-mixed"), raidMode: "raid-t7-supermega" };
-  assert.equal(soloRaidFromPage(p, Array(6).fill("dps")).soloPlan, undefined);
+  assert.equal(soloRaidFromPage(p, Array(6).fill("dps")).soloStrategy, undefined);
   assert.throws(() => soloRaidFromPage(p, ["ct", "dps", "dps", "dps", "dps", "dps"]), UnsupportedError);
 });
 

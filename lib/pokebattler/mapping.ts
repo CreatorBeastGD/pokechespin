@@ -200,7 +200,8 @@ export function toRaidFight(input: RaidInput): Record<string, unknown> {
     rejoinMs: toServerRejoin(input.relobbySeconds),
     numParty,
   };
-  if (input.soloPlan) fight.soloPlan = input.soloPlan;
+  // The field is called soloStrategy from server version 1.10.9 on.
+  if (input.soloStrategy) fight.soloPlan = input.soloStrategy;
   if (adventureEffects.length) fight.adventureEffects = adventureEffects;
   if (benchBoost.length) fight.primalAssistants = benchBoost;
   if (input.usePurifiedGems && input.raidMode.endsWith("shadow")) fight.usePurifiedGems = true;
@@ -397,8 +398,8 @@ export function toRaidAnswer(input: RaidInput, answer: ServerResult): RaidAnswer
 
 /** What differs between the engines for exactly this input. */
 export function raidNotes(input: RaidInput): string[] {
-  // rust#518 and #514: only a trainer alone who follows no plan stops after two relobbies.
-  const limited = input.trainers === 1 && !input.soloPlan;
+  // rust#518 and #514: only a trainer alone without a solo strategy stops after two relobbies.
+  const limited = input.trainers === 1 && !input.soloStrategy;
   const notes = [`Pokebattler stops at the raid timer${limited ? " and after two relobbies" : ""}; longer times are estimates.`];
   if (input.raidMode.endsWith("shadow")) {
     notes.push("An enraged Shadow boss gets stronger, but it does not get more HP on Pokebattler.");
