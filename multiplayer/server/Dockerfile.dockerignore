@@ -1,0 +1,10 @@
+*
+!package.json
+!package-lock.json
+!tsconfig.json
+!next.config.ts
+!lib
+!src
+!multiplayer
+**/node_modules
+**/dist

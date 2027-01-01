@@ -19,6 +19,7 @@
 
 # production
 /build
+/multiplayer/server/dist
 
 # misc
 .DS_Store
