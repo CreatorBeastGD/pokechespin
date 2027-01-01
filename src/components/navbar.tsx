@@ -64,6 +64,7 @@ const Navbar = () => {
 
     let [usePokeboxOnRankings, setUsePokeboxOnRankings] = useState(false);
     let [showSparkOnClickSimulation, setShowSparkOnClickSimulation] = useState(true);
+    let [goldfishArt, setGoldfishArt] = useState(false);
 
     let [bugMessage, setBugMessage] = useState("");
     let [restartKey, setRestartKey] = useState("F");
@@ -186,6 +187,8 @@ const Navbar = () => {
         } else {
             localStorage.setItem("customBladeBoostAffectsMoves", "false");
         }
+
+        setGoldfishArt(localStorage.getItem("goldfishArt") === "true");
 
         if (showSparkOnClickSimulationStorage) {
             setShowSparkOnClickSimulation(showSparkOnClickSimulationStorage === "true");
@@ -448,6 +451,7 @@ const Navbar = () => {
         localStorage.setItem("maxOrbBoost", maxOrbBoost);
         localStorage.setItem("customBladeBoostAffectsMoves", bladeBoostAffectsMoves.toString());
         localStorage.setItem("showSparkOnClickSimulation", showSparkOnClickSimulation.toString());
+        localStorage.setItem("goldfishArt", goldfishArt.toString());
         localStorage.setItem("ignoreCompletions", ignoreCompletions.toString());
 
         localStorage.setItem("keybinds", JSON.stringify({
@@ -525,6 +529,7 @@ const Navbar = () => {
         localStorage.setItem("maxOrbBoost", "x1");
         localStorage.setItem("customBladeBoostAffectsMoves", "false");
         localStorage.setItem("showSparkOnClickSimulation", "true");
+        localStorage.setItem("goldfishArt", "false");
         localStorage.setItem("keybinds", JSON.stringify({
             fastAttack: "W",
             chargedAttack1: "Q",
@@ -1152,6 +1157,15 @@ const Navbar = () => {
                                     <input checked={showSparkOnClickSimulation} onChange={(e) => setShowSparkOnClickSimulation(e.target.checked)} type="checkbox" id="showSparkOnClickSimulation" className="w-4 h-4 text-primary bg-gray-100 border-gray-300 rounded focus:ring-primary focus:ring-2" />
                                     <p className="text-xs text-muted-foreground">
                                         Shows sparks when clicking on the simulation.
+                                    </p>
+                                </div>
+                            </div>
+                            <div className="flex flex-col ">
+                                <label className="text-sm" htmlFor="goldfishArt">Hand-drawn Pokémon</label>
+                                <div className="flex items-center space-x-2">
+                                    <input checked={goldfishArt} onChange={(e) => setGoldfishArt(e.target.checked)} type="checkbox" id="goldfishArt" className="w-4 h-4 text-primary bg-gray-100 border-gray-300 rounded focus:ring-primary focus:ring-2" />
+                                    <p className="text-xs text-muted-foreground">
+                                        Shows the art of CaptGoldfish, by way of Pokebattler, for the Pokémon that have it.
                                     </p>
                                 </div>
                             </div>
