@@ -10,6 +10,11 @@ import { Progress } from "./ui/progress";
 import { Slider } from "./ui/slider";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import Image from "next/image";
+import { RAID_TIERS, fullHp, ownSoloSummary, serverSoloSummary, settingNotes, simulateRaid, soloRaidFromPage, stoppedEarlyNotes, type RaidAnswer, type SoloSummary, type TankStay } from "../../lib/pokebattler";
+import { usePieceView, useServerQuestion } from "./use-engine";
+import { ServerStatus } from "./engine";
+import { SoloComparison } from "./solo-comparison";
+import { WatchBattle } from "./watch-battle";
 
 export default function CalculateButtonMultiSimulateAdvanced({
   attacker,
@@ -68,6 +73,8 @@ export default function CalculateButtonMultiSimulateAdvanced({
   
   const [roles, setRoles] = useState<string[]>(Array(attacker.length).fill("dps")); // Default role is "dps" for all attackers
 
+  const [stay, setStay] = useState<TankStay>("worth"); // How long a Catch Tank stays in the server's battle
+
   const [simHasWon, setSimHasWon] = useState<number>(0);
 
   const [simAmount, setSimAmount] = useState<number>(0);
@@ -82,6 +89,18 @@ export default function CalculateButtonMultiSimulateAdvanced({
   const [showLog, setShowLog] = useState<boolean>(false);
 
   const runIdRef = useRef(0);
+
+  const view = usePieceView("raidSeveralTeams");
+  const { question, run, reset } = useServerQuestion<RaidAnswer>("raid-many");
+  const answer = question.status === "done" ? question.answer : null;
+
+  const [own, setOwn] = useState<SoloSummary | null>(null);
+
+  // This simulator plays one trainer alone, whatever the number of teams above is.
+  const askServer = () => run(async (options) =>
+    simulateRaid(soloRaidFromPage({ attacker, defender, quickMove, chargedMove, secondChargedMove, quickMoveDefender, chargedMoveDefender, attackerStats, defenderStats, raidMode, bonusAttacker, boost, relobbyTime }, roles, stay), options));
+
+  useEffect(() => cancelSimulation(), [view, roles, stay]);
 
   const [dataShow, setDataShow] = useState<string|null>(null);
   
@@ -181,7 +200,7 @@ const typeColors: { [key: string]: string } = {
         }
       }
 
-  const calculateDamage = async () => {
+  const calculateDamage = async (useServer = view === "pokebattler") => {
     if (!attacker || !defender || !quickMove || !chargedMove || !quickMoveDefender || !chargedMoveDefender) return;
     for (let i = 0; i < attacker.length; i++) {
       if (attacker[i]) {
@@ -199,6 +218,15 @@ const typeColors: { [key: string]: string } = {
       }
     }
 
+    if (useServer) {
+      cancelSimulation();
+      await askServer();
+      return;
+    }
+    // PokéChespin's result comes first; the server is asked at the same time and stands beside it.
+    if (view === "beside" && raidMode !== "normal") void askServer();
+    else if (!answer) reset();
+
     const yieldToBrowser = () => new Promise<void>(resolve => setTimeout(resolve, 0));
 
     // increment run id to identify this run; cancel by incrementing again
@@ -207,12 +235,15 @@ const typeColors: { [key: string]: string } = {
 
     setLoading(true);
     setBestLog(null);
+    setOwn(null);
     setSimAmount(0);
     setWinAmount(0);
     setSimHasWon(0);
     // Both should have the same weather boost.
     const defenderBonusesMod = [bonusAttacker[0][0], bonusDefender[1], raidMode === "normal" ? bonusDefender[2] : false, raidMode === "normal" ? bonusDefender[3] : 0];
     let completedSimulations = 0;
+    const ownStart = performance.now();
+    const battles: { success: boolean; totalTDO: number[]; seconds: number }[] = [];
     let completedWins = 0;
 
     let avgTDO = Array(attacker.length).fill(0);
@@ -226,10 +257,9 @@ const typeColors: { [key: string]: string } = {
         break;
       }
 
-      console.log(roles);
-
       const { success, totalTDO, turns, log } = await PoGoAPI.RaidSimulatorSTATUS(attacker, defender, quickMove, chargedMove, secondChargedMove, quickMoveDefender, chargedMoveDefender, attackerStats, defenderStats, raidMode, bonusAttacker, defenderBonusesMod, teamCount, allTypes, false, relobbyTime, raidMode.endsWith("shadow"), peopleCount, partyPower, boost, false, null ,roles);
       completedSimulations += 1;
+      battles.push({ success, totalTDO: [...totalTDO], seconds: log[log.length - 1]?.turn ?? 0 });
       if (success) {
         completedWins += 1;
         if (log.length < bestTurnCount) {
@@ -283,6 +313,7 @@ const typeColors: { [key: string]: string } = {
     }
     // only unset loading if this run is still the active one
     if (runIdRef.current === currentRunId) {
+      if (raidMode !== "normal") setOwn({ ...ownSoloSummary(battles, RAID_TIERS[raidMode]?.hp ?? PoGoAPI.getRaidHealth(raidMode)), calculationMs: performance.now() - ownStart });
       setLoading(false);
     }
   };
@@ -290,6 +321,8 @@ const typeColors: { [key: string]: string } = {
   function cancelSimulation() {
     // bump run id to invalidate current run
     runIdRef.current += 1;
+    reset();
+    setOwn(null);
     setLoading(false);
     setSimAmount(0);
     setWinAmount(0);
@@ -357,9 +390,58 @@ const typeColors: { [key: string]: string } = {
     setPeopleCount(value[0]);
   }
 
+  const serverResult = (
+    <>
+      {view === "beside"
+        ? <ServerStatus question={question} onRetry={askServer} />
+        : <ServerStatus question={question} onUseOwn={() => calculateDamage(false)} onRetry={() => calculateDamage(true)} />}
+      {answer && (
+        <>
+          <SoloComparison
+            own={own}
+            server={serverSoloSummary(answer)}
+            notes={[
+              "This simulator plays one trainer alone: the number of teams, Party Power and friendship do not count in either calculation.",
+              ...stoppedEarlyNotes(answer),
+              ...answer.notes,
+              ...settingNotes({ friendship: 0, pokemonIds: attacker.map((p: any) => p.pokemonId), trainers: 1, adventureEffect: boost }),
+            ]}
+          />
+          <div className="mt-4 rounded-lg border border-gray-400 p-3 text-sm">
+            <p className="font-semibold pb-2">Your Pokémon in one typical battle on the Pokebattler server ({answer.typicalBattle.won ? "won" : "not won in time"})</p>
+            <table className="w-full text-left tabular-nums">
+              <thead><tr><th className="font-normal">Pokémon</th><th className="font-normal">Damage</th><th className="font-normal">DPS</th><th className="font-normal">Fainted</th></tr></thead>
+              <tbody>
+                {answer.typicalBattle.pokemon.map((p) => (
+                  <tr key={p.slot} className="border-t border-gray-400/40">
+                    <th scope="row" className="py-1 pr-2 font-semibold">{PoGoAPI.getPokemonNamePB(p.pokemonId, allEnglishText)}</th>
+                    <td>{p.damage}</td><td>{p.dps.toFixed(1)}</td><td>{p.deaths}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {answer.battle && (
+              <WatchBattle
+                battle={{ ...answer.battle, hp: [fullHp(attacker, attackerStats)] }}
+                boss={defender}
+                bossTitle={PoGoAPI.raidSurname(raidMode) + " Raid Boss"}
+                allEnglishText={allEnglishText}
+              />
+            )}
+          </div>
+          {view !== "beside" && !loading && simAmount === 0 && (
+            <Button onClick={() => calculateDamage(false)} className="w-full py-2 mt-4 text-white bg-primary rounded-lg">
+              Compare with {TOTAL_SIM_AMOUNT} battles of PokéChespin
+            </Button>
+          )}
+        </>
+      )}
+    </>
+  );
+
   return (
     <>
-      <Button onClick={calculateDamage} className="w-full py-2 text-white bg-primary rounded-lg">
+      <Button onClick={() => calculateDamage()} className="w-full py-2 text-white bg-primary rounded-lg">
         Simulate
       </Button>
       <div className="italic  text-sm my-2 space-y-2 flex flex-col">
@@ -383,7 +465,22 @@ const typeColors: { [key: string]: string } = {
           </select>
           </div>
         ))}
+        {view !== "off" && roles.includes("ct") && (
+          <label className="flex flex-col space-y-1">
+            <span>On the Pokebattler server a Catch Tank stays</span>
+            <select
+              value={stay}
+              onChange={(e) => setStay(e.target.value === "worth" ? "worth" : Number(e.target.value))}
+              className="w-full mb-1 rounded-lg border border-gray-300 p-2 bg-gray-50 text-gray-900 focus:border-blue-500 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:focus:border-blue-500 dark:focus:ring-blue-500"
+            >
+              <option value="worth">while it does more damage than the Pokémon it relieved</option>
+              <option value="0">only until its charged attack is used, if it is ready</option>
+              {[1, 2, 3, 4, 6, 8].map((n) => <option key={n} value={n}>for up to {n} fast attack{n > 1 ? "s" : ""} to reach its charged attack</option>)}
+            </select>
+          </label>
+        )}
       </div>
+      {view !== "beside" && serverResult}
       {loading && (
         <div className="flex flex-col items-center justify-center space-y-2 mt-4">
           <Image unoptimized src="https://i.imgur.com/aIGLQP3.png" alt="Favicon" className="inline-block mr-2 favicon" width={32} height={32} />
@@ -391,10 +488,11 @@ const typeColors: { [key: string]: string } = {
           <Progress value={100 * simAmount / TOTAL_SIM_AMOUNT} className="w-full" color="bg-grass" />
         </div>
       )}
-      {!loading && (
+      {!loading && (view === "beside" || question.status === "idle" || answer) && (
         <div className="mt-4 space-y-4">
           {simAmount > 0 ? (
           <>
+            {(answer || view === "beside") && <p className="font-semibold">PokéChespin, {simAmount} battles:</p>}
             <p>
               {simHasWon.toFixed(2)}% of simulations resulted in your team winning the raid. {winAmount} out of {simAmount} simulations were won in the process.
             </p>
@@ -464,13 +562,14 @@ const typeColors: { [key: string]: string } = {
               </div>
             )}
           </>
-          ) : (
+          ) : (view === "beside" || !answer) && (
           <p>
             No simulations run yet. Click the simulate button to start.
           </p>
           )}
         </div>
       )}
+      {view === "beside" && serverResult}
     </>
   );
 }
