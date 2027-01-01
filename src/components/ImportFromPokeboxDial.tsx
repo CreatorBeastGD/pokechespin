@@ -5,9 +5,11 @@ import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { PoGoAPI } from "../../lib/PoGoAPI";
+import { TEAM_ROLES, chooseTeam, type MaxBattle, type TeamRole } from "../../lib/max-team";
 import { OwnerError, isNumber } from "../../lib/pokebox/box";
 import { cleanOwner, saveOwner } from "../../lib/pokebox/owner";
 import { arrange, fit, formFor, matches, type BattleKind, type BoxPokemon, type Fit, type SlotPokemon } from "../../lib/pokebox/pokemon";
+import { readyForMax } from "../../lib/pokebox/team";
 import { useOwner, useBox, type BoxState } from "./use-pokebox";
 
 const POKEBOX_PAGE = "https://www.pokebattler.com/pokebox";
@@ -21,6 +23,15 @@ const field = `h-11 w-full shrink-0 rounded bg-gray-800 px-2 text-base text-whit
 const link = "text-blue-400 hover:underline";
 const small = "text-sm text-gray-300";
 
+/** What a team for a role is chosen against. */
+export type RoleFill = {
+  /** `null` until the boss and both of its attacks are chosen. */
+  battle: MaxBattle | null;
+  types: any;
+  /** The role the team plays, when the page knows it. */
+  roleNow?: () => TeamRole | undefined;
+};
+
 type PokeboxButtonProps = {
   kind: BattleKind;
   /** The slot this picker shows, counted from 1. */
@@ -31,6 +42,8 @@ type PokeboxButtonProps = {
   allMoves: any[];
   imageLinks: any;
   englishText: any;
+  /** Only in Max battles. */
+  roles?: RoleFill;
   /** Fills the slots from `first` on. */
   onFill: (picks: SlotPokemon[], first: number) => void;
 };
@@ -160,7 +173,43 @@ function Note({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function PokemonPicker({ box, kind, slot, teamSize, pokemonList, allMoves, imageLinks, englishText, onFill }: PokeboxButtonProps & { box: BoxPokemon[] }) {
+/** One tap for a whole team, for one of the three roles. */
+function RoleButtons({ box, teamSize, pokemonList, allMoves, englishText, roles, onFill }: PokeboxButtonProps & { box: BoxPokemon[]; roles: RoleFill }) {
+  const [problem, setProblem] = useState("");
+  const { battle, types } = roles;
+  const ready = useMemo(() => readyForMax(box, (one) => fit(one, "max", { pokemonList, allMoves }).slot), [box, pokemonList, allMoves]);
+  const now = roles.roleNow?.();
+
+  if (!battle) return <p className={small}>Choose the boss and its attacks first, then one tap fills the team for a role.</p>;
+  if (!ready.length) return <p className={small}>No Pokémon in this Pokebox can Dynamax and has its attacks. A team for a role needs them.</p>;
+  const fill = (role: TeamRole) => {
+    try {
+      const places = chooseTeam(ready.map((one) => one.member), battle, role, { pokemon: pokemonList, moves: allMoves, types });
+      if (places.length) return onFill(places.map((place) => ready[place].pick), 1);
+    } catch (error) {
+      console.error(error);
+    }
+    setProblem("No team could be chosen against this boss.");
+  };
+  return (
+    <div role="group" aria-labelledby="pokebox-roles" className="flex flex-col gap-2 rounded-lg border border-gray-200 p-3">
+      <p id="pokebox-roles" className="text-sm font-medium">Fill the team for a role against {PoGoAPI.getPokemonNamePB(battle.boss.pokemonId, englishText) ?? "this boss"}</p>
+      <div className="grid grid-cols-3 gap-2">
+        {TEAM_ROLES.map(({ role, name }) => (
+          <button key={role} type="button" className={`${strong} min-w-0 !px-1 ${role === now ? "ring-2 ring-white" : ""}`} onClick={() => fill(role)}>{name}</button>
+        ))}
+      </div>
+      {now && <p className={small}>This trainer plays as {TEAM_ROLES.find(({ role }) => role === now)?.name.toLowerCase()}.</p>}
+      {ready.length < teamSize && (
+        <p className="text-sm text-amber-300">Only {ready.length} Pokémon of this Pokebox can Dynamax and {ready.length === 1 ? "has its" : "have their"} attacks. The other slots stay as they are.</p>
+      )}
+      {problem && <p role="alert" className="text-sm text-amber-300">{problem}</p>}
+    </div>
+  );
+}
+
+function PokemonPicker(props: PokeboxButtonProps & { box: BoxPokemon[] }) {
+  const { box, kind, slot, teamSize, pokemonList, allMoves, imageLinks, englishText, roles, onFill } = props;
   const [search, setSearch] = useState("");
   const [rows, setRows] = useState(ROWS);
   const [several, setSeveral] = useState(false);
@@ -191,6 +240,7 @@ function PokemonPicker({ box, kind, slot, teamSize, pokemonList, allMoves, image
 
   return (
     <>
+      {kind === "max" && roles && !several && <RoleButtons {...props} roles={roles} />}
       <input type="search" aria-label="Search your Pokebox" placeholder="Search by name or species" value={search}
         onChange={(event) => { setSearch(event.target.value); setRows(ROWS); list.current?.scrollTo(0, 0); }} className={field} />
       <div className="flex flex-wrap items-center justify-between gap-2">

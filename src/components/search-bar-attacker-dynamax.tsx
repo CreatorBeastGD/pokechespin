@@ -15,7 +15,7 @@ import { clear } from "console";
 import TypeBadge from "./TypeBadge";
 import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
 import WeaknessResistanceTable from "./WeaknessResistanceTable";
-import { PokeboxButton } from "./ImportFromPokeboxDial";
+import { PokeboxButton, type RoleFill } from "./ImportFromPokeboxDial";
 import type { SlotPokemon } from "../../lib/pokebox/pokemon";
 
 
@@ -40,6 +40,7 @@ interface SearchBarAttackerProps {
   number?: any;
   allTypes?: any;
   onPokebox?: (picks: SlotPokemon[], first: number) => void;
+  pokeboxRoles?: RoleFill;
 }
 
 export default function SearchBarAttackerDynamax({ 
@@ -62,7 +63,8 @@ export default function SearchBarAttackerDynamax({
     member,
     number,
     allTypes,
-    onPokebox
+    onPokebox,
+    pokeboxRoles
   }: SearchBarAttackerProps, ) {
   const [pokemon, setPokemon] = useState<string>("");
   const [pokemonData, setPokemonData] = useState<any>(null);
@@ -534,7 +536,7 @@ const importPokemon = async () => {
       <Button onClick={exportPokemon} className=" mb-2 mr-2 text-white">Export</Button>
       <Button onClick={importPokemon} className=" mb-2 mr-2 text-white" disabled={isImporting}>Import</Button>
       <Button onClick={() => clearButton()} className=" mb-2 mr-2 text-white">Clear</Button>
-      {onPokebox && number && <div><PokeboxButton kind="max" slot={number} teamSize={3} pokemonList={pokemonList} allMoves={allMoves} imageLinks={assets} englishText={allEnglishText} onFill={onPokebox} /></div>}
+      {onPokebox && number && <div><PokeboxButton kind="max" slot={number} teamSize={3} pokemonList={pokemonList} allMoves={allMoves} imageLinks={assets} englishText={allEnglishText} roles={pokeboxRoles} onFill={onPokebox} /></div>}
       {loading && (
         <div className="flex flex-col items-center justify-center space-y-2 mt-4">
           <Image unoptimized src="https://i.imgur.com/aIGLQP3.png" alt="Favicon" className="inline-block mr-2 favicon" width={32} height={32} />

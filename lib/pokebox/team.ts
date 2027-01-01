@@ -1,5 +1,24 @@
-/** Puts Pokémon of a Pokebox into the slots of a page and into its address. */
-import type { SlotPokemon } from "./pokemon";
+/** Puts Pokémon of a Pokebox into the slots of a page, into its address and into a team for the battle engine. */
+import type { TeamMember } from "../multiplayer/types";
+import type { BoxPokemon, SlotPokemon } from "./pokemon";
+
+/** `null` while a move is still to be chosen. */
+export const teamMember = (pick: SlotPokemon): TeamMember | null =>
+  pick.fastMove && pick.chargedMove
+    ? {
+        pokemonId: pick.pokemon.pokemonId, stats: pick.stats, fastMove: pick.fastMove.moveId, chargedMove: pick.chargedMove.moveId,
+        secondChargedMove: pick.secondChargedMove?.moveId ?? null, maxMoves: pick.maxMoves,
+      }
+    : null;
+
+/** The Pokémon of a box that can play a Max battle now. `slotOf` is `fit` for this box. */
+export function readyForMax(box: BoxPokemon[], slotOf: (pokemon: BoxPokemon) => SlotPokemon | null): { pick: SlotPokemon; member: TeamMember }[] {
+  return box.filter((one) => (one.dynamax || one.gigantamax) && !one.unavailable).flatMap((one) => {
+    const pick = slotOf(one);
+    const member = pick && teamMember(pick);
+    return member ? [{ pick, member }] : [];
+  });
+}
 
 /**
  * `values`, one per slot, with the slots from `first` (counted from 1) replaced by `picks` and the
